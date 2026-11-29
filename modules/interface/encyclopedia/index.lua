@@ -9,9 +9,10 @@
 -- one found. Results: the best MAX_RESULTS, by match, then kind, then the
 -- shortest name.
 --
--- Entries of a grouped kind (NPCs, objects: Kinds) sharing a name are one
--- result, every ID of the name in it: thirty "Cooking Fire" or six "Scarlet
--- Priest" read as one entry, found in each of their places.
+-- Entries of a grouped kind (NPCs, objects, spells: Kinds) sharing a name
+-- (and the group a source gives, a spell's skill line) are one result, every
+-- ID of the name in it: thirty "Cooking Fire", six "Scarlet Priest" or eleven
+-- ranks of Frostbolt read as one entry.
 
 local _, ns = ...
 
@@ -28,8 +29,8 @@ local CODE_SLOTS = Encyclopedia.Kinds.CODE_SLOTS
 -- alias (false: none), and the name as the source gave it.
 local codes, ids, names, aliases = {}, {}, {}, {}
 local slots = {} -- [EntryKey] = slot
--- Grouped kinds: [code][folded name] = the slot of the name; [slot] = every ID
--- of the name, in the order found (nil: one).
+-- Grouped kinds: [code][folded name, and group] = the slot of the name;
+-- [slot] = every ID of the name, in the order found (nil: one).
 local byName, groups = {}, {}
 local state = "idle" -- "building", "ready"
 local worker, driver
@@ -44,7 +45,7 @@ end
 
 -- Adds an entry a source names (none for a call only pacing the build); the
 -- first name given stays.
-local function Add(kind, id, name, alias)
+local function Add(kind, id, name, alias, group)
     if state == "idle" or not name or name == "" then
         return
     end
@@ -55,7 +56,8 @@ local function Add(kind, id, name, alias)
         return
     end
     local folded = ns:FoldSearchText(name)
-    local named = kindInfo.grouped and byName[code] and byName[code][folded]
+    local groupKey = group and (folded .. "\n" .. group) or folded
+    local named = kindInfo.grouped and byName[code] and byName[code][groupKey]
     if named then
         groups[named] = groups[named] or { ids[named] }
         table.insert(groups[named], id)
@@ -69,7 +71,7 @@ local function Add(kind, id, name, alias)
     slots[key] = slot
     if kindInfo.grouped then
         byName[code] = byName[code] or {}
-        byName[code][folded] = slot
+        byName[code][groupKey] = slot
     end
     last = nil
 end
@@ -79,8 +81,8 @@ local function Build()
     for _, kind in ipairs(Encyclopedia.Kinds:List()) do
         for _, source in ipairs(Encyclopedia.Sources:List(kind.id)) do
             if source.ForEachName then
-                source:ForEachName(kind.id, function(id, name, alias)
-                    Add(kind.id, id, name, alias)
+                source:ForEachName(kind.id, function(id, name, alias, group)
+                    Add(kind.id, id, name, alias, group)
                     count = count + 1
                     if count % BATCH == 0 then
                         coroutine.yield()

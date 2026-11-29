@@ -56,6 +56,7 @@ local SECTION_GAP = 12
 local SECTION_TITLE_GAP = 3
 local DIVIDER_GAP = 5
 local LINK_HEIGHT = 30
+local RANK_HEIGHT = 20
 local LINK_ICON_SIZE = 24
 -- The link's icon, centered on the row's left this far in.
 local LINK_ICON_X = 6
@@ -581,6 +582,75 @@ local function DrawLink(entry, section)
     table.insert(linkRows, row)
 end
 
+-- Ranks ------------------------------------------------------------------------------
+
+-- A spell's ranks, as a search result opens them: on the highest rank the
+-- player's level allows, else the lowest.
+local function RankForPlayer(ids)
+    local ranks = Encyclopedia.Database:GetSpellRanks(ids[1])
+    local level = UnitLevel("player")
+    local picked = ranks[1]
+    for _, spellID in ipairs(ranks) do
+        local rank = Encyclopedia.Sources:Get("spell", spellID)
+        if ((rank and rank.requiredLevel) or 0) <= level then
+            picked = spellID
+        end
+    end
+    return picked
+end
+
+local function OnRankClick(row)
+    if shown and row.spellID ~= shown.id then
+        callbacks.open("spell", row.spellID)
+    end
+end
+
+local function OnRankEnter(row)
+    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+    GameTooltip:SetSpellByID(row.spellID)
+    GameTooltip:Show()
+end
+
+local function CreateRankRow(parent)
+    local row = Describe:CreateEntryRow(parent)
+    row.Selected = row:CreateTexture(nil, "BACKGROUND")
+    row.Selected:SetAllPoints()
+    row.Selected:SetTexture(Describe.SELECTED_TEXTURE)
+    row.Selected:SetBlendMode("ADD")
+    row:SetScript("OnClick", OnRankClick)
+    row:SetScript("OnEnter", OnRankEnter)
+    row:SetScript("OnLeave", GameTooltip_Hide)
+    return row
+end
+
+-- The rows of the ranks shown, in order (for tests).
+local rankRows = {}
+
+-- A spell's ranks, when it has several: each its rank's text ("Rank 3",
+-- "Apprentice"; else its place) and the level it needs, the one shown
+-- marked; a click opens another.
+local function DrawRanks(record)
+    local ranks = Encyclopedia.Database:GetSpellRanks(record.id)
+    if #ranks < 2 then
+        return
+    end
+    Layout:Section(Encyclopedia.Kinds:GetSectionTitle("spell", "ranks"), #ranks)
+    for index, spellID in ipairs(ranks) do
+        local rank = Encyclopedia.Sources:Get("spell", spellID)
+        local row = Layout:Row("rank", CreateRankRow, RANK_HEIGHT)
+        row.spellID = spellID
+        local text = rank and rank.spellRank or L["interface.encyclopedia.rankNumber"]:format(index)
+        row.Name:SetText(text)
+        local level = rank and rank.requiredLevel
+        row.Value:SetText(level and level > 0 and tostring(level) or "")
+        row.Value:SetTextColor(Describe:RGB(level and level > 0 and GetQuestDifficultyColor(level) or nil))
+        row.Selected:SetShown(spellID == record.id)
+        Describe:LayOutEntryRow(row)
+        Layout:Record(text)
+        table.insert(rankRows, row)
+    end
+end
+
 local function DrawSections(record)
     for _, section in ipairs(Encyclopedia.Kinds:GetSections(record.kind)) do
         local list = record.links[section.id]
@@ -632,6 +702,10 @@ end
 -- Shows the entry `id` of `kind` (nil: none). `ids`: every ID of a grouped
 -- name, shown as one entry (Sources:GetGroup), or nil.
 function Details:Show(kind, id, ids)
+    -- A spell's page is one rank's: its ranks are a section of it.
+    if kind == "spell" and ids and #ids > 1 then
+        id, ids = RankForPlayer(ids), nil
+    end
     shown = kind and (Encyclopedia.Sources:GetGroup(kind, ids or { id }) or { kind = kind, id = id, links = {} }) or nil
     self:Refresh()
 end
@@ -643,6 +717,7 @@ function Details:Refresh()
     ReleaseAll()
     wipe(shownText)
     wipe(linkRows)
+    wipe(rankRows)
     emptyText:SetShown(shown == nil)
     content:SetShown(shown ~= nil)
     if not shown then
@@ -656,6 +731,7 @@ function Details:Refresh()
         Encyclopedia.ItemBlock:Draw(Layout, record)
     elseif record.kind == "spell" then
         Encyclopedia.SpellBlock:Draw(Layout, record)
+        DrawRanks(record)
     elseif record.kind == "npc" then
         DrawNPC(record)
     elseif record.kind == "object" then
@@ -683,4 +759,9 @@ end
 -- The rows of the links shown, in order (for tests).
 function Details:GetLinkRows()
     return { unpack(linkRows) }
+end
+
+-- The rows of a spell's ranks shown, in order (for tests).
+function Details:GetRankRows()
+    return { unpack(rankRows) }
 end

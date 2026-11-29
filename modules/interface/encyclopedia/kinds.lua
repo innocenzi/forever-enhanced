@@ -27,8 +27,9 @@ local KINDS = {
     -- A quest: its mark (Describe:SetIcon).
     { id = "quest", code = 3 },
     { id = "object", code = 4, icon = "Interface\\Icons\\INV_Box_01", grouped = true },
-    -- Not grouped: a spell's ranks share its name, each its own entry.
-    { id = "spell", code = 5, icon = "Interface\\Icons\\INV_Misc_QuestionMark" },
+    -- A spell's ranks are one entry (grouped by name within a skill line: the
+    -- index's group key); its page shows one rank, and its ranks.
+    { id = "spell", code = 5, icon = "Interface\\Icons\\INV_Misc_QuestionMark", grouped = true },
 }
 
 -- The search index keys an entry by id * CODE_SLOTS + its kind's code (index.lua).
@@ -97,7 +98,7 @@ local SECTIONS = {
     quest = { "rewardSpells", "startedBy", "endedBy", "requires", "rewards", "previous", "previousAny", "next" },
     object = { "contains", "starts", "ends" },
     -- taughtBy: trainers (NPCs) and the items teaching it, in one list.
-    spell = { "creates", "reagents", "taughtBy", "rewardFrom" },
+    spell = { "ranks", "creates", "reagents", "taughtBy", "rewardFrom" },
 }
 -- Sections of drops, their links carrying a chance, shown on the right.
 local CHANCES = { droppedBy = true, containedIn = true, drops = true, contains = true }
@@ -105,7 +106,7 @@ local CHANCES = { droppedBy = true, containedIn = true, drops = true, contains =
 local COUNTS = { spell = { creates = true, reagents = true } }
 local COSTS = { spell = { taughtBy = true } }
 -- Sections drawn in the entry's body (details.lua).
-local IN_BODY = { quest = { rewards = true } }
+local IN_BODY = { quest = { rewards = true }, spell = { ranks = true } }
 
 for kind, ids in pairs(SECTIONS) do
     for index, id in ipairs(ids) do

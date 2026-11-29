@@ -213,6 +213,8 @@ end
 
 -- What lights a row (or a button like one, Back) under the mouse.
 Describe.HIGHLIGHT_TEXTURE = "Interface\\FriendsFrame\\UI-FriendsFrame-HighlightBar"
+-- The row picked (the results' entry shown, a spell's rank shown).
+Describe.SELECTED_TEXTURE = "Interface\\FriendsFrame\\UI-FriendsFrame-HighlightBar-Blue"
 -- The grey line under a name, readable on a highlighted row too.
 Describe.SUBTITLE_COLOR = CreateColor(0.72, 0.72, 0.72)
 -- From the icon to the texts, and from the texts to the value.
@@ -354,7 +356,8 @@ function Describe:GetSubtitle(record)
     if kind == "item" then
         return record.itemSubType
     elseif kind == "spell" then
-        -- Its rank tells a spell's ranks apart; a recipe says its profession.
+        -- Its rank tells a spell's ranks apart (a trainer's list); a recipe
+        -- says its profession. A search result says its skill line (window.lua).
         return record.spellRank or record.skillName
     elseif kind == "object" then
         return self:GetServiceName(record) or self:GetPlace(record)

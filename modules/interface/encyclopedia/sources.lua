@@ -4,8 +4,10 @@
 --   kinds          { [kind] = true }: the kinds it knows something about.
 --   IsAvailable()  whether it can answer now (unset: always).
 --   ForEachName(kind, callback)
---                  calls callback(id, name, alias) for each entry of `kind`
---                  it names (alias: other text it is found by, or nil), from
+--                  calls callback(id, name, alias, group) for each entry of
+--                  `kind` it names (alias: other text it is found by, or
+--                  nil; group: of a grouped kind, what else than the name
+--                  sets entries apart, such as a spell's skill line), from
 --                  the index's coroutine, which yields between calls;
 --                  callback() alone, for each step of work done before (a
 --                  table built once), only lets the index pace itself.

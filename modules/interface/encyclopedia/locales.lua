@@ -133,6 +133,8 @@ ns:RegisterLocale("enUS", {
     ["interface.encyclopedia.sections.spell.creates"] = "Creates",
     ["interface.encyclopedia.sections.spell.reagents"] = "Reagents",
     ["interface.encyclopedia.sections.spell.taughtBy"] = "Taught by",
+    ["interface.encyclopedia.sections.spell.ranks"] = "Ranks",
+    ["interface.encyclopedia.rankNumber"] = "Rank %d",
     ["interface.encyclopedia.sections.spell.rewardFrom"] = "Reward from",
 })
 
@@ -269,5 +271,7 @@ ns:RegisterLocale("frFR", {
     ["interface.encyclopedia.sections.spell.creates"] = "Crée",
     ["interface.encyclopedia.sections.spell.reagents"] = "Composants",
     ["interface.encyclopedia.sections.spell.taughtBy"] = "Enseigné par",
+    ["interface.encyclopedia.sections.spell.ranks"] = "Rangs",
+    ["interface.encyclopedia.rankNumber"] = "Rang %d",
     ["interface.encyclopedia.sections.spell.rewardFrom"] = "Récompense de",
 })

@@ -58,7 +58,6 @@ local WOWHEAD_Y = -3
 local PORTRAIT = "Interface\\Icons\\INV_Misc_Book_09"
 -- The row of the entry shown is lit like the friends list's: blue, light
 -- enough to read the grey line through.
-local SELECTED_TEXTURE = "Interface\\FriendsFrame\\UI-FriendsFrame-HighlightBar-Blue"
 
 local frame, searchBox, dropdown, list, scrollThumb, countText, listEmptyText, wowheadButton
 -- Each row's entry, { kind, id, ids }, is row.entry.
@@ -105,6 +104,11 @@ local function DrawRows()
                 rank = Describe:GetRank(record)
             end
             Describe:DrawEntryRow(row, entry.kind, record, level, color, rank)
+            if record and entry.kind == "spell" then
+                -- Every rank in one entry: its skill line, not a rank.
+                row.Subtitle:SetText(record.skillName or "")
+                Describe:LayOutEntryRow(row)
+            end
             row.Selected:SetShown(SameEntry(entry, picked))
         end
     end
@@ -312,7 +316,7 @@ local function CreateRow(index)
     row:SetPoint("TOPRIGHT", list, "TOPRIGHT", -LIST_INSET - SCROLL_WIDTH, top)
     row.Selected = row:CreateTexture(nil, "BACKGROUND")
     row.Selected:SetAllPoints()
-    row.Selected:SetTexture(SELECTED_TEXTURE)
+    row.Selected:SetTexture(Describe.SELECTED_TEXTURE)
     row.Selected:SetBlendMode("ADD")
     row:SetScript("OnClick", OnRowClick)
     row:SetScript("OnEnter", OnRowEnter)

@@ -56,9 +56,10 @@ function ClientSpells:IsAvailable()
     return Encyclopedia.Database:HasSpells()
 end
 
+-- Grouped by their skill line too: a warrior's Charge isn't a pet's.
 function ClientSpells:ForEachName(_, callback)
-    Encyclopedia.Database:ForEachSpell(function(spellID)
-        callback(spellID, C_Spell.GetSpellName(spellID))
+    Encyclopedia.Database:ForEachSpell(function(spellID, skillLine)
+        callback(spellID, C_Spell.GetSpellName(spellID), nil, skillLine)
     end)
 end
 

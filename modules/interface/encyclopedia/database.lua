@@ -455,11 +455,61 @@ function Database:HasSpells()
     return self:IsAvailable() and Encyclopedia.Data.SPELLS ~= nil
 end
 
--- Calls callback(spellID) for each spell the database lists, in ID order.
+-- Calls callback(spellID, skillLine) for each spell the database lists, in ID order.
 function Database:ForEachSpell(callback)
-    for id in (Encyclopedia.Data.SPELLS or ""):gmatch("(%d+)[^\n]*") do
-        callback(tonumber(id))
+    for id, skillLine in (Encyclopedia.Data.SPELLS or ""):gmatch("(%d+)\t?(%d*)[^\n]*") do
+        callback(tonumber(id), tonumber(skillLine))
     end
+end
+
+-- [skillLine] = its spells' IDs, read from SPELLS (that text: spellsOfSkillText).
+local spellsOfSkill, spellsOfSkillText
+
+local function SpellsOfSkill(skillLine)
+    local text = Encyclopedia.Data.SPELLS
+    if spellsOfSkillText ~= text then
+        spellsOfSkill, spellsOfSkillText = {}, text
+        Database:ForEachSpell(function(spellID, skill)
+            if skill then
+                spellsOfSkill[skill] = spellsOfSkill[skill] or {}
+                table.insert(spellsOfSkill[skill], spellID)
+            end
+        end)
+    end
+    return spellsOfSkill[skillLine] or {}
+end
+
+-- The ranks of a spell, itself included: the spells of its skill line with
+-- its name (as the client names them), by required level, then skill rank,
+-- then ID. Just itself for a spell we don't list.
+function Database:GetSpellRanks(spellID)
+    local record = self:Get("spell", spellID)
+    local name = C_Spell.GetSpellName(spellID)
+    if not record or not record.skillLine or not name then
+        return { spellID }
+    end
+    local ranks, records = {}, {}
+    for _, id in ipairs(SpellsOfSkill(record.skillLine)) do
+        if C_Spell.GetSpellName(id) == name then
+            table.insert(ranks, id)
+            records[id] = self:Get("spell", id)
+        end
+    end
+    local function Order(id)
+        local rank = records[id]
+        return rank.requiredLevel or 0, rank.skillRank or 0
+    end
+    table.sort(ranks, function(a, b)
+        local levelA, skillA = Order(a)
+        local levelB, skillB = Order(b)
+        if levelA ~= levelB then
+            return levelA < levelB
+        elseif skillA ~= skillB then
+            return skillA < skillB
+        end
+        return a < b
+    end)
+    return ranks
 end
 
 Encyclopedia:RegisterSource(Database)

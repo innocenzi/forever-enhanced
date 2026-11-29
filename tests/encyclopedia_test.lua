@@ -21,6 +21,8 @@ local SPELLS = {
     { id = 116, name = "Frostbolt", rank = "Rank 1", icon = 135846 },
     { id = 205, name = "Frostbolt", rank = "Rank 2", icon = 135846 },
     { id = 3275, name = "Linen Bandage", icon = 133685 },
+    -- Its name on another skill line: another spell.
+    { id = 6000, name = "Frostbolt", icon = 135846 },
 }
 
 -- A small database, in the generated format (database.lua): the Deadmines'
@@ -75,8 +77,10 @@ local function UseData(world)
         "205\t6\t128\t8\t\t200\t198:250",
         -- A recipe: what it makes (one) and needs.
         "3275\t129\t\t\t1\t\t\t\t\t1251\t2589:1",
+        -- A water elemental's Frostbolt.
+        "6000\t270",
     })
-    data.SKILLS = Lines({ "6\tFrost", "129\tFirst Aid" })
+    data.SKILLS = Lines({ "6\tFrost", "129\tFirst Aid", "270\tPet - Water Elemental" })
     data.NAMES = nil
     -- The client's icons are file IDs; it names none of these items, not cached.
     for _, itemID in ipairs(ITEM_IDS) do
@@ -943,12 +947,13 @@ test("our database reads spells and what teaches them, the client names them", f
     equal(sources:Get("spell", 116).skillName, "Givre", "its skill line in French")
 end)
 
-test("spells are found by the client's names, their ranks or skill lines under them", function(world)
+test("spells are found by the client's names, every rank in one entry, their skill lines under them", function(world)
     Open(world)
-    equal(Search(world, "frostbolt"), "spell:116 spell:205 item:3090", "each rank its own entry, then the book")
+    equal(Search(world, "frostbolt"), "spell:116 spell:6000 item:3090", "a spell per skill line, then the book")
+    equal(table.concat(Window(world):GetResults()[1].ids, ","), "116,205", "its ranks in one entry")
     local rows = Window(world):GetRows()
-    equal(rows[1].Subtitle:GetText(), "Rank 1", "its rank under it")
-    equal(rows[2].Subtitle:GetText(), "Rank 2", "each its own")
+    equal(rows[1].Subtitle:GetText(), "Frost", "its skill line under it")
+    equal(rows[2].Subtitle:GetText(), "Pet - Water Elemental", "the other's")
     equal(rows[1].Icon.texture, 135846, "its icon")
     equal(rows[1].Border:IsShown(), true, "framed as items are")
     equal(Search(world, "linen bandage"), "item:1251 spell:3275", "a recipe after what it makes")
@@ -1163,11 +1168,42 @@ test("the palette finds spells, named with their kind", function(world)
         world:NextFrame()
     end
     local keys, picked = world.ns:GetFeature("interface", "palette").Window:GetResults()
-    equal(picked, "interface.encyclopedia.providers.entries.spell.116", "the first rank")
-    equal(#keys, 3, "both ranks, then the book")
+    equal(picked, "interface.encyclopedia.providers.entries.spell.116", "the spell, every rank in one entry")
+    equal(#keys, 3, "the mage's, the water elemental's, then the book")
     world:PressKey("ENTER")
     world:NextFrame()
-    equal(Details(world):GetShown().kind .. ":" .. Details(world):GetShown().id, "spell:116", "opened on it")
+    equal(
+        Details(world):GetShown().kind .. ":" .. Details(world):GetShown().id,
+        "spell:205",
+        "opened on the rank of the level"
+    )
+end)
+
+test("a spell opens on the rank the player's level allows, its ranks listed on its page", function(world)
+    Open(world)
+    world.player.level = 5
+    Search(world, "frostbolt")
+    Window(world):GetRows()[1]:RunScript("OnClick", "LeftButton")
+    equal(Details(world):GetShown().id, 116, "rank 1 at level 5")
+    local rows = Details(world):GetRankRows()
+    equal(#rows, 2, "both ranks")
+    equal(rows[1].Name:GetText() .. " " .. rows[1].Value:GetText(), "Rank 1 4", "its rank and level")
+    equal(rows[2].Name:GetText() .. " " .. rows[2].Value:GetText(), "Rank 2 8", "by level")
+    expect(rows[1].Selected:IsShown() and not rows[2].Selected:IsShown(), "the one shown marked")
+    rows[2]:RunScript("OnClick", "LeftButton")
+    equal(Details(world):GetShown().id, 205, "a click opens another")
+    expect(Details(world):GetRankRows()[2].Selected:IsShown(), "marked in turn")
+
+    world.player.level = 60
+    Search(world, "frostbolt")
+    Window(world):GetRows()[1]:RunScript("OnClick", "LeftButton")
+    equal(Details(world):GetShown().id, 205, "the last rank once the level allows it")
+
+    Encyclopedia(world):Open("spell", 6000)
+    equal(#Details(world):GetRankRows(), 0, "no ranks for a spell alone")
+    Encyclopedia(world):Open("npc", 198)
+    ClickLink(world, "Frostbolt")
+    equal(#Details(world):GetRankRows(), 2, "its ranks from a trainer's link too")
 end)
 
 test("the palette part can be turned off", function(world)
