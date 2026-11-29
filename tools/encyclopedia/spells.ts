@@ -99,6 +99,8 @@ export type Spells = {
     teachesOfNpc: Map<number, number[]>;
     teachesOfItem: Map<number, number[]>;
     createdByOfItem: Map<number, number[]>;
+    /** [spell, count]: the recipes needing an item, by skill line, then skill rank, then ID. */
+    reagentForOfItem: Map<number, [number, number][]>;
     rewardSpellsOfQuest: Map<number, number[]>;
     counts: Counts;
 };
@@ -323,6 +325,7 @@ export function collectSpells(
     const teachesOfNpc = new Map<number, number[]>();
     const teachesOfItem = new Map<number, number[]>();
     const createdByOfItem = new Map<number, number[]>();
+    const reagentForOfItem = new Map<number, [number, number][]>();
     const rewardSpellsOfQuest = new Map<number, number[]>();
     const keptItems = (list: [number, number][] | undefined) => (list ?? []).filter(([item]) => kept.items.has(item));
     for (const [id, candidate] of [...candidates].sort((a, b) => a[0] - b[0])) {
@@ -356,6 +359,7 @@ export function collectSpells(
         items.forEach((item) => listOf(teachesOfItem, item).push(id));
         quests.forEach((quest) => listOf(rewardSpellsOfQuest, quest).push(id));
         new Set(spell.creates.map(([item]) => item)).forEach((item) => listOf(createdByOfItem, item).push(id));
+        spell.reagents.forEach(([item, quantity]) => listOf(reagentForOfItem, item).push([id, quantity]));
         count(counts, trainers.length > 0 ? "with a trainer" : "without a trainer");
         if (items.length > 0) {
             count(counts, "taught by an item");
@@ -368,13 +372,29 @@ export function collectSpells(
     for (const list of teachesOfNpc.values()) {
         list.sort((a, b) => spells.get(a)!.level - spells.get(b)!.level || a - b);
     }
+    // An item's recipes by skill line, then the skill rank they need, then ID.
+    for (const list of reagentForOfItem.values()) {
+        list.sort(([a], [b]) => {
+            const [first, second] = [spells.get(a)!, spells.get(b)!];
+            return first.line - second.line || first.skillRank - second.skillRank || a - b;
+        });
+    }
 
     const french = new Map(parseCsv(tables.skillLineFrFR).map((row) => [integer(row, "ID"), row.DisplayName_lang]));
     const skills = new Map<number, SkillName>();
     for (const line of sorted([...spells.values()].map((spell) => spell.line))) {
         skills.set(line, { name: lines.get(line)!.DisplayName_lang, french: french.get(line) ?? "" });
     }
-    return { spells, skills, teachesOfNpc, teachesOfItem, createdByOfItem, rewardSpellsOfQuest, counts };
+    return {
+        spells,
+        skills,
+        teachesOfNpc,
+        teachesOfItem,
+        createdByOfItem,
+        reagentForOfItem,
+        rewardSpellsOfQuest,
+        counts,
+    };
 }
 
 /** The cost most of a spell's trainers ask (the lowest of the most common): its `cost` field. */

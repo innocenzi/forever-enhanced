@@ -22,7 +22,9 @@
 --            soldBy (NPCs), rewardFrom (quests), startsQuest, fishedIn
 --            (<AreaID>@<UiMapID>:<chance>, the map left out when none shows
 --            the area; "?": fished, where unknown), createdBy (spells),
---            teaches (spells: a recipe, a book)
+--            teaches (spells: a recipe, a book), reagentFor (spells needing
+--            it: <spell>:<count>, by skill line, then skill rank),
+--            neededFor (quests whose requiredItems list it)
 --   NPCS     id, name, subName, minLevel, maxLevel, rank, zone, spawns,
 --            questStarts, questEnds, drops (items, world drops left out),
 --            sells (items), npcFlags, friendlyTo (A, H, AH or empty),
@@ -277,6 +279,8 @@ function READERS.item(fields, id)
             starts = Links("quest", fields[9]),
             createdBy = Links("spell", fields[11]),
             teaches = Links("spell", fields[12]),
+            reagentFor = Links("spell", fields[13], "count"),
+            neededFor = Links("quest", fields[14]),
         },
         fishedIn = FishedIn(fields[10]),
         fished = fields[10] ~= nil and fields[10] ~= "" or nil,

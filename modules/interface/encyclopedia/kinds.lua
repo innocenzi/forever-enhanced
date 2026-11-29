@@ -92,7 +92,19 @@ function Kinds:GetSectionTitle(kind, id)
 end
 
 local SECTIONS = {
-    item = { "droppedBy", "containedIn", "soldBy", "createdBy", "rewardFrom", "starts", "teaches" },
+    -- How to get it, then what it is for: the quests needing it first, a
+    -- trade good's recipes being many.
+    item = {
+        "droppedBy",
+        "containedIn",
+        "soldBy",
+        "createdBy",
+        "rewardFrom",
+        "neededFor",
+        "reagentFor",
+        "starts",
+        "teaches",
+    },
     npc = { "drops", "sells", "teaches", "starts", "ends" },
     -- rewardSpells first: right under the rewards the body draws.
     quest = { "rewardSpells", "startedBy", "endedBy", "requires", "rewards", "previous", "previousAny", "next" },
@@ -108,6 +120,7 @@ local VALUES = {
     contains = "chance",
     creates = "count",
     reagents = "count",
+    reagentFor = "count",
     taughtBy = "cost",
 }
 -- Sections drawn in the entry's body (details.lua).

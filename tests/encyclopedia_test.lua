@@ -37,10 +37,11 @@ local function UseData(world)
         "1251\tLinen Bandage\t1\t\t\t\t\t\t\t\t3275",
         "2041\tTunic of Westfall\t3\t\t\t\t\t\t\t40@5:4,108@5:12.5,12@1:30,9999:0.5",
         "2042\tStaff of Westfall\t3\t\t\t\t\t166",
-        "2589\tLinen Cloth\t1\t*",
+        -- A world drop, needed by a quest and a recipe.
+        "2589\tLinen Cloth\t1\t*\t\t\t\t\t\t\t\t\t3275:1\t155",
         -- A book teaching a spell.
         "3090\tTome of Frostbolt\t1\t\t\t\t\t\t\t\t\t116",
-        "3637\tHead of VanCleef\t1\t639:100",
+        "3637\tHead of VanCleef\t1\t639:100\t\t\t\t\t\t\t\t\t\t166",
         "5191\tCruel Barb\t3\t639:20\t1617:5",
         -- Fished, where unknown.
         "6087\tChausses of Westfall\t3\t\t\t\t\t\t\t?",
@@ -1057,6 +1058,12 @@ test("our database reads spells and what teaches them, the client names them", f
     equal(bandage.links.reagents[1].count, 1, "a reagent's count")
 
     equal(sources:Get("item", 1251).links.createdBy[1].id, 3275, "an item made by a recipe")
+    local cloth = sources:Get("item", 2589)
+    equal(cloth.links.reagentFor[1].id, 3275, "an item a recipe needs")
+    equal(cloth.links.reagentFor[1].count, 1, "how many it needs")
+    equal(cloth.links.neededFor[1].id, 155, "and a quest")
+    equal(sources:Get("item", 3637).links.neededFor[1].id, 166, "a quest item, its quest")
+    equal(sources:Get("item", 3637).links.reagentFor, nil, "no recipe needs it")
     equal(sources:Get("item", 3090).links.teaches[1].id, 116, "a book teaching a spell")
     equal(#sources:Get("npc", 198).links.teaches, 2, "a trainer teaching two")
     equal(sources:Get("quest", 155).links.rewardSpells[1].id, 116, "a quest teaching one")
@@ -1163,6 +1170,19 @@ test("a recipe shows what it makes and needs; items say what makes them and what
         "made by the recipe"
     )
 
+    -- The cloth: the quest needing it, then the recipe and how many it needs.
+    Encyclopedia(world):Open("item", 2589)
+    text = Details(world):GetText()
+    local neededFor = text:find(world.L["interface.encyclopedia.sections.item.neededFor"], 1, true)
+    local reagentFor = text:find(world.L["interface.encyclopedia.sections.item.reagentFor"], 1, true)
+    expect(neededFor and reagentFor and neededFor < reagentFor, "the quest first:\n" .. text)
+    equal(
+        SectionRows(world, world.L["interface.encyclopedia.sections.item.reagentFor"]),
+        "The Defias Brotherhood|Westfall|18, Linen Bandage|First Aid|"
+            .. world.L["interface.encyclopedia.count"]:format(1),
+        "the quest, then the recipe, counted"
+    )
+
     Encyclopedia(world):Open("item", 3090)
     equal(
         SectionRows(world, world.L["interface.encyclopedia.sections.item.teaches"]),
@@ -1252,6 +1272,16 @@ test("the generated database's spells: Frostbolt from mage trainers, Linen Banda
         createdBy[link.id] = true
     end
     expect(createdBy[3275], "the bandage made by the recipe")
+    local reagentFor = {}
+    for _, link in ipairs(database:Get("item", 2589).links.reagentFor) do
+        reagentFor[link.id] = link.count
+    end
+    equal(reagentFor[3275], 1, "Linen Cloth: one for the bandage")
+    local neededFor = {}
+    for _, link in ipairs(database:Get("item", 3637).links.neededFor) do
+        neededFor[link.id] = true
+    end
+    expect(neededFor[166], "Head of VanCleef: The Defias Brotherhood needs it")
 end)
 
 -- Palette ---------------------------------------------------------------------
