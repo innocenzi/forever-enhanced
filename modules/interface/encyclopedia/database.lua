@@ -4,8 +4,9 @@
 -- Forever data, the client's item tables and CMaNGOS's loot tables and
 -- creature and object templates). Its 6 MB of strings load the first time
 -- the encyclopedia asks for something, not at login: once the player
--- searches or opens an entry. Without it (turned off in the AddOn List),
--- nothing is named: the window says to turn it on.
+-- searches or opens an entry, turned on first if the player turned it off.
+-- Without it (missing from the install), nothing is named: the window says to
+-- reinstall.
 --
 -- Each table is one long string, a record per line, sorted by ID (NAMES: by
 -- kind, in its letters' order below, then ID), its fields separated by tabs (empty:
@@ -68,11 +69,25 @@ local function HasData()
     return data.ITEMS ~= nil or data.NPCS ~= nil or data.QUESTS ~= nil or data.OBJECTS ~= nil
 end
 
+-- Loads the data addon. Turned off for this character (the AddOn List's
+-- "Disable All", say), it is turned on first: the player asked for the
+-- encyclopedia, its data comes with it.
+local function LoadData()
+    if not C_AddOns.DoesAddOnExist(DATA_ADDON) then
+        return
+    end
+    local character = UnitName("player")
+    if C_AddOns.GetAddOnEnableState(DATA_ADDON, character) == Enum.AddOnEnableState.None then
+        C_AddOns.EnableAddOn(DATA_ADDON, character)
+    end
+    C_AddOns.LoadAddOn(DATA_ADDON)
+end
+
 function Database:IsAvailable()
     if not loadTried then
         loadTried = true
         if not HasData() then
-            C_AddOns.LoadAddOn(DATA_ADDON)
+            LoadData()
         end
     end
     return HasData()

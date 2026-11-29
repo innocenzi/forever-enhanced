@@ -234,8 +234,16 @@ test("the database loads with its addon the first time the encyclopedia needs it
     equal(vanCleef and vanCleef.name, "Edwin VanCleef", "named by it")
 end)
 
-test("with its data addon turned off, the window says to turn it on", function(world)
+test("its data addon turned off, it's turned back on as the encyclopedia is used", function(world)
     world.disabledAddOns.ForeverEnhancedEncyclopedia = true
+    local vanCleef = Encyclopedia(world).Sources:Get("npc", 639)
+    expect(not world.disabledAddOns.ForeverEnhancedEncyclopedia, "turned on")
+    expect(C_AddOns.IsAddOnLoaded("ForeverEnhancedEncyclopedia"), "loaded")
+    equal(vanCleef and vanCleef.name, "Edwin VanCleef", "named by it")
+end)
+
+test("its data addon missing, the window says to reinstall", function(world)
+    world.addOnLoaders.ForeverEnhancedEncyclopedia = nil
     world:Bind(KEY, BINDING)
     world:PressKey(KEY)
     expect(Window(world):IsShown(), "open")

@@ -320,7 +320,7 @@ end
 
 -- world.loadedAddOns: load-on-demand addons loaded so far. world.addOnLoaders:
 -- how to load ours (tests/run.lua: its TOC's files, then ADDON_LOADED);
--- world.disabledAddOns: those the player turned off.
+-- world.disabledAddOns: those the player turned off (for every character).
 world.loadedAddOns = {}
 world.addOnLoaders = {}
 world.disabledAddOns = {}
@@ -330,6 +330,19 @@ C_AddOns = {
     end,
     IsAddOnLoaded = function(name)
         return world.loadedAddOns[name] == true
+    end,
+    -- Ours is installed when it has a loader (tests/run.lua).
+    DoesAddOnExist = function(name)
+        return world.addOnLoaders[name] ~= nil
+    end,
+    GetAddOnEnableState = function(name, character)
+        assert(character == nil or type(character) == "string", "a character's name")
+        return world.disabledAddOns[name] and Enum.AddOnEnableState.None or Enum.AddOnEnableState.All
+    end,
+    -- Turns it on now (LoadAddOn may load it at once): here, for every character.
+    EnableAddOn = function(name, character)
+        assert(character == nil or type(character) == "string", "a character's name")
+        world.disabledAddOns[name] = nil
     end,
     -- Loads a load-on-demand addon now: true, or false and why.
     LoadAddOn = function(name)
@@ -3551,6 +3564,7 @@ BNET_CLIENT_WOW = "WoW"
 WOW_PROJECT_ID = 16
 
 Enum.SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, ChannelThrottle = 8, AddOnMessageLockdown = 11 }
+Enum.AddOnEnableState = { None = 0, Some = 1, All = 2 }
 
 function GetTime()
     return world.now
