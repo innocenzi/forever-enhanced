@@ -5,8 +5,10 @@
 --             right on one line, in the game's colors;
 --   effects   Use:, Equip:, Chance on hit: in green, wrapped;
 --   then      its requirements (red when unmet), its flavor text;
---   facts     a quest item, how it binds, "Unique", its sell price and
---             its source ("World drop", "Fishing"), in the details pane's grid.
+--   facts     a quest item, how it binds, "Unique", its sell price, its
+--             auction price (the lowest seen, while inventory.auction is on)
+--             and its source ("World drop", "Fishing"), in the details pane's
+--             grid.
 -- An item whose data hasn't loaded waits for it (loader.lua), then is drawn
 -- again, now with the client's name and quality (client.lua); one the server
 -- doesn't know, without its lines.
@@ -16,6 +18,7 @@ local _, ns = ...
 local L = ns.L
 local Encyclopedia = ns:GetFeature("interface", "encyclopedia")
 local Describe = Encyclopedia.Describe
+local Auction = ns:GetFeature("inventory", "auction")
 
 local ItemBlock = {}
 Encyclopedia.ItemBlock = ItemBlock
@@ -150,6 +153,10 @@ function ItemBlock:Draw(layout, record)
         {
             label = L["interface.encyclopedia.facts.sellPrice"],
             value = Describe:GetMoney(groups.price),
+        },
+        {
+            label = L["interface.encyclopedia.facts.auctionPrice"],
+            value = Describe:GetMoney(Auction:GetPrice(record.id)),
         },
         {
             label = L["interface.encyclopedia.facts.source"],

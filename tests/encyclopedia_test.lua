@@ -582,6 +582,24 @@ test("an item's own lines are laid out, where it comes from listed, links lead o
     expect(not Details(world).BackButton:IsShown(), "nothing more to go back to")
 end)
 
+test("an item's auction price is among its facts while auction prices are on", function(world)
+    Open(world)
+    world.unloadedItems[5191] = nil
+    local label = world.L["interface.encyclopedia.facts.auctionPrice"]
+    Encyclopedia(world):Open("item", 5191)
+    expect(not Details(world):GetText():find(label, 1, true), "never seen: no auction price")
+
+    world.ns:GetFeature("inventory", "auction").Store:SetPrices({ [5191] = 4321 })
+    Encyclopedia(world):Open("item", 5191)
+    local text = Details(world):GetText()
+    expect(text:find(label, 1, true), "its auction price in:\n" .. text)
+    expect(text:find("4321c", 1, true), "the lowest seen, per item")
+
+    world:Setting("inventory.auction.enabled"):SetValue(false)
+    Encyclopedia(world):Open("item", 5191)
+    expect(not Details(world):GetText():find(label, 1, true), "auction prices off: none")
+end)
+
 test("an item whose data hasn't loaded says so, and is laid out once it has", function(world)
     Open(world)
     world.itemTooltipLines[2042] = {
