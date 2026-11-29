@@ -67,6 +67,7 @@ local SERVICES = {
 local QUEST_MARK = "QuestNormal"
 -- Its height, as a share of the icon's.
 local MARK_SCALE = 0.62
+local OTHER_OBJECT_ICON = "Interface\\Icons\\INV_Misc_Gear_01"
 -- The player's progress (progress.lua), drawn as the game does: a quest in
 -- the log is a grey question mark (the gossip window's, for a quest not yet
 -- complete), a completed quest a check mark, as tall as the quest's mark; a
@@ -78,13 +79,6 @@ local CHECK_MARK = "Interface\\RaidFrame\\ReadyCheck-Ready"
 local KNOWN_SCALE, KNOWN_OVERHANG = 0.5, 3
 -- A check after a text (a spell's rank known), as tall as the text.
 Describe.CHECK_TEXT = ("|T%s:0|t"):format(CHECK_MARK)
--- A faction's crest, as Forever's unit frames draw a player's: a quest of the
--- other faction only bears it in lists, in place of its level.
-local FACTION_CRESTS = {
-    A = "UI-HUD-UnitFrame-SmallCircle-Alliance",
-    H = "UI-HUD-UnitFrame-SmallCircle-Horde",
-}
-local OTHER_OBJECT_ICON = "Interface\\Icons\\INV_Misc_Gear_01"
 
 local function ObjectIcon(record)
     if record.skill and SKILL_ICONS[record.skill.skill] then
@@ -268,7 +262,13 @@ Describe.SUBTITLE_COLOR = CreateColor(0.72, 0.72, 0.72)
 local ROW_GAP = 8
 -- From the row's edge to its texts: on the left without an icon, on the right.
 local ROW_LEFT_INSET, ROW_RIGHT_INSET = 6, 4
--- A faction's crest, in the value's place, centered on the row.
+-- A faction's crest, as Forever's unit frames draw a player's: a quest of the
+-- other faction only bears it in place of its value (its level), centered on
+-- the row.
+local FACTION_CRESTS = {
+    A = "UI-HUD-UnitFrame-SmallCircle-Alliance",
+    H = "UI-HUD-UnitFrame-SmallCircle-Horde",
+}
 local CREST_SIZE = 22
 -- Two lines sit this far above and below the row's middle.
 local LINE_OFFSET = 1
@@ -357,7 +357,7 @@ function Describe:DrawEntryRow(row, kind, record, value, valueColor, note, subti
     row.Name:SetText(self:GetName(record))
     row.Name:SetTextColor(self:GetColor(record))
     row.Subtitle:SetText(subtitle or (record and self:GetSubtitle(record)) or "")
-    local other = kind == "quest" and self:GetOtherFaction(record) or nil
+    local other = self:GetOtherFaction(record)
     if other then
         row.Crest:SetAtlas(FACTION_CRESTS[other])
         value, note = nil, nil
@@ -585,64 +585,9 @@ function Describe:GetSkillLine(record)
     return name
 end
 
--- The player's progress ------------------------------------------------------------
-
--- A quest's state for the player, and its color: "Completed" (green), "In
--- quest log"; nil when not started.
-function Describe:GetQuestStatus(record)
-    local state = Encyclopedia.Progress:GetQuestState(record.id)
-    if state == "completed" then
-        return L["interface.encyclopedia.status.completed"], GREEN_FONT_COLOR
-    elseif state == "inLog" then
-        return L["interface.encyclopedia.status.inLog"]
-    end
-end
-
--- "Learned" (green) for a spell the player knows, else nil.
-function Describe:GetSpellStatus(record)
-    if Encyclopedia.Progress:IsSpellKnown(record.id) then
-        return L["interface.encyclopedia.status.known"], GREEN_FONT_COLOR
-    end
-end
-
--- How many of an item the player has: "12", "12 (3 in bank)"; nil for none.
-function Describe:GetOwned(record)
-    local total, inBank = Encyclopedia.Progress:GetItemCount(record.id)
-    if total <= 0 then
-        return nil
-    elseif inBank > 0 then
-        return L["interface.encyclopedia.ownedInBank"]:format(total, inBank)
-    end
-    return tostring(total)
-end
-
 -- Money as the game writes it ("1g 20s"); nil for none.
 function Describe:GetMoney(copper)
     return copper and copper > 0 and GetMoneyString(copper, true) or nil
-end
-
--- The side ("A", "H") of the other faction than the player's; nil for neither.
-function Describe:GetOtherSide()
-    local faction = UnitFactionGroup("player")
-    if faction == "Alliance" then
-        return "H"
-    elseif faction == "Horde" then
-        return "A"
-    end
-end
-
--- A quest of the other faction only: its side ("A", "H"), its crest drawn
--- beside it in lists; nil for one the player can take.
-function Describe:GetOtherFaction(record)
-    local other = self:GetOtherSide()
-    if other and record and record.kind == "quest" and record.side == other then
-        return other
-    end
-end
-
--- The crest of a side ("A", "H") as text markup, `size` pixels.
-function Describe:GetFactionMarkup(side, size)
-    return ("|A:%s:%d:%d|a"):format(FACTION_CRESTS[side], size, size)
 end
 
 function Describe:GetSide(record)
@@ -691,4 +636,61 @@ function Describe:GetChanceRange(low, high)
     end
     local lowText = low < 1 and "<1" or Percent(low)
     return L["interface.encyclopedia.chance"]:format(lowText .. "-" .. Percent(high))
+end
+
+-- Factions -------------------------------------------------------------------------
+
+-- The side ("A", "H") of the other faction than the player's; nil for neither.
+function Describe:GetOtherSide()
+    local faction = UnitFactionGroup("player")
+    if faction == "Alliance" then
+        return "H"
+    elseif faction == "Horde" then
+        return "A"
+    end
+end
+
+-- A quest of the other faction only: its side ("A", "H"), its crest drawn in
+-- place of its level in lists; nil for one the player can take.
+function Describe:GetOtherFaction(record)
+    local other = self:GetOtherSide()
+    if other and record and record.kind == "quest" and record.side == other then
+        return other
+    end
+end
+
+-- The crest of a side ("A", "H") as text markup, `size` pixels.
+function Describe:GetFactionMarkup(side, size)
+    return ("|A:%s:%d:%d|a"):format(FACTION_CRESTS[side], size, size)
+end
+
+-- The player's progress ---------------------------------------------------------------
+
+-- A quest's state for the player, and its color: "Completed" (green), "In
+-- quest log"; nil when not started.
+function Describe:GetQuestStatus(record)
+    local state = Encyclopedia.Progress:GetQuestState(record.id)
+    if state == "completed" then
+        return L["interface.encyclopedia.status.completed"], GREEN_FONT_COLOR
+    elseif state == "inLog" then
+        return L["interface.encyclopedia.status.inLog"]
+    end
+end
+
+-- "Learned" (green) for a spell the player knows, else nil.
+function Describe:GetSpellStatus(record)
+    if Encyclopedia.Progress:IsSpellKnown(record.id) then
+        return L["interface.encyclopedia.status.known"], GREEN_FONT_COLOR
+    end
+end
+
+-- How many of an item the player has: "12", "12 (3 in bank)"; nil for none.
+function Describe:GetOwned(record)
+    local total, inBank = Encyclopedia.Progress:GetItemCount(record.id)
+    if total <= 0 then
+        return nil
+    elseif inBank > 0 then
+        return L["interface.encyclopedia.ownedInBank"]:format(total, inBank)
+    end
+    return tostring(total)
 end

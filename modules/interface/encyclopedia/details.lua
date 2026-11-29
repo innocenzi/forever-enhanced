@@ -18,8 +18,8 @@
 --   Sections  its links by section (kinds.lua): each linked entry a row
 --             (Describe:CreateEntryRow) with its icon, name, a grey line,
 --             and on the right a drop's chance, a reagent's count, what a
---             trainer asks, or a level (a spell's: the level it needs); a
---             click opens it.
+--             trainer asks, or a level (a spell's: the level it needs; a
+--             quest of the other faction only, its crest); a click opens it.
 -- Everything is laid out top to bottom by Layout, from pooled widgets
 -- (Blizzard's pools), and the pane scrolls with the mouse wheel.
 --

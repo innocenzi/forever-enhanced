@@ -5,10 +5,10 @@
 --             right on one line, in the game's colors;
 --   effects   Use:, Equip:, Chance on hit: in green, wrapped;
 --   then      its requirements (red when unmet), its flavor text;
---   facts     how many the player has (bank included), a quest item, how it binds, "Unique", its sell price, its
---             auction price (the lowest seen, while inventory.auction is on)
---             and its source ("World drop", "Fishing"), in the details pane's
---             grid.
+--   facts     how many the player has (bank included), a quest item, how it
+--             binds, "Unique", its sell price, its auction price (the lowest
+--             seen, while inventory.auction is on) and its source ("World
+--             drop", "Fishing"), in the details pane's grid.
 -- An item whose data hasn't loaded waits for it (loader.lua), then is drawn
 -- again, now with the client's name and quality (client.lua); one the server
 -- doesn't know, without its lines.
