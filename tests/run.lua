@@ -80,6 +80,8 @@ local ADDON_FILES = ReadAddonFiles("ForeverEnhanced.toc", "")
 local BINDINGS = assert(io.open("Bindings.xml")):read("a")
 -- The debug addon (debug/), loaded first like in the maintainer's game (OptionalDeps).
 local DEBUG_FILES = ReadAddonFiles("debug/ForeverEnhancedDebug.toc", "debug/")
+-- The encyclopedia's data (encyclopedia/), loaded on demand (C_AddOns.LoadAddOn).
+local ENCYCLOPEDIA_FILES = ReadAddonFiles("encyclopedia/ForeverEnhancedEncyclopedia.toc", "encyclopedia/")
 
 local function Run(path, env, ...)
     return assert(loadfile(path, "t", env))(...)
@@ -105,6 +107,11 @@ local function Boot(locale, options)
     local ns = {}
     for _, path in ipairs(ADDON_FILES) do
         Run(path, env, "ForeverEnhanced", ns)
+    end
+    world.addOnLoaders.ForeverEnhancedEncyclopedia = function()
+        for _, path in ipairs(ENCYCLOPEDIA_FILES) do
+            Run(path, env, "ForeverEnhancedEncyclopedia", {})
+        end
     end
     for name, body in BINDINGS:gmatch('<Binding name="([%w_]+)"[^>]*>(.-)</Binding>') do
         world.bindingCommands[name] = assert(load(body, "Bindings.xml:" .. name, "t", env))

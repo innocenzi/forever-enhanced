@@ -1,5 +1,7 @@
-// Generates modules/interface/encyclopedia/data/*.lua: the NPCs, quests and objects of
-// `interface.encyclopedia`, and the items' relations to them.
+// Generates encyclopedia/*.lua, the files of the load-on-demand addon
+// ForeverEnhancedEncyclopedia: the NPCs, quests and objects of `interface.encyclopedia`,
+// and the items' relations to them. They fill the feature's Data through the addon's
+// global (they don't share its namespace), once it loads them (database.lua).
 //
 // Item IDs are the Forever client's: those of ItemSparse, plus those of Item that QuestieDB
 // knows (the client fetches them from the server: QuestieDB's live traces saw them drop).
@@ -55,7 +57,7 @@ import { buildArgument, cached, integer, latestBuild, parseCsv, type Row, table 
 
 const QUESTIEDB_COMMIT = "0288caa3f15f8639540d5d90ffe90db25d350033";
 
-const OUTPUT = "modules/interface/encyclopedia/data";
+const OUTPUT = "encyclopedia";
 const CACHE = "tools/.cache/encyclopedia";
 const QUESTIEDB_CACHE = "tools/.cache/questiedb";
 
@@ -1374,7 +1376,7 @@ function renderFile(header: string, strings: [string, string][], locale?: string
     if (locale) {
         lines.push(`if GetLocale() ~= "${locale}" then`, "    return", "end", "");
     }
-    lines.push("local _, ns = ...", "", 'local Encyclopedia = ns:GetFeature("interface", "encyclopedia")', "");
+    lines.push('local Encyclopedia = ForeverEnhanced:GetFeature("interface", "encyclopedia")', "");
     for (const [name, content] of strings) {
         lines.push(`Encyclopedia.Data.${name} = ${longString(content)}`, "");
     }

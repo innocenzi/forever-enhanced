@@ -113,7 +113,10 @@ end
 
 local function ListStatus()
     local text = searchBox:GetText()
-    if ns:FoldSearchText(text) == "" then
+    -- Without our data addon, nothing is named: nothing to find.
+    if not Encyclopedia.Database:IsAvailable() then
+        return L["interface.encyclopedia.noData"]
+    elseif ns:FoldSearchText(text) == "" then
         return L["interface.encyclopedia.typeToSearch"]
     elseif total == 0 then
         return Encyclopedia.Index:IsReady() and L["interface.encyclopedia.noResults"]

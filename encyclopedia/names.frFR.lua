@@ -4,9 +4,7 @@ if GetLocale() ~= "frFR" then
     return
 end
 
-local _, ns = ...
-
-local Encyclopedia = ns:GetFeature("interface", "encyclopedia")
+local Encyclopedia = ForeverEnhanced:GetFeature("interface", "encyclopedia")
 
 Encyclopedia.Data.NAMES = [==[
 n3	Dévoreur

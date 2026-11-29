@@ -18,14 +18,14 @@ Never edit generated files by hand: change the generator and rerun it.
 | `bun run crates` | `tools/crates.ts` | `modules/inventory/crates/data.lua` |
 | `bun run food` | `tools/food.ts` | `modules/inventory/food/data.lua` |
 | `bun run cheapest` | `tools/cheapest.ts` | `modules/inventory/cheapest/data.lua` |
-| `bun run encyclopedia` | `tools/encyclopedia.ts` | `modules/interface/encyclopedia/data/*.lua` |
+| `bun run encyclopedia` | `tools/encyclopedia.ts` | `encyclopedia/*.lua` (the load-on-demand addon ForeverEnhancedEncyclopedia) |
 | `bun run icon` | `tools/icon.ts` | `media/icon.tga`, `tools/icon/logo.png` |
 
 - Each generator's header comment is the reference for what it reads and writes.
 - Data generators reach wago.tools through `tools/wago.ts` (latest `wowf` build), cached in `tools/.cache/` (gitignored). `--build 1.60.1.70888` pins a build; `--refresh` downloads again.
 - Pinned third-party sources are downloaded once into `tools/.cache/<source>/`, shared by every generator reading them: `tools/.cache/cmangos/`, `tools/.cache/questiedb/`.
 - `dots` also reads creatures' armor from CMaNGOS's Classic database (`tools/cmangos.ts`, pinned at `CMANGOS_COMMIT`, cached in `tools/.cache/cmangos/`): bump the commit only on purpose, then check the armor in game (`modules/combat/dots/armor.lua`'s header says how it was checked).
-- `encyclopedia` also reads QuestieDB's Forever data (github.com/Questie/QuestieDB, pinned at `QUESTIEDB_COMMIT` in `tools/encyclopedia.ts`, cached in `tools/.cache/questiedb/`). The pinned commit is the trust boundary: QuestieDB's export, then `tools/encyclopedia/dump.lua`, run its code in our Lua (`LUA51` in `.env`, a path relative to the repo root, else `lua` on the PATH; Lua 5.2+ goes through `tools/encyclopedia/compat51.lua`). The generator refuses an interpreter inside QuestieDB's download, so the binaries it bundles never run. It also reads CMaNGOS (drop chances, creature and object details), at the same `CMANGOS_COMMIT` as `dots`. Bump the commit on purpose. Before regenerating, keep the previous run's console summary (sizes, record counts, what was left out, the areas it couldn't place on a map) and compare it with the new one, then review `git diff --stat modules/interface/encyclopedia/data` and the diff itself.
+- `encyclopedia` also reads QuestieDB's Forever data (github.com/Questie/QuestieDB, pinned at `QUESTIEDB_COMMIT` in `tools/encyclopedia.ts`, cached in `tools/.cache/questiedb/`). The pinned commit is the trust boundary: QuestieDB's export, then `tools/encyclopedia/dump.lua`, run its code in our Lua (`LUA51` in `.env`, a path relative to the repo root, else `lua` on the PATH; Lua 5.2+ goes through `tools/encyclopedia/compat51.lua`). The generator refuses an interpreter inside QuestieDB's download, so the binaries it bundles never run. It also reads CMaNGOS (drop chances, creature and object details), at the same `CMANGOS_COMMIT` as `dots`. Bump the commit on purpose. Before regenerating, keep the previous run's console summary (sizes, record counts, what was left out, the areas it couldn't place on a map) and compare it with the new one, then review `git diff --stat encyclopedia` and the diff itself.
 - Each generated `data.lua` names its build on line 1. The encyclopedia's files name the QuestieDB commit too.
 - After changing a generator: `bun run typecheck`, rerun it, review its output (step 3 below).
 
@@ -33,7 +33,7 @@ Never edit generated files by hand: change the generator and rerun it.
 
 1. Run `bun run professions`, `bun run instances`, `bun run icons`, `bun run seamless`, `bun run exploration`, `bun run dots`, `bun run crates`, `bun run food`, `bun run cheapest`, `bun run encyclopedia`.
 2. `git diff --stat`: every generated header names the new build.
-3. Review each `data.lua` diff, and the encyclopedia's `data/*.lua`:
+3. Review each `data.lua` diff, and the encyclopedia's `encyclopedia/*.lua`:
    - Expected: changed values, a few entries added or removed (recipes, ranks, talents).
    - Suspect: tables emptied, most entries gone, keys renamed throughout: a DB2 table's columns changed. Fix the generator; don't commit.
    - `seamless`: media PNGs are binary: preview the zones whose `data.lua` entries changed (Seamless map below).

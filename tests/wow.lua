@@ -318,14 +318,34 @@ function GetRealZoneText()
     return world.zoneText
 end
 
--- world.loadedAddOns: load-on-demand Blizzard addons loaded so far.
+-- world.loadedAddOns: load-on-demand addons loaded so far. world.addOnLoaders:
+-- how to load ours (tests/run.lua: its TOC's files, then ADDON_LOADED);
+-- world.disabledAddOns: those the player turned off.
 world.loadedAddOns = {}
+world.addOnLoaders = {}
+world.disabledAddOns = {}
 C_AddOns = {
     GetAddOnMetadata = function(_, field)
         return field == "Title" and "Forever Enhanced" or nil
     end,
     IsAddOnLoaded = function(name)
         return world.loadedAddOns[name] == true
+    end,
+    -- Loads a load-on-demand addon now: true, or false and why.
+    LoadAddOn = function(name)
+        if world.loadedAddOns[name] then
+            return true
+        end
+        local loader = world.addOnLoaders[name]
+        if not loader then
+            return false, "MISSING"
+        elseif world.disabledAddOns[name] then
+            return false, "DISABLED"
+        end
+        world.loadedAddOns[name] = true
+        loader()
+        world:Fire("ADDON_LOADED", name)
+        return true
     end,
 }
 

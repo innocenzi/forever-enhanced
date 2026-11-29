@@ -226,6 +226,22 @@ test("French clients read our database's French names", function(world)
     equal(encyclopedia.Index:Search("militia", "npc")[1].id, 234, "and by the English title it keeps")
 end)
 
+test("the database loads with its addon the first time the encyclopedia needs it, not at login", function(world)
+    expect(not C_AddOns.IsAddOnLoaded("ForeverEnhancedEncyclopedia"), "not at login")
+    equal(Encyclopedia(world).Data.NPCS, nil, "no data yet")
+    local vanCleef = Encyclopedia(world).Sources:Get("npc", 639)
+    expect(C_AddOns.IsAddOnLoaded("ForeverEnhancedEncyclopedia"), "loaded once an entry is asked for")
+    equal(vanCleef and vanCleef.name, "Edwin VanCleef", "named by it")
+end)
+
+test("with its data addon turned off, the window says to turn it on", function(world)
+    world.disabledAddOns.ForeverEnhancedEncyclopedia = true
+    world:Bind(KEY, BINDING)
+    world:PressKey(KEY)
+    expect(Window(world):IsShown(), "open")
+    equal(Window(world):GetListStatus(), world.L["interface.encyclopedia.noData"], "says why nothing is found")
+end)
+
 test("the generated database holds the Deadmines' last quest, in the client's language", function(world)
     local sources = Encyclopedia(world).Sources
     local vanCleef = assert(sources:Get("npc", 639), "Edwin VanCleef")

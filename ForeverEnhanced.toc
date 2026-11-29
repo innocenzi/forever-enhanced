@@ -215,11 +215,6 @@ modules\interface\encyclopedia\kinds.lua
 modules\interface\encyclopedia\sources.lua
 modules\interface\encyclopedia\client.lua
 modules\interface\encyclopedia\database.lua
-modules\interface\encyclopedia\data\items.lua
-modules\interface\encyclopedia\data\npcs.lua
-modules\interface\encyclopedia\data\quests.lua
-modules\interface\encyclopedia\data\objects.lua
-modules\interface\encyclopedia\data\names.frFR.lua
 modules\interface\encyclopedia\index.lua
 modules\interface\encyclopedia\describe.lua
 modules\interface\encyclopedia\details.lua

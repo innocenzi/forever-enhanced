@@ -3,7 +3,7 @@ import path from "node:path";
 import { defineConfig } from "bumpp";
 import { generateChangelog } from "./tools/changelog";
 
-const tocFiles = ["ForeverEnhanced.toc"];
+const tocFiles = ["ForeverEnhanced.toc", "encyclopedia/ForeverEnhancedEncyclopedia.toc"];
 
 async function updateTocVersion(repoRoot: string, version: string): Promise<void> {
     for (const tocFile of tocFiles) {

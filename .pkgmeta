@@ -1,5 +1,9 @@
 package-as: ForeverEnhanced
 
+# The encyclopedia's data: an addon of its own, loaded on demand.
+move-folders:
+  ForeverEnhanced/encyclopedia: ForeverEnhancedEncyclopedia
+
 manual-changelog:
   filename: CHANGELOG.md
   markup-type: markdown
