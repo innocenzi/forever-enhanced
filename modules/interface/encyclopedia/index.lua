@@ -7,7 +7,8 @@
 -- aside: over tens of thousands of names they find too much). A search that
 -- extends the previous one ("vanc" after "van") only looks through what that
 -- one found. Results: the best MAX_RESULTS, by match, then kind, then the
--- shortest name.
+-- entries of the other faction only (its quests) after the player's, then
+-- the shortest name.
 --
 -- Entries of a grouped kind (NPCs, objects, spells: Kinds) sharing a name
 -- (and the group a source gives, a spell's skill line) are one result, every
@@ -26,8 +27,8 @@ local MAX_RESULTS = 200
 local CODE_SLOTS = Encyclopedia.Kinds.CODE_SLOTS
 
 -- Parallel arrays, one slot per entry: kind code, ID, folded name, folded
--- alias (false: none), and the name as the source gave it.
-local codes, ids, names, aliases = {}, {}, {}, {}
+-- alias (false: none), and the side it is only for ("A", "H"; false: both).
+local codes, ids, names, aliases, sides = {}, {}, {}, {}, {}
 local slots = {} -- [EntryKey] = slot
 -- Grouped kinds: [code][folded name, and group] = the slot of the name;
 -- [slot] = every ID of the name, in the order found (nil: one).
@@ -45,7 +46,7 @@ end
 
 -- Adds an entry a source names (none for a call only pacing the build); the
 -- first name given stays.
-local function Add(kind, id, name, alias, group)
+local function Add(kind, id, name, alias, group, side)
     if state == "idle" or not name or name == "" then
         return
     end
@@ -68,6 +69,7 @@ local function Add(kind, id, name, alias, group)
     codes[slot], ids[slot] = code, id
     names[slot] = folded
     aliases[slot] = alias and alias ~= "" and ns:FoldSearchText(alias) or false
+    sides[slot] = side or false
     slots[key] = slot
     if kindInfo.grouped then
         byName[code] = byName[code] or {}
@@ -81,8 +83,8 @@ local function Build()
     for _, kind in ipairs(Encyclopedia.Kinds:List()) do
         for _, source in ipairs(Encyclopedia.Sources:List(kind.id)) do
             if source.ForEachName then
-                source:ForEachName(kind.id, function(id, name, alias, group)
-                    Add(kind.id, id, name, alias, group)
+                source:ForEachName(kind.id, function(id, name, alias, group, side)
+                    Add(kind.id, id, name, alias, group, side)
                     count = count + 1
                     if count % BATCH == 0 then
                         coroutine.yield()
@@ -143,14 +145,22 @@ function Index:Reset()
     if driver then
         driver:Hide()
     end
-    codes, ids, names, aliases, slots = {}, {}, {}, {}, {}
+    codes, ids, names, aliases, sides, slots = {}, {}, {}, {}, {}, {}
     byName, groups = {}, {}
     last = nil
 end
 
+-- The side of the other faction than the player's ("A", "H"), for the search
+-- running; nil for neither.
+local otherSide
+
 local function CompareSlots(a, b)
     if codes[a] ~= codes[b] then
         return Encyclopedia.Kinds:FromCode(codes[a]).order < Encyclopedia.Kinds:FromCode(codes[b]).order
+    end
+    local aOther, bOther = sides[a] == otherSide, sides[b] == otherSide
+    if aOther ~= bOther then
+        return bOther
     end
     if #names[a] ~= #names[b] then
         return #names[a] < #names[b]
@@ -171,6 +181,7 @@ function Index:Search(text, kind)
     end
     local code = kind and Encyclopedia.Kinds:Get(kind).code
     local prepared = ns:PrepareSearch(query)
+    otherSide = Encyclopedia.Describe:GetOtherSide()
 
     -- What to look through: what the previous search found, if this one extends it.
     local candidates

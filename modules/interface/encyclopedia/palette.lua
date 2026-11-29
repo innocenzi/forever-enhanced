@@ -1,12 +1,14 @@
 -- Search in the command palette (part "palette"): text starting with "?"
 -- ("?vancleef") lists the encyclopedia's best entries for the rest instead of
--- commands, each named with its kind; Enter opens the window on it. Without
+-- commands, each named with its kind (a quest of the other faction only:
+-- "Horde quest"); Enter opens the window on it. Without
 -- it the palette lists commands only, its empty text saying the prefix. The
 -- search index starts building once "?" is typed, the palette saying it's
 -- loading until it's built.
 
 local _, ns = ...
 
+local L = ns.L
 local Encyclopedia = ns:GetFeature("interface", "encyclopedia")
 
 local PREFIX = "?"
@@ -29,10 +31,13 @@ ns:AddCommandProvider(Encyclopedia, {
             local entry = entries[index]
             local record = Encyclopedia.Sources:Get(entry.kind, entry.id)
             if record and record.name then
+                -- A quest of the other faction only says whose it is.
+                local other = Encyclopedia.Describe:GetOtherFaction(record) and record.side
                 table.insert(found, {
                     id = entry.kind .. "." .. entry.id,
                     title = record.name,
-                    label = Encyclopedia.Kinds:GetName(entry.kind),
+                    label = other and L["interface.encyclopedia.otherFactionQuest." .. other]
+                        or Encyclopedia.Kinds:GetName(entry.kind),
                     run = function()
                         Encyclopedia:Open(entry.kind, entry.id, entry.ids)
                     end,

@@ -554,7 +554,10 @@ local function DrawLink(entry, section)
     local row = Layout:Row("link", CreateLink, LINK_HEIGHT)
     row.entry = entry
     local linked = Encyclopedia.Sources:Get(entry.kind, entry.id)
-    local value, color
+    local value, color, note
+    if linked and entry.kind == "quest" then
+        note = Describe:GetOtherFaction(linked)
+    end
     if section.value == "chance" then
         value = Describe:GetChance(entry, linked)
     elseif section.value == "count" then
@@ -566,7 +569,7 @@ local function DrawLink(entry, section)
     elseif linked then
         value, color = Describe:GetLevel(linked)
     end
-    Describe:DrawEntryRow(row, entry.kind, linked, value, color)
+    Describe:DrawEntryRow(row, entry.kind, linked, value, color, note)
     Layout:Record(Describe:GetName(linked))
     table.insert(linkRows, row)
 end

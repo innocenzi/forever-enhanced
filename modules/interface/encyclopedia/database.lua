@@ -516,6 +516,14 @@ function Database:ForEachName(kind, callback)
     local letter = LETTERS[kind]
     local names = translated and translated.from == Encyclopedia.Data.NAMES and translated.names[letter]
     local seconds = names and translated.seconds[letter]
+    if kind == "quest" then
+        -- Its side, the fifth field (after its level and required level).
+        for id, name, side in text:gmatch("(%d+)\t([^\t\n]*)\t[^\t\n]*\t[^\t\n]*\t([^\t\n]*)[^\n]*") do
+            id = tonumber(id)
+            callback(id, Text(names and names[id] or name), nil, nil, (side == "A" or side == "H") and side or nil)
+        end
+        return
+    end
     -- Each match takes its whole line: the next one starts at the next line's ID.
     for id, name, second in text:gmatch("(%d+)\t([^\t\n]*)\t?([^\t\n]*)[^\n]*") do
         id = tonumber(id)

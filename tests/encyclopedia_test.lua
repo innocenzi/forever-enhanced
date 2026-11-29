@@ -1528,3 +1528,85 @@ test("turned off, the encyclopedia stops following the player's progress", funct
     world:NextFrame()
     equal(redraws.count, 0, "nothing drawn")
 end)
+
+-- Factions ----------------------------------------------------------------------
+
+-- The quests of UseData, and the Horde's own Defias Brotherhood (whose
+-- previous quest is the Alliance's 155).
+local function UseFactionQuests(world)
+    UseData(world)
+    local data = Encyclopedia(world).Data
+    data.QUESTS = data.QUESTS .. "\n9166\tThe Defias Brotherhood\t22\t14\tH\tn234\tn234\tKill him.\t\t\t\t\t\t5"
+    Encyclopedia(world).Sources:Changed()
+end
+
+local function OpenWithFactionQuests(world)
+    UseFactionQuests(world)
+    world:Bind(KEY, BINDING)
+    world:PressKey(KEY)
+    for _ = 1, 20 do
+        world:NextFrame()
+    end
+end
+
+-- Each result row: its ID, and the note under its level.
+local function ResultNotes(world, text)
+    Search(world, text)
+    local rows = {}
+    for _, row in ipairs(Window(world):GetRows()) do
+        table.insert(rows, row.entry.id .. ":" .. (row.Note:GetText() or ""))
+    end
+    return table.concat(rows, " ")
+end
+
+test("the other faction's quests come after the player's, their faction under their level", function(world)
+    OpenWithFactionQuests(world)
+    world.player.faction = "Alliance"
+    equal(ResultNotes(world, "defias brotherhood"), "155: 166: 9166:Horde", "the Alliance's first")
+    world.player.faction = "Horde"
+    equal(
+        ResultNotes(world, "defias brotherhood"),
+        "155: 9166: 166:" .. world.L["interface.encyclopedia.side.A"],
+        "the Horde's first"
+    )
+    Encyclopedia(world):Open("quest", 166)
+    local previous = Details(world):GetLinkRows()[4]
+    equal(previous.entry.id, 155, "a quest for both factions")
+    equal(previous.Note:GetText(), "", "says no faction")
+    Encyclopedia(world):Open("quest", 155)
+    local notes = {}
+    for _, row in ipairs(Details(world):GetLinkRows()) do
+        if row.entry.kind == "quest" then
+            table.insert(notes, row.entry.id .. ":" .. row.Note:GetText())
+        end
+    end
+    equal(table.concat(notes, " "), "166:" .. world.L["interface.encyclopedia.side.A"], "its next quest's faction")
+end)
+
+test("the palette names a quest of the other faction by its faction", function(world)
+    UseFactionQuests(world)
+    world.player.faction = "Alliance"
+    world:Bind("CTRL-K", "FOREVERENHANCED_PALETTE")
+    world:PressKey("CTRL-K")
+    world:Type("?defias brotherhood")
+    for _ = 1, 20 do
+        world:NextFrame()
+    end
+    world:Type(" ")
+    world:NextFrame()
+    local keys = world.ns:GetFeature("interface", "palette").Window:GetResults()
+    equal(
+        table.concat(keys, " "),
+        "interface.encyclopedia.providers.entries.quest.155 interface.encyclopedia.providers.entries.quest.166"
+            .. " interface.encyclopedia.providers.entries.quest.9166",
+        "the Alliance's first"
+    )
+    local labels = {}
+    for _, fontString in ipairs(world.fontStrings) do
+        if fontString:IsVisible() and fontString.text then
+            labels[fontString.text] = (labels[fontString.text] or 0) + 1
+        end
+    end
+    equal(labels[world.L["interface.encyclopedia.otherFactionQuest.H"]], 1, "the Horde's named by its faction")
+    equal(labels[world.L["interface.encyclopedia.kinds.quest"]], 2, "the others by their kind")
+end)

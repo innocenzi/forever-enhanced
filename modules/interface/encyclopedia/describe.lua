@@ -595,6 +595,26 @@ function Describe:GetMoney(copper)
     return copper and copper > 0 and GetMoneyString(copper, true) or nil
 end
 
+-- The side ("A", "H") of the other faction than the player's; nil for neither.
+function Describe:GetOtherSide()
+    local faction = UnitFactionGroup("player")
+    if faction == "Alliance" then
+        return "H"
+    elseif faction == "Horde" then
+        return "A"
+    end
+end
+
+-- A quest of the other faction only: its faction's name ("Horde"), said
+-- under its level in lists, as an NPC's rank is; nil for one the player can
+-- take.
+function Describe:GetOtherFaction(record)
+    local other = self:GetOtherSide()
+    if other and record.kind == "quest" and record.side == other then
+        return self:GetSide(record)
+    end
+end
+
 function Describe:GetSide(record)
     if record.side == "A" or record.side == "H" then
         return L["interface.encyclopedia.side." .. record.side]
