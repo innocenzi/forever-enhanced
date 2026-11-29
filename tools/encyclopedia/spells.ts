@@ -373,11 +373,9 @@ export function collectSpells(
         list.sort((a, b) => spells.get(a)!.level - spells.get(b)!.level || a - b);
     }
     // An item's recipes by skill line, then the skill rank they need, then ID.
+    const spell = (id: number) => spells.get(id)!;
     for (const list of reagentForOfItem.values()) {
-        list.sort(([a], [b]) => {
-            const [first, second] = [spells.get(a)!, spells.get(b)!];
-            return first.line - second.line || first.skillRank - second.skillRank || a - b;
-        });
+        list.sort(([a], [b]) => spell(a).line - spell(b).line || spell(a).skillRank - spell(b).skillRank || a - b);
     }
 
     const french = new Map(parseCsv(tables.skillLineFrFR).map((row) => [integer(row, "ID"), row.DisplayName_lang]));

@@ -11,9 +11,10 @@
 --
 -- Spells: our database lists them (its SPELLS, without names) and how they
 -- relate; the client names every one of them, with its icon (a recipe's:
--- its product's) and rank ("Rank 3"), from its own tables, and so tells its
--- ranks: the spells of its skill line with its name (Database:GetSpellRanks). What a spell does (its
--- tooltip) loads like an item's data (loader.lua).
+-- what it makes) and rank ("Rank 3"), from its own tables, and so tells its
+-- ranks: the spells of its skill line with its name
+-- (Database:GetSpellRanks). What a spell does (its tooltip) loads like an
+-- item's data (loader.lua).
 
 local _, ns = ...
 

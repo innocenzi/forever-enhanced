@@ -100,7 +100,7 @@ local SECTIONS = {
         "soldBy",
         "createdBy",
         "rewardFrom",
-        "neededFor",
+        "requiredFor",
         "reagentFor",
         "starts",
         "teaches",

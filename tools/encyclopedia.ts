@@ -51,7 +51,7 @@
 // items teaching them (Forever's ItemEffect), the quests rewarding them (CMaNGOS's
 // quest_template), and a recipe's product and reagents. Items, NPCs and quests link back
 // (createdBy, teaches, reagentFor, rewardSpells); items also name the quests whose
-// objectives need them (neededFor).
+// objectives need them (requiredFor).
 //
 // Wowhead's Forever pages, read beforehand into tools/.cache/wowhead (`bun run wowhead
 // fished`, with Wowhead's permission), give where items are fished on Forever itself: for an
@@ -823,7 +823,7 @@ type Relations = {
     contentsOfObject: Map<number, number[]>;
     rewardsOfQuest: Map<number, number[]>;
     /** The quests whose objectives need an item. */
-    neededForOfItem: Map<number, number[]>;
+    requiredForOfItem: Map<number, number[]>;
 };
 
 /** The SpellFocusObject a spell focus object is (a cooking fire, an anvil...). */
@@ -888,7 +888,7 @@ function collectRelations(ctx: Context, items: Set<number>, quests: Set<number>)
         salesOfNpc: new Map(),
         contentsOfObject: new Map(),
         rewardsOfQuest: new Map(),
-        neededForOfItem: new Map(),
+        requiredForOfItem: new Map(),
     };
     const invert = (into: Map<number, number[]>, list: number[], itemID: number) => {
         for (const id of list) {
@@ -922,7 +922,7 @@ function collectRelations(ctx: Context, items: Set<number>, quests: Set<number>)
     // Quests by ID: each item's list ascending.
     for (const [id, quest] of entries(ctx.dump.quests)) {
         if (quests.has(id)) {
-            invert(relations.neededForOfItem, idList(items, quest.objectiveItems), id);
+            invert(relations.requiredForOfItem, idList(items, quest.objectiveItems), id);
         }
     }
     return relations;
@@ -1090,7 +1090,7 @@ function itemLines(ctx: Context, kept: Kept, relations: Relations, sparse: Map<n
                 (spells.createdByOfItem.get(id) ?? []).join(","),
                 (spells.teachesOfItem.get(id) ?? []).join(","),
                 (spells.reagentForOfItem.get(id) ?? []).map(([spell, quantity]) => `${spell}:${quantity}`).join(","),
-                (relations.neededForOfItem.get(id) ?? []).join(","),
+                (relations.requiredForOfItem.get(id) ?? []).join(","),
             ]),
         );
     }
