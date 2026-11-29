@@ -18,7 +18,8 @@
     "release": "bumpp",
     "seamless": "bun run tools/seamless.ts",
     "test": "lua tests/run.lua",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "wowhead": "bun run tools/wowhead.ts"
   },
   "type": "module",
   "devDependencies": {
@@ -27,6 +28,7 @@
     "@types/bun": "^1.3.14",
     "bumpp": "^11.1.0",
     "git-cliff": "^2.13.1",
+    "playwright": "^1.65.1",
     "typescript": "^6.0.3"
   }
 }

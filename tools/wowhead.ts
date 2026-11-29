@@ -1,0 +1,362 @@
+// Reads Wowhead's WoW Forever pages into tools/.cache/wowhead, for the generators (the
+// encyclopedia's fishing zones and drop counts), with Wowhead's permission: one page at a
+// time, slowly, each visited as a reader would.
+//
+// A page's tabs ("Fished in", "Dropped by", "Contained in"...) are Listviews whose rows the
+// page writes as JSON (`new Listview({ id: 'fished-in', ..., data: [...] })`): each row an
+// entity (a zone's AreaID, an NPC, an object, an item) with, on loot tabs, `count` (how
+// many times it gave the item) out of `outof` (how many times it was looted, or fished
+// there). We keep each tab's rows, without the page's own bookkeeping (envChange,
+// itemSeasonPhaseData).
+//
+// Plain requests get Cloudflare's 403: pages are visited by a real browser (Playwright,
+// through Chrome or Edge when installed, else Playwright's Chromium), passing Cloudflare's
+// check (an automatic one; one asking a person is the user's to pass in the window, the
+// scraper never answers one), its profile kept in the cache so the check and the browser's
+// cache last across runs. The browser loads nothing but Wowhead's own hosts (others don't
+// resolve) and no images or fonts, its cache on: a page's scripts and styles come from it
+// after the first visit. Measured: fetching each page's HTML from a script instead (one
+// request a page) got refused (405) within two dozen pages whatever the pace; full visits
+// weren't.
+//
+//   bun run wowhead item 288206 6291        those items' pages
+//   bun run wowhead fished                  every item Wowhead says is fished ("Obtained
+//                                           through fishing"), then their pages
+//   options: --refresh (read cached pages again), --delay <seconds> between pages
+//            (default 5, at least 2), each wait random within a quarter of it either way,
+//            --limit <count> pages at most, --headless (Cloudflare usually refuses it)
+//
+// A refusal (403, 405, 429, any status but 200 or 404) stops the run at once.
+//
+// Cached as tools/.cache/wowhead/<kind>/<id>.json (WowheadPage); tools/wowhead/pages.ts reads
+// them back for the generators.
+
+import { existsSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { type BrowserContext, chromium, type Page, type Response } from "playwright";
+import { CACHE, type Kind, pageFile, type Row, type WowheadPage } from "./wowhead/pages";
+
+const SITE = "https://www.wowhead.com";
+const BRANCH = "forever";
+const PROFILE = path.join(CACHE, "profile");
+// The hosts the browser reaches: Wowhead's (the page, its scripts and styles) and the checks
+// of Cloudflare and of Wowhead's AWS WAF ("Let's confirm you are human"). No other name
+// resolves (ads, analytics, embeds): without Playwright's request routing, which would turn
+// the browser's cache off.
+const ALLOWED_HOSTS = ["wowhead.com", "*.wowhead.com", "*.zamimg.com", "challenges.cloudflare.com", "*.awswaf.com"];
+// Left unloaded too (blocked through the DevTools protocol, the cache kept): images, fonts, media.
+const BLOCKED_URLS = ["*.png*", "*.jpg*", "*.jpeg*", "*.gif*", "*.webp*", "*.svg*", "*.woff*", "*.ttf*", "*.mp4*", "*.webm*"];
+// Tabs that hold no game data, or none we use (every item sharing a cooldown: 153 for a fish).
+const SKIPPED_TABS = new Set(["comments", "screenshots", "videos", "videos-english", "guides", "shared-cooldown"]);
+// Fields of the page's own (rendering, change tracking, seasons).
+const SKIPPED_FIELDS = new Set(["envChange", "itemSeasonPhaseData"]);
+// The item list filter "Obtained through fishing: Yes".
+const FISHED_FILTER = "69;1;0";
+// How long the user has to pass a check shown in the window.
+const CHECK_TIMEOUT = 5 * 60_000;
+// How far each wait between pages may land from --delay, either way, as a share of it.
+const JITTER = 0.25;
+// The titles of the checks shown in place of a page (Cloudflare's, the WAF's).
+const CHECK_TITLE = /just a moment|attention required|human verification|confirm you are human/i;
+
+// Browser --------------------------------------------------------------------------------
+
+async function openBrowser(headless: boolean): Promise<BrowserContext> {
+    await mkdir(PROFILE, { recursive: true });
+    let lastError: unknown;
+    for (const channel of ["chrome", "msedge", undefined]) {
+        try {
+            const context = await chromium.launchPersistentContext(PROFILE, {
+                channel,
+                headless,
+                viewport: { width: 1280, height: 900 },
+                args: [`--host-resolver-rules=MAP * ~NOTFOUND, ${ALLOWED_HOSTS.map((host) => `EXCLUDE ${host}`).join(", ")}`],
+            });
+            console.log(`browser: ${channel ?? "Playwright's Chromium"}`);
+            return context;
+        } catch (error) {
+            lastError = error;
+        }
+    }
+    throw new Error(`no browser to read Wowhead with (install one: bunx playwright install chromium)`, {
+        cause: lastError,
+    });
+}
+
+// The page itself is showing, not a check (evaluated in the page, where `document` is).
+const SHOWING = `document.title !== '' && !${CHECK_TITLE}.test(document.title)`;
+// How long an automatic check (Cloudflare's 202 page, the browser passing it on its own) may take.
+const AUTOMATIC_CHECK_TIMEOUT = 30_000;
+
+/**
+ * Opens `url` and returns the page's HTTP status. An automatic check (Cloudflare's: a 202
+ * page the browser passes by itself, then loads the page) is waited through; a check it
+ * doesn't pass is left in the window for the user.
+ */
+async function open(page: Page, url: string): Promise<number> {
+    let status = 0;
+    const onResponse = (response: Response) => {
+        if (response.request().isNavigationRequest() && response.frame() === page.mainFrame()) {
+            status = response.status();
+        }
+    };
+    page.on("response", onResponse);
+    try {
+        await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60_000 });
+        if (!(await page.evaluate(SHOWING))) {
+            const shown = await page.title();
+            try {
+                await page.waitForFunction(SHOWING, undefined, { timeout: AUTOMATIC_CHECK_TIMEOUT, polling: 500 });
+                console.log(`  a check ("${shown}", status ${status}) cleared by itself`);
+            } catch {
+                console.log(`  a check asks for a person ("${shown}"): pass it in the browser window, the scraper waits.`);
+                await page.waitForFunction(SHOWING, undefined, { timeout: CHECK_TIMEOUT, polling: 1000 });
+            }
+            await page.waitForLoadState("domcontentloaded");
+        }
+        return status;
+    } finally {
+        page.off("response", onResponse);
+    }
+}
+
+// Parsing --------------------------------------------------------------------------------
+
+/** The index of the bracket closing the JSON array or object that opens at `start`, or -1. */
+function jsonEnd(text: string, start: number): number {
+    let depth = 0;
+    let inString = false;
+    for (let i = start; i < text.length; i++) {
+        const char = text[i];
+        if (inString) {
+            if (char === "\\") {
+                i++;
+            } else if (char === '"') {
+                inString = false;
+            }
+        } else if (char === '"') {
+            inString = true;
+        } else if (char === "[" || char === "{") {
+            depth++;
+        } else if (char === "]" || char === "}") {
+            depth--;
+            if (depth === 0) {
+                return i;
+            }
+        }
+    }
+    return -1;
+}
+
+/**
+ * A page's tabs from its HTML: each Listview's `id` and inline `data` (tabs whose data is a
+ * variable, comments and media, are left out, as are SKIPPED_TABS).
+ */
+function parseTabs(html: string): Record<string, Row[]> {
+    const tabs: Record<string, Row[]> = {};
+    const marker = "new Listview(";
+    for (let at = html.indexOf(marker); at >= 0; at = html.indexOf(marker, at + marker.length)) {
+        const next = html.indexOf(marker, at + marker.length);
+        const block = html.slice(at, next < 0 ? undefined : next);
+        const data = /\bdata:\s*\[/.exec(block);
+        const id = /\bid:\s*'([^']+)'/.exec(data ? block.slice(0, data.index) : block)?.[1];
+        if (!id || !data || SKIPPED_TABS.has(id)) {
+            continue;
+        }
+        const start = data.index + data[0].length - 1;
+        const end = jsonEnd(block, start);
+        if (end < 0) {
+            throw new Error(`tab ${id}: unterminated data`);
+        }
+        const rows = JSON.parse(block.slice(start, end + 1)) as Row[];
+        tabs[id] = rows.map((row) => {
+            const kept: Row = { id: row.id };
+            for (const [key, value] of Object.entries(row)) {
+                if (!SKIPPED_FIELDS.has(key)) {
+                    kept[key] = value;
+                }
+            }
+            return kept;
+        });
+    }
+    return tabs;
+}
+
+const titleOf = (html: string) =>
+    (/<title>([^<]*)<\/title>/.exec(html)?.[1] ?? "").replace(/&amp;/g, "&").replace(/&#0?39;/g, "'").trim();
+
+/** The page's tabs as its scripts built them (g_listviews), for a page opened in full. */
+async function readTabs(page: Page): Promise<Record<string, Row[]>> {
+    await page.waitForLoadState("load", { timeout: 60_000 });
+    return page.evaluate(
+        ({ skippedTabs, skippedFields }) => {
+            const listviews = (globalThis as unknown as { g_listviews?: Record<string, { data?: object[] }> }).g_listviews;
+            const tabs: Record<string, object[]> = {};
+            for (const [id, listview] of Object.entries(listviews ?? {})) {
+                if (skippedTabs.includes(id) || !Array.isArray(listview.data)) {
+                    continue;
+                }
+                tabs[id] = listview.data.map((row) => {
+                    const kept: Record<string, unknown> = {};
+                    for (const [key, value] of Object.entries(row)) {
+                        if (!key.startsWith("__") && !skippedFields.includes(key) && typeof value !== "function") {
+                            kept[key] = value;
+                        }
+                    }
+                    return kept;
+                });
+            }
+            return tabs;
+        },
+        { skippedTabs: [...SKIPPED_TABS], skippedFields: [...SKIPPED_FIELDS] },
+    ) as Promise<Record<string, Row[]>>;
+}
+
+// Reading --------------------------------------------------------------------------------
+
+type Options = { refresh: boolean; delay: number; limit: number; headless: boolean };
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const isCheck = (html: string) => CHECK_TITLE.test(titleOf(html));
+
+/** Reads the pages of `ids` not cached yet (all with --refresh), one at a time. */
+async function readPages(page: Page, kind: Kind, ids: number[], options: Options): Promise<void> {
+    const todo = options.refresh ? ids : ids.filter((id) => !existsSync(pageFile(kind, id)));
+    const pages = todo.slice(0, options.limit);
+    console.log(`${kind}: ${pages.length} to read (${ids.length - todo.length} cached)`);
+    if (pages.length === 0) {
+        return;
+    }
+    await mkdir(path.join(CACHE, kind), { recursive: true });
+    const started = Date.now();
+    for (const [index, id] of pages.entries()) {
+        if (index > 0) {
+            // Random, within a quarter of --delay either way (3.75 to 6.25 s by default): no fixed beat.
+            await sleep(options.delay * (1 - JITTER + Math.random() * JITTER * 2) * 1000);
+        }
+        const url = `${SITE}/${BRANCH}/${kind}=${id}`;
+        let status = await open(page, url);
+        // The page as written (its scripts' text included), its rows parsed from it.
+        const html = await page.content();
+        const line = `  [${index + 1}/${pages.length}] ${kind} ${id}`;
+        // A check passed without a new navigation leaves its own status (405) behind the
+        // page it then shows: judged by what shows, Wowhead's page in place of a check.
+        const isPage = !isCheck(html) && / - WoW Forever\s*$/.test(titleOf(html));
+        if (status !== 200 && status !== 404 && isPage) {
+            console.log(`${line}: status ${status}, but the page showed`);
+            status = 200;
+        }
+        if ((status !== 200 && status !== 404) || isCheck(html)) {
+            // Wowhead refused (a rate limit's 405 or 429, a 403, an error): the run stops at
+            // once, never pressing on. What was read stays cached, the rest is read next run.
+            const saved = path.join(CACHE, "refused.html");
+            await writeFile(saved, html);
+            throw new Error(
+                `${line}: Wowhead answered ${status} ("${titleOf(html)}", page saved in ${saved}), stopping.` +
+                    " Wait before running again, slower (--delay).",
+            );
+        }
+        const title = titleOf(html);
+        const found = status === 200 && !/not found/i.test(title);
+        const result: WowheadPage = {
+            kind,
+            id,
+            url,
+            fetchedAt: new Date().toISOString(),
+            found,
+            title,
+            tabs: found ? parseTabs(html) : {},
+        };
+        await writeFile(pageFile(kind, id), `${JSON.stringify(result)}\n`);
+        const summary = Object.entries(result.tabs).map(([tab, rows]) => `${tab} ${rows.length}`);
+        console.log(`${line}: ${found ? summary.join(", ") || "no tabs" : `not found (${status})`}`);
+        if ((index + 1) % 50 === 0 && index + 1 < pages.length) {
+            const left = ((Date.now() - started) / (index + 1)) * (pages.length - index - 1);
+            console.log(`  about ${Math.ceil(left / 60_000)} min left`);
+        }
+    }
+}
+
+/** The items a filtered item list shows (at most the 1,000 Wowhead lists on one page). */
+async function listItems(page: Page, filter: string): Promise<number[]> {
+    const url = `${SITE}/${BRANCH}/items?filter=${filter}`;
+    const status = await open(page, url);
+    if (status !== 200) {
+        throw new Error(`${url}: ${status}`);
+    }
+    const tabs = await readTabs(page);
+    const ids = (tabs.items ?? []).map((row) => Number(row.id)).filter((id) => id > 0);
+    if (ids.length >= 1000) {
+        console.warn(`${url}: 1,000 items or more, the rest left out (narrow the filter)`);
+    }
+    return [...new Set(ids)].sort((a, b) => a - b);
+}
+
+// Command line ---------------------------------------------------------------------------
+
+function parseArgs(argv: string[]): { command: string; ids: number[]; options: Options } {
+    const options: Options = { refresh: false, delay: 5, limit: Infinity, headless: false };
+    const rest: string[] = [];
+    for (let i = 0; i < argv.length; i++) {
+        const arg = argv[i];
+        if (arg === "--refresh") {
+            options.refresh = true;
+        } else if (arg === "--headless") {
+            options.headless = true;
+        } else if (arg === "--delay" || arg === "--limit") {
+            const value = Number(argv[++i]);
+            if (!(value >= 0)) {
+                throw new Error(`${arg} takes a number`);
+            }
+            options[arg === "--delay" ? "delay" : "limit"] = value;
+        } else {
+            rest.push(arg);
+        }
+    }
+    // Measured: at 1 s, Wowhead's rate limit answered 405 from the 13th page on.
+    if (options.delay < 2) {
+        throw new Error("--delay: at least 2 seconds between pages");
+    }
+    const [command = "", ...ids] = rest;
+    return { command, ids: ids.map(Number).filter((id) => Number.isInteger(id) && id > 0), options };
+}
+
+async function main() {
+    const { command, ids, options } = parseArgs(process.argv.slice(2));
+    if (!["item", "npc", "object", "quest", "fished"].includes(command) || (command !== "fished" && ids.length === 0)) {
+        console.log("usage: bun run wowhead <item|npc|object|quest> <id>... | fished [--refresh] [--delay s] [--limit n] [--headless]");
+        process.exit(1);
+    }
+    const context = await openBrowser(options.headless);
+    try {
+        const page = context.pages()[0] ?? (await context.newPage());
+        // No images, fonts or media, blocked without turning the browser's cache off.
+        const devTools = await context.newCDPSession(page);
+        await devTools.send("Network.enable");
+        await devTools.send("Network.setBlockedURLs", { urls: BLOCKED_URLS });
+        if (command === "fished") {
+            // The list read once, then kept (read again with --refresh).
+            const listFile = path.join(CACHE, "fished.json");
+            let fished: number[];
+            if (existsSync(listFile) && !options.refresh) {
+                fished = JSON.parse(await readFile(listFile, "utf8")) as number[];
+            } else {
+                fished = await listItems(page, FISHED_FILTER);
+                await writeFile(listFile, `${JSON.stringify(fished)}\n`);
+                await sleep(options.delay * 1000);
+            }
+            console.log(`fished items: ${fished.length}`);
+            await readPages(page, "item", fished, options);
+        } else {
+            await readPages(page, command as Kind, ids, options);
+        }
+    } finally {
+        await context.close();
+    }
+}
+
+if (import.meta.main) {
+    await main();
+}
