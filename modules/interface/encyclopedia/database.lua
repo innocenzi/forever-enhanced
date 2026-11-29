@@ -563,4 +563,17 @@ function Database:GetSpellRanks(spellID)
     return skillLine and name and RanksOfSkill(skillLine)[name] or { spellID }
 end
 
+-- The item a profession's recipe makes (the first, if several), or nil: for
+-- a spell needing no profession skill, making nothing, or that we don't list.
+function Database:GetRecipeProduct(spellID)
+    local read = ReadSpells()
+    local start = read.starts[spellID]
+    if not start then
+        return nil
+    end
+    -- SPELLS' fields: skillRank, creates.
+    local fields = LineFields(read.text, start)
+    return Number(fields[5]) and Number((fields[10] or ""):match("^%d+"))
+end
+
 Encyclopedia:RegisterSource(Database)

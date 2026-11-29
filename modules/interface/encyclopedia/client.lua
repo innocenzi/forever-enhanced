@@ -10,9 +10,9 @@
 -- merged record is forgotten and merged again with its name (loader.lua).
 --
 -- Spells: our database lists them (its SPELLS, without names) and how they
--- relate; the client names every one of them, with its icon and rank
--- ("Rank 3"), from its own tables, and so tells its ranks: the spells of its
--- skill line with its name (Database:GetSpellRanks). What a spell does (its
+-- relate; the client names every one of them, with its icon (a recipe's:
+-- its product's) and rank ("Rank 3"), from its own tables, and so tells its
+-- ranks: the spells of its skill line with its name (Database:GetSpellRanks). What a spell does (its
 -- tooltip) loads like an item's data (loader.lua).
 
 local _, ns = ...
@@ -78,9 +78,12 @@ function ClientSpells:Get(_, spellID)
             ranks[index] = { kind = "spell", id = id }
         end
     end
+    -- A recipe's own icon is mostly a placeholder: what it makes, as the
+    -- profession window shows it.
+    local product = Encyclopedia.Database:GetRecipeProduct(spellID)
     return {
         name = name,
-        icon = C_Spell.GetSpellTexture(spellID),
+        icon = product and C_Item.GetItemIconByID(product) or C_Spell.GetSpellTexture(spellID),
         -- "Rank 3"; empty for a spell without ranks.
         spellRank = rank ~= "" and rank or nil,
         links = { ranks = ranks },

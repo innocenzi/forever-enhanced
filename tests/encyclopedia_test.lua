@@ -1056,6 +1056,8 @@ test("our database reads spells and what teaches them, the client names them", f
     equal(bandage.links.creates[1].id, 1251, "what it makes")
     equal(bandage.links.creates[1].count, nil, "one of it")
     equal(bandage.links.reagents[1].count, 1, "a reagent's count")
+    equal(bandage.icon, world.itemIcons[1251], "a recipe's icon: what it makes")
+    equal(sources:Get("spell", 6000).icon, 135846, "a spell making nothing: its own")
 
     equal(sources:Get("item", 1251).links.createdBy[1].id, 3275, "an item made by a recipe")
     local cloth = sources:Get("item", 2589)
