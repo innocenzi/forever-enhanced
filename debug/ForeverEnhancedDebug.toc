@@ -1,5 +1,5 @@
 ## Interface: 16001
-## Title: Forever Enhanced Debug
+## Title: Debug
 ## Notes: Forever Enhanced's debugging tools, for its maintainer. Never packaged.
 ## Author: Hylmew
 ## Version: dev

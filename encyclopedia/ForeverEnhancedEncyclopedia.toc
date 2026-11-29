@@ -1,5 +1,6 @@
 ## Interface: 16001
-## Title: Forever Enhanced Encyclopedia
+## Title: Encyclopedia
+## Title-frFR: Encyclopédie
 ## Notes: The data of Forever Enhanced's encyclopedia, loaded only once the encyclopedia is used.
 ## Notes-frFR: Les données de l’encyclopédie de Forever Enhanced, chargées seulement à son utilisation.
 ## Author: Hylmew
