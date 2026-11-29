@@ -209,6 +209,25 @@ modules\interface\palette\commands.lua
 modules\interface\palette\search.lua
 modules\interface\palette\store.lua
 modules\interface\palette\window.lua
+modules\interface\encyclopedia\feature.lua
+modules\interface\encyclopedia\locales.lua
+modules\interface\encyclopedia\kinds.lua
+modules\interface\encyclopedia\sources.lua
+modules\interface\encyclopedia\client.lua
+modules\interface\encyclopedia\database.lua
+modules\interface\encyclopedia\data\items.lua
+modules\interface\encyclopedia\data\npcs.lua
+modules\interface\encyclopedia\data\quests.lua
+modules\interface\encyclopedia\data\objects.lua
+modules\interface\encyclopedia\data\names.frFR.lua
+modules\interface\encyclopedia\index.lua
+modules\interface\encyclopedia\describe.lua
+modules\interface\encyclopedia\details.lua
+modules\interface\encyclopedia\itemblock.lua
+modules\interface\encyclopedia\places.lua
+modules\interface\encyclopedia\pins.xml
+modules\interface\encyclopedia\window.lua
+modules\interface\encyclopedia\palette.lua
 
 # Map
 modules\map\module.lua

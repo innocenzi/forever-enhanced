@@ -10,7 +10,9 @@
 -- click of a named button, or a click of our secure button casting a spell
 -- (its attribute set as the command is picked). A command running our own
 -- code (`run`) is
--- called from the key press instead, the palette closed first. Otherwise the
+-- called from the key press instead, the palette closed first. Text starting
+-- with a command provider's prefix lists what it finds instead of commands
+-- (core/commands.lua). Otherwise the
 -- palette closes on the next frame, and its overrides go once Enter is
 -- released (buttons may click on the release): measured, the release of a
 -- key let through goes to the bindings too, never to the edit box, and
@@ -53,6 +55,10 @@ local entries = {}
 local results = {}
 local selected = 1
 local offset = 0
+-- Why a provider listed nothing ("prompt": its prefix alone; "loading"), and
+-- what the empty list says then.
+local emptyStatus
+local EMPTY_TEXTS = { prompt = "interface.palette.typeToSearch", loading = "interface.palette.loading" }
 -- Set from the key press that opened the palette until the next frame: the
 -- character that key typed isn't ours.
 local justOpened = false
@@ -107,9 +113,9 @@ local function Draw()
         if entry then
             row.Title:SetText(entry.title)
             row.Title:SetTextColor(1, 1, 1)
-            row.Key:SetText(GetKeyText(entry.command))
+            row.Key:SetText(entry.command.label or GetKeyText(entry.command))
         else
-            row.Title:SetText(L["interface.palette.noResults"])
+            row.Title:SetText(L[EMPTY_TEXTS[emptyStatus] or "interface.palette.noResults"])
             row.Title:SetTextColor(0.5, 0.5, 0.5)
             row.Key:SetText("")
         end
@@ -133,11 +139,23 @@ local function Select(index)
     SyncOverride()
 end
 
--- Ranks the commands for the typed text, the best one picked.
-local function Update()
-    results = Palette.Search:Rank(entries, input:GetText(), Palette.Store:GetLastRun())
-    selected = 1
-    offset = 0
+-- Ranks the commands for the typed text, the best one picked; text starting
+-- with a provider's prefix lists what it finds instead, in its order.
+-- `keepPicked`: the picked entry stays picked if still listed (what a
+-- provider finds changed, not the text).
+local function Update(keepPicked)
+    local text = input:GetText()
+    local picked = keepPicked and GetSelected()
+    local provided, status = Palette.Search:GetProvidedEntries(text)
+    results = provided or Palette.Search:Rank(entries, text, Palette.Store:GetLastRun())
+    emptyStatus = status
+    selected, offset = 1, 0
+    for index, entry in ipairs(picked and results or {}) do
+        if entry.key == picked.key then
+            selected = index
+            offset = math.max(0, index - MAX_ROWS)
+        end
+    end
     Draw()
     SyncOverride()
 end
@@ -191,7 +209,10 @@ local function Run(key)
     if not entry then
         return false
     end
-    Palette.Store:Remember(entry.key)
+    -- What providers found isn't listed without text: only commands are remembered.
+    if not entry.provided then
+        Palette.Store:Remember(entry.key)
+    end
     if entry.command.run then
         Window:Close()
         securecallfunction(entry.command.run)
@@ -350,6 +371,9 @@ function Window:Open()
     closing = false
     input:SetText("")
     entries = Palette.Search:GetEntries()
+    ns:ResetCommandProviders()
+    -- Saying a provider's prefix while one is active ("? to search the encyclopedia").
+    frame.Placeholder:SetText(ns:GetCommandProviderPlaceholder() or L["interface.palette.placeholder"])
     Update()
     frame:Show()
     input:SetFocus()
@@ -381,6 +405,13 @@ function Window:Toggle()
         self:Open()
     end
 end
+
+-- What providers find changed (their data loaded): the list follows.
+ns:OnCommandProvidersChanged(function()
+    if Window:IsShown() and not closing then
+        Update(true)
+    end
+end)
 
 listener = ns:CreateEventListener({
     PLAYER_REGEN_DISABLED = function()

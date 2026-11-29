@@ -297,6 +297,97 @@ test("runs our own code from Enter, and a click of a named button", function(wor
     expect(not IsOpen(world), "closed")
 end)
 
+test("lists what a command provider finds instead of commands when its prefix starts the text", function(world)
+    local palette = Palette(world)
+    local prepared, searched, ran = 0, {}, nil
+    local ready = false
+    world.ns:AddCommandProvider(palette, {
+        id = "test",
+        prefix = "!",
+        Prepare = function()
+            prepared = prepared + 1
+        end,
+        Search = function(text)
+            table.insert(searched, text)
+            if not ready then
+                return nil
+            end
+            return {
+                {
+                    id = "hogger",
+                    title = "Hogger",
+                    label = "NPC",
+                    run = function()
+                        ran = "hogger"
+                        expect(world.hardware > 0, "from the key press")
+                    end,
+                },
+            }
+        end,
+    })
+    world.ns:AddCommand(palette, { id = "hoggerCommand", run = function() end })
+    -- The empty list's row: what it says.
+    local function EmptyText()
+        for _, fontString in ipairs(world.fontStrings) do
+            if fontString:IsShown() and fontString.text == world.L["interface.palette.typeToSearch"] then
+                return "prompt"
+            elseif fontString:IsShown() and fontString.text == world.L["interface.palette.loading"] then
+                return "loading"
+            end
+        end
+    end
+
+    Open(world)
+    equal(prepared, 0, "not readied before its prefix is typed")
+    local placeholder
+    for _, fontString in ipairs(world.fontStrings) do
+        if fontString.text == world.L["interface.encyclopedia.providers.entries.placeholder"] then
+            placeholder = fontString
+        end
+    end
+    expect(placeholder, "the empty text says the first active provider's prefix")
+    world:Type("Hog")
+    equal(#searched, 0, "commands only without the prefix")
+    local keys = Results(world)
+    equal(#keys, 1, "the command")
+    equal(keys[1], "interface.palette.commands.hoggerCommand", "the command")
+
+    Reopen(world)
+    world:Type("!")
+    equal(prepared, 1, "readied once its prefix is typed")
+    equal(#searched, 0, "nothing searched for the prefix alone")
+    equal(EmptyText(), "prompt", "asks for more")
+    world:Type("Hog")
+    equal(prepared, 1, "readied once")
+    equal(searched[#searched], "hog", "the rest searched, folded")
+    equal(#Results(world), 0, "nothing found while loading, and no commands")
+    equal(EmptyText(), "loading", "says it's loading")
+    ready = true
+    world.ns:RefreshCommandProviders()
+    keys = Results(world)
+    equal(#keys, 1, "only what the provider found")
+    equal(keys[1], "interface.palette.providers.test.hogger", "the provider's")
+    Enter(world)
+    equal(ran, "hogger", "ran")
+    expect(not IsOpen(world), "closed")
+    expect(not Listed(world, "interface.palette.providers.test.hogger"), "not remembered")
+end)
+
+test("command providers can't share a prefix or take an empty one", function(world)
+    local palette = Palette(world)
+    local function Add(id, prefix)
+        return pcall(world.ns.AddCommandProvider, world.ns, palette, {
+            id = id,
+            prefix = prefix,
+            Search = function() end,
+        })
+    end
+    expect(not Add("empty", ""), "an empty prefix")
+    expect(not Add("overlap", "?x"), "a prefix the encyclopedia's starts")
+    expect(Add("other", "!"), "its own prefix")
+    expect(not Add("other", "#"), "an ID taken")
+end)
+
 test("opens the game's options and the addon list", function(world)
     Open(world)
     equal(

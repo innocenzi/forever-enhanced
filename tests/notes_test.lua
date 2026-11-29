@@ -138,7 +138,7 @@ local function WowheadEntry(world, slot)
 end
 
 local function URL(world, itemID)
-    return world.L["inventory.wowhead.url"]:format(itemID)
+    return world.L["inventory.wowhead.url"]:format("item", itemID)
 end
 
 test("Wowhead link shows the item's address, selected", function(world)
@@ -169,6 +169,18 @@ test("the Wowhead entry ignores an item that left its slot", function(world)
     world.bags[0][1], world.bags[0][3] = nil, "G1"
     entry.callback()
     expect(not world:Dialog(), "no dialog")
+end)
+
+test("other features show any entry's Wowhead address, the feature on or off", function(world)
+    local wowhead = world.ns:GetFeature("inventory", "wowhead")
+    expect(not wowhead:IsActive(), "off")
+    for _, kind in ipairs({ "npc", "quest", "object", "item" }) do
+        wowhead:ShowLink(kind, 639, "Edwin VanCleef")
+        local dialog = assert(world:Dialog(), "dialog shown for " .. kind)
+        equal(dialog:GetEditBox():GetText(), world.L["inventory.wowhead.url"]:format(kind, 639), kind .. " page")
+        expect(dialog:GetEditBox():GetText():find("/" .. kind .. "=639", 1, true), kind .. " in the address")
+        world:PressEnterInDialog()
+    end
 end)
 
 test("turning Wowhead link off removes the entry and closes its dialog", function(world)

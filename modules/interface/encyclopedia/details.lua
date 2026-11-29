@@ -1,0 +1,669 @@
+-- The details pane: the entry shown, top to bottom.
+--   Back      the name of the entry opened before, while there is one, after
+--             an arrow; a click returns to it.
+--   Header    its icon (an item's framed in its quality color, an NPC's
+--             round portrait, a quest's mark), name, an NPC's title or else
+--             the kind, and its level on the right, colored by difficulty,
+--             its rank under it.
+--   Body      by kind: an item's own lines (itemblock.lua, from the client's
+--             tooltip data, laid out here instead of a tooltip); an NPC's
+--             model, then its facts (type, reaction, health, roles); an
+--             object's (what it is, the professions it serves, the skill it
+--             needs); a quest's facts, objectives and rewards (item buttons,
+--             as the quest log's: the sections drawn in the body, Kinds).
+--   Places    every map it is on, or an item's Fished in (places.lua).
+--   Sections  its links by section (kinds.lua): each linked entry a row
+--             (Describe:CreateEntryRow) with its icon, name, a grey line,
+--             and a drop's chance or a level on the right; a click opens it.
+-- Everything is laid out top to bottom by Layout, from pooled widgets
+-- (Blizzard's pools), and the pane scrolls with the mouse wheel.
+--
+-- The item's icon takes modified clicks (link, dressing room) as items do in
+-- the saved bank: Blizzard's code then opens the dressing room, not ours.
+
+local _, ns = ...
+
+local L = ns.L
+local Encyclopedia = ns:GetFeature("interface", "encyclopedia")
+local Describe = Encyclopedia.Describe
+
+local Details = {}
+Encyclopedia.Details = Details
+
+-- From the content's edges to what it shows.
+local PADDING = 12
+-- The scroll frame's inset in the pane, on each side.
+local SCROLL_INSET = 4
+local ICON_SIZE = 44
+-- From the header's icon to its texts.
+local HEADER_TEXT_GAP = 14
+-- Under the header.
+local HEADER_MARGIN = 8
+local LEVEL_WIDTH = 56
+-- Between facts side by side, and reward buttons.
+local GAP = 10
+-- Between two lines of text.
+local LINE_GAP = 2
+-- Room above the facts, setting them apart from what comes before; under each row of them.
+local FACTS_MARGIN = 10
+local FACT_ROW_GAP = 8
+local FACT_COLUMNS = 3
+-- Room above each section, so sections read apart; under its title; under its divider.
+local SECTION_GAP = 12
+local SECTION_TITLE_GAP = 3
+local DIVIDER_GAP = 5
+local LINK_HEIGHT = 30
+local LINK_ICON_SIZE = 24
+-- The link's icon, centered on the row's left this far in.
+local LINK_ICON_X = 6
+local MODEL_HEIGHT = 200
+-- How fast dragging turns the model: radians a pixel.
+local MODEL_TURN_RATE = 0.02
+-- A line of reward buttons, as the quest log's: the button a little shorter,
+-- its icon, and the frame behind its name.
+local REWARD_HEIGHT = 44
+local REWARD_MARGIN = 4
+local REWARD_ICON_SIZE = 37
+local REWARD_ICON_X = 1
+local REWARD_NAME_FRAME = "Interface\\QuestFrame\\UI-QuestItemNameFrame"
+local REWARD_NAME_FRAME_WIDTH, REWARD_NAME_FRAME_HEIGHT = 128, 64
+-- The name frame tucks under the icon; the name starts after it.
+local REWARD_NAME_FRAME_X, REWARD_NAME_X = -10, 8
+local WHEEL_STEP = 40
+-- Links shown per section, the pane scrolling; past it, a line counts the rest.
+local MAX_LINKS = 100
+-- Back: its arrow (a square, as tall as the button), the text after it, the
+-- room the line takes above the header.
+local BACK_ARROW = "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up"
+local BACK_HEIGHT = 18
+local BACK_ARROW_X = -4
+local BACK_TEXT_GAP = 3
+-- The button's width past its text's: the arrow and a margin.
+local BACK_EXTRA_WIDTH = 25
+local BACK_LINE_HEIGHT = 28
+
+local pane, scroll, content, emptyText
+local header = {}
+-- The entry shown: its record, or nil.
+local shown
+-- { open(kind, id), back(), backName() }: the window's.
+local callbacks
+-- Text of every line shown, in order (for tests).
+local shownText = {}
+-- The rows of the links shown, in order (for tests).
+local linkRows = {}
+
+-- Pools ----------------------------------------------------------------------------
+-- Widgets of a kind, reused from one entry to the next: Blizzard's pools,
+-- whose ReleaseAll hides them all and clears their anchors.
+
+local pools = {}
+
+local function Acquire(pool)
+    local object = pool:Acquire()
+    object:Show()
+    return object
+end
+
+-- A frame of the pool `name`, created by `create(content)` when none is free.
+local function AcquireRow(name, create)
+    local pool = pools[name]
+    if not pool then
+        pool = CreateObjectPool(function()
+            return create(content)
+        end, Pool_HideAndClearAnchors)
+        pools[name] = pool
+    end
+    return Acquire(pool)
+end
+
+local function ReleaseAll()
+    for _, pool in pairs(pools) do
+        pool:ReleaseAll()
+    end
+end
+
+-- Layout ----------------------------------------------------------------------------
+-- Places lines one under the other from the top of the pane's content.
+
+local Layout = {}
+Details.Layout = Layout
+
+function Layout:Width()
+    return math.max(1, pane:GetWidth() - SCROLL_INSET * 2 - PADDING * 2)
+end
+
+-- Notes a text shown (for tests).
+function Layout:Record(text)
+    table.insert(shownText, text)
+end
+
+-- A text at `x` (from the left margin), `width` wide (the rest of the line by
+-- default), wrapped; returns it. Doesn't move down: see Text.
+function Layout:Place(text, font, x, top, width, r, g, b)
+    local line = Acquire(pools.text)
+    line:SetFontObject(font or "GameFontHighlight")
+    -- Reused lines keep what they were given before: a right column's alignment.
+    line:SetJustifyH("LEFT")
+    line:SetWidth(width or (self:Width() - (x or 0)))
+    line:SetPoint("TOPLEFT", content, "TOPLEFT", PADDING + (x or 0), -top)
+    line:SetText(text)
+    line:SetTextColor(r or 1, g or 1, b or 1)
+    self:Record(text)
+    return line
+end
+
+local function Height(line)
+    return math.max(line:GetStringHeight(), 1)
+end
+
+-- A line of text, then down.
+function Layout:Text(text, font, r, g, b)
+    local line = self:Place(text, font, 0, self.top, nil, r, g, b)
+    self.top = self.top + Height(line) + LINE_GAP
+    return line
+end
+
+-- Facts ({ label, value, color }) in a grid, FACT_COLUMNS a row, centered:
+-- each its label small and gold, its value under it, a row of fewer facts
+-- sharing the width between them. Facts without a value are left out.
+function Layout:Facts(facts)
+    local listed = {}
+    for _, fact in ipairs(facts) do
+        if fact.value and fact.value ~= "" then
+            listed[#listed + 1] = fact
+        end
+    end
+    if #listed == 0 then
+        return
+    end
+    self:Gap(FACTS_MARGIN)
+    local r, g, b = NORMAL_FONT_COLOR:GetRGB()
+    for first = 1, #listed, FACT_COLUMNS do
+        local columns = math.min(FACT_COLUMNS, #listed - first + 1)
+        local width = (self:Width() - GAP * (columns - 1)) / columns
+        local rowHeight = 0
+        for column = 0, columns - 1 do
+            local fact = listed[first + column]
+            local x = column * (width + GAP)
+            local label = self:Place(fact.label, "GameFontNormalSmall", x, self.top, width, r, g, b)
+            label:SetJustifyH("CENTER")
+            local valueTop = self.top + Height(label) + LINE_GAP
+            local value = self:Place(fact.value, "GameFontHighlight", x, valueTop, width, Describe:RGB(fact.color))
+            value:SetJustifyH("CENTER")
+            rowHeight = math.max(rowHeight, Height(label) + LINE_GAP + Height(value))
+        end
+        self.top = self.top + rowHeight + FACT_ROW_GAP
+    end
+end
+
+-- Left and right texts on one line (a stat and its value, damage and speed).
+function Layout:Columns(left, right, leftColor, rightColor)
+    local width = self:Width()
+    local r, g, b = Describe:RGB(leftColor)
+    local line = self:Place(left or "", "GameFontHighlight", 0, self.top, width, r, g, b)
+    if right and right ~= "" then
+        r, g, b = Describe:RGB(rightColor)
+        local rightLine = self:Place(right, "GameFontHighlight", 0, self.top, width, r, g, b)
+        rightLine:SetJustifyH("RIGHT")
+    end
+    self.top = self.top + Height(line) + LINE_GAP
+end
+
+function Layout:Gap(height)
+    self.top = self.top + (height or GAP)
+end
+
+function Layout:Divider()
+    local divider = Acquire(pools.divider)
+    divider:SetHeight(1)
+    local r, g, b = NORMAL_FONT_COLOR:GetRGB()
+    divider:SetColorTexture(r, g, b, 0.25)
+    divider:SetPoint("TOPLEFT", content, "TOPLEFT", PADDING, -self.top)
+    divider:SetPoint("TOPRIGHT", content, "TOPRIGHT", -PADDING, -self.top)
+    self.top = self.top + DIVIDER_GAP
+end
+
+-- A section's title ("Dropped by (12)"), over a divider.
+function Layout:Section(title, count)
+    self:Gap(SECTION_GAP)
+    local text = count and L["interface.encyclopedia.sectionCount"]:format(title, count) or title
+    local r, g, b = NORMAL_FONT_COLOR:GetRGB()
+    local line = self:Place(text, "GameFontNormal", 0, self.top, nil, r, g, b)
+    self.top = self.top + Height(line) + SECTION_TITLE_GAP
+    self:Divider()
+end
+
+-- A pooled frame of `name` (created by `create(content)`), placed at the
+-- current line, `height` tall, full width; then down.
+function Layout:Row(name, create, height)
+    local row = AcquireRow(name, create)
+    row:SetPoint("TOPLEFT", content, "TOPLEFT", PADDING, -self.top)
+    row:SetSize(self:Width(), height)
+    self.top = self.top + height
+    return row
+end
+
+-- Header ----------------------------------------------------------------------------
+
+local function OnIconEnter(button)
+    if shown and shown.kind == "item" then
+        GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
+        GameTooltip:SetItemByID(shown.id)
+        GameTooltip:Show()
+    end
+end
+
+local function OnIconClick()
+    if shown and shown.kind == "item" then
+        local _, link = C_Item.GetItemInfo(shown.id)
+        if link then
+            HandleModifiedItemClick(link)
+        end
+    end
+end
+
+local function CreateHeader()
+    local back = CreateFrame("Button", nil, content)
+    back:SetHeight(BACK_HEIGHT)
+    back.Arrow = back:CreateTexture(nil, "ARTWORK")
+    back.Arrow:SetTexture(BACK_ARROW)
+    back.Arrow:SetSize(BACK_HEIGHT, BACK_HEIGHT)
+    back.Arrow:SetPoint("LEFT", BACK_ARROW_X, 0)
+    back.Text = back:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    back.Text:SetPoint("LEFT", back.Arrow, "RIGHT", BACK_TEXT_GAP, 0)
+    back:SetHighlightTexture(Describe.HIGHLIGHT_TEXTURE, "ADD")
+    back:SetScript("OnClick", function()
+        callbacks.back()
+    end)
+    header.Back = back
+    Details.BackButton = back
+
+    local iconButton = CreateFrame("Button", nil, content)
+    iconButton:SetSize(ICON_SIZE, ICON_SIZE)
+    iconButton:SetScript("OnEnter", OnIconEnter)
+    iconButton:SetScript("OnLeave", GameTooltip_Hide)
+    iconButton:SetScript("OnClick", OnIconClick)
+    Describe:CreateFramedIcon(iconButton, ICON_SIZE)
+    header.IconButton = iconButton
+    Details.IconButton = iconButton
+end
+
+-- Stacks the lines at `x`, the stack centered on the header's icon (whose
+-- top is `top`) when shorter than it; returns the stack's bottom.
+local function CenterOnIcon(lines, x, top)
+    local height = -LINE_GAP
+    for _, line in ipairs(lines) do
+        height = height + Height(line) + LINE_GAP
+    end
+    local lineTop = top + math.max(0, (ICON_SIZE - height) / 2)
+    for _, line in ipairs(lines) do
+        line:SetPoint("TOPLEFT", content, "TOPLEFT", PADDING + x, -lineTop)
+        lineTop = lineTop + Height(line) + LINE_GAP
+    end
+    return lineTop
+end
+
+local function DrawHeader(record)
+    local top = PADDING
+    local back = callbacks.backName()
+    header.Back:SetShown(back ~= nil)
+    if back then
+        header.Back:SetPoint("TOPLEFT", content, "TOPLEFT", PADDING, -top + LINE_GAP)
+        header.Back.Text:SetText(back)
+        header.Back:SetWidth(header.Back.Text:GetStringWidth() + BACK_EXTRA_WIDTH)
+        top = top + BACK_LINE_HEIGHT
+    end
+
+    -- A record no source names (Details:Show's stand-in for an entry none
+    -- knows) is drawn as an unknown entry of its kind: its kind's icon.
+    local named = record.name and record
+
+    header.IconButton:ClearAllPoints()
+    header.IconButton:SetPoint("TOPLEFT", content, "TOPLEFT", PADDING, -top)
+    Describe:DrawFramedIcon(header.IconButton, record.kind, named)
+
+    local x = ICON_SIZE + HEADER_TEXT_GAP
+    local levelText, levelColor = Describe:GetLevel(record)
+    local textWidth = Layout:Width() - x - (levelText and LEVEL_WIDTH or 0)
+    local r, g, b = NORMAL_FONT_COLOR:GetRGB()
+
+    -- The name and one line under it: an NPC's title (as the game shows it),
+    -- else the kind. Where it is goes in its Places section (or a quest's
+    -- facts), what it is in its facts.
+    local lines = {}
+    local name = Layout:Place(Describe:GetName(named), "GameFontNormalLarge", x, top, textWidth)
+    name:SetTextColor(Describe:GetColor(record))
+    table.insert(lines, name)
+    if record.subName then
+        table.insert(lines, Layout:Place(("<%s>"):format(record.subName), "GameFontHighlightSmall", x, top, textWidth))
+    else
+        local kind = Encyclopedia.Kinds:GetName(record.kind)
+        table.insert(lines, Layout:Place(kind, "GameFontNormalSmall", x, top, textWidth, r, g, b))
+    end
+    local textBottom = CenterOnIcon(lines, x, top)
+
+    if levelText then
+        local width = Layout:Width() - LEVEL_WIDTH
+        local level = Layout:Place(levelText, "GameFontNormalLarge", width, top, LEVEL_WIDTH)
+        level:SetJustifyH("RIGHT")
+        level:SetTextColor(Describe:RGB(levelColor))
+        local levelLines = { level }
+        local rank = Describe:GetRank(record)
+        if rank then
+            local rankLine = Layout:Place(rank, "GameFontNormalSmall", width, top, LEVEL_WIDTH, r, g, b)
+            rankLine:SetJustifyH("RIGHT")
+            table.insert(levelLines, rankLine)
+        end
+        CenterOnIcon(levelLines, width, top)
+    end
+
+    Layout.top = math.max(top + ICON_SIZE, textBottom) + HEADER_MARGIN
+end
+
+-- Bodies ----------------------------------------------------------------------------
+
+-- The camera's distance from the model, as a scale of the client's own
+-- framing: the whole creature by default, the wheel zooming in and out.
+local MODEL_DISTANCE, MODEL_MIN_DISTANCE, MODEL_MAX_DISTANCE, MODEL_ZOOM_STEP = 1.4, 0.6, 3, 0.15
+
+local function Frame(model)
+    model:SetPortraitZoom(0)
+    model:SetCamDistanceScale(model.distance)
+end
+
+-- While dragged: turns with the cursor.
+local function TurnModel(model)
+    local x = GetCursorPosition()
+    model:SetFacing(model:GetFacing() + (x - model.dragX) * MODEL_TURN_RATE)
+    model.dragX = x
+end
+
+local function StopTurning(model)
+    model.dragX = nil
+    model:SetScript("OnUpdate", nil)
+end
+
+local function CreateModel(parent)
+    local model = CreateFrame("PlayerModel", nil, parent)
+    model:EnableMouse(true)
+    model:EnableMouseWheel(true)
+    -- Dragging turns it, as Blizzard's model frames do.
+    model:SetScript("OnMouseDown", function(self)
+        self.dragX = GetCursorPosition()
+        self:SetScript("OnUpdate", TurnModel)
+    end)
+    model:SetScript("OnMouseUp", StopTurning)
+    model:SetScript("OnHide", StopTurning)
+    model:SetScript("OnMouseWheel", function(self, delta)
+        self.distance =
+            math.max(MODEL_MIN_DISTANCE, math.min(MODEL_MAX_DISTANCE, self.distance - delta * MODEL_ZOOM_STEP))
+        Frame(self)
+    end)
+    local background = model:CreateTexture(nil, "BACKGROUND")
+    background:SetAllPoints()
+    background:SetColorTexture(0, 0, 0, 0.35)
+    return model
+end
+
+local function DrawNPC(record)
+    if record.displayID then
+        local model = Layout:Row("model", CreateModel, MODEL_HEIGHT)
+        model:SetDisplayInfo(record.displayID)
+        model:SetFacing(0)
+        model.distance = MODEL_DISTANCE
+        Frame(model)
+        Details.Model = model
+    end
+    local reaction, color = Describe:GetReaction(record)
+    Layout:Facts({
+        { label = L["interface.encyclopedia.facts.type"], value = Describe:GetCreatureType(record) },
+        { label = L["interface.encyclopedia.facts.reaction"], value = reaction, color = color },
+        { label = L["interface.encyclopedia.facts.health"], value = Describe:GetHealth(record) },
+        { label = L["interface.encyclopedia.facts.roles"], value = Describe:GetRoles(record) },
+    })
+end
+
+local function DrawObject(record)
+    local professions = {}
+    for _, profession in ipairs(Describe:GetFocusProfessions(record)) do
+        local icon = profession.icon and ("|T%s:14:14:0:0|t "):format(profession.icon) or ""
+        professions[#professions + 1] = icon .. profession.name
+    end
+    Layout:Facts({
+        { label = L["interface.encyclopedia.facts.object"], value = Describe:GetServiceName(record) },
+        { label = L["interface.encyclopedia.facts.professions"], value = table.concat(professions, "\n") },
+        { label = L["interface.encyclopedia.facts.skill"], value = Describe:GetSkill(record) },
+    })
+end
+
+local function CreateReward(parent)
+    local button = CreateFrame("Button", nil, parent)
+    Describe:CreateFramedIcon(button, REWARD_ICON_SIZE, REWARD_ICON_X)
+    button.NameFrame = button:CreateTexture(nil, "BACKGROUND")
+    button.NameFrame:SetTexture(REWARD_NAME_FRAME)
+    button.NameFrame:SetSize(REWARD_NAME_FRAME_WIDTH, REWARD_NAME_FRAME_HEIGHT)
+    button.NameFrame:SetPoint("LEFT", button.Icon, "RIGHT", REWARD_NAME_FRAME_X, 0)
+    button.Name = button:CreateFontString(nil, "BORDER", "GameFontHighlight")
+    button.Name:SetPoint("LEFT", button.Icon, "RIGHT", REWARD_NAME_X, 0)
+    button.Name:SetPoint("RIGHT", -REWARD_MARGIN, 0)
+    button.Name:SetJustifyH("LEFT")
+    button:SetScript("OnClick", function(self)
+        callbacks.open("item", self.itemID)
+    end)
+    button:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetItemByID(self.itemID)
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", GameTooltip_Hide)
+    return button
+end
+
+-- Item buttons, two a line, as the quest log shows rewards.
+local function DrawRewards(title, links)
+    Layout:Section(title)
+    local width = (Layout:Width() - GAP) / 2
+    for index, link in ipairs(links) do
+        local column = (index - 1) % 2
+        local reward = AcquireRow("reward", CreateReward)
+        reward:SetSize(width, REWARD_HEIGHT - REWARD_MARGIN)
+        reward:SetPoint("TOPLEFT", content, "TOPLEFT", PADDING + column * (width + GAP), -Layout.top)
+        reward.itemID = link.id
+        local item = Encyclopedia.Sources:Get("item", link.id)
+        Describe:DrawFramedIcon(reward, "item", item)
+        reward.Name:SetText(Describe:GetName(item))
+        reward.Name:SetTextColor(Describe:GetColor(item))
+        Layout:Record(Describe:GetName(item))
+        if column == 1 or index == #links then
+            Layout.top = Layout.top + REWARD_HEIGHT
+        end
+    end
+end
+
+local function DrawQuest(record)
+    local requiredLevel = record.requiredLevel and record.requiredLevel > 0 and tostring(record.requiredLevel) or nil
+    Layout:Facts({
+        { label = L["interface.encyclopedia.facts.zone"], value = Describe:GetPlace(record) },
+        { label = L["interface.encyclopedia.facts.requiredLevel"], value = requiredLevel },
+        { label = L["interface.encyclopedia.facts.side"], value = Describe:GetSide(record) },
+        { label = L["interface.encyclopedia.facts.questType"], value = Describe:GetTags(record) },
+    })
+    if record.objectives then
+        Layout:Section(L["interface.encyclopedia.objectives"])
+        Layout:Text(record.objectives, "GameFontHighlight")
+    end
+    if record.links.rewards then
+        DrawRewards(Encyclopedia.Kinds:GetSectionTitle("quest", "rewards"), record.links.rewards)
+    end
+end
+
+-- Sections --------------------------------------------------------------------------
+
+local function OnLinkClick(row)
+    if row.entry then
+        callbacks.open(row.entry.kind, row.entry.id)
+    end
+end
+
+-- Items show their tooltip; NPCs, quests and objects their name and what they are.
+local function OnLinkEnter(row)
+    local entry = row.entry
+    if not entry then
+        return
+    end
+    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+    if entry.kind == "item" then
+        GameTooltip:SetItemByID(entry.id)
+    else
+        local linked = Encyclopedia.Sources:Get(entry.kind, entry.id)
+        GameTooltip:SetText(Describe:GetName(linked), Describe:GetColor(linked))
+        GameTooltip:AddLine(Encyclopedia.Kinds:GetName(entry.kind), NORMAL_FONT_COLOR:GetRGB())
+        local subtitle = linked and Describe:GetSubtitle(linked)
+        if subtitle then
+            GameTooltip:AddLine(subtitle, HIGHLIGHT_FONT_COLOR:GetRGB())
+        end
+    end
+    GameTooltip:Show()
+end
+
+local function CreateLink(parent)
+    local row = Describe:CreateEntryRow(parent, LINK_ICON_SIZE, LINK_ICON_X)
+    row:SetScript("OnClick", OnLinkClick)
+    row:SetScript("OnEnter", OnLinkEnter)
+    row:SetScript("OnLeave", GameTooltip_Hide)
+    return row
+end
+
+-- The most likely drops first; links without a chance keep their order, after.
+local function SortedByChance(list)
+    local sorted, positions = {}, {}
+    for index, link in ipairs(list) do
+        sorted[index] = link
+        positions[link] = index
+    end
+    table.sort(sorted, function(a, b)
+        if (a.chance or -1) ~= (b.chance or -1) then
+            return (a.chance or -1) > (b.chance or -1)
+        end
+        return positions[a] < positions[b]
+    end)
+    return sorted
+end
+
+local function DrawLink(entry, section)
+    local row = Layout:Row("link", CreateLink, LINK_HEIGHT)
+    row.entry = entry
+    local linked = Encyclopedia.Sources:Get(entry.kind, entry.id)
+    local value, color
+    if section.chances then
+        value = Describe:GetChance(entry, linked)
+    elseif linked then
+        value, color = Describe:GetLevel(linked)
+    end
+    Describe:DrawEntryRow(row, entry.kind, linked, value, color)
+    Layout:Record(Describe:GetName(linked))
+    table.insert(linkRows, row)
+end
+
+local function DrawSections(record)
+    for _, section in ipairs(Encyclopedia.Kinds:GetSections(record.kind)) do
+        local list = record.links[section.id]
+        if list and #list > 0 and not section.drawnInBody then
+            Layout:Section(Encyclopedia.Kinds:GetSectionTitle(record.kind, section.id), #list)
+            list = section.chances and SortedByChance(list) or list
+            for index = 1, math.min(#list, MAX_LINKS) do
+                DrawLink(list[index], section)
+            end
+            if #list > MAX_LINKS then
+                Layout:Text(L["interface.encyclopedia.more"]:format(#list - MAX_LINKS), "GameFontDisableSmall")
+            end
+        end
+    end
+end
+
+-- Pane ------------------------------------------------------------------------------
+
+-- Creates the pane in `parent`. callbacks: { open(kind, id): a link was
+-- clicked; back(): Back was; backName(): the name of the entry Back returns
+-- to, nil for none }.
+function Details:Create(parent, paneCallbacks)
+    callbacks = paneCallbacks
+    pane = parent
+
+    scroll = CreateFrame("ScrollFrame", nil, pane)
+    scroll:SetPoint("TOPLEFT", SCROLL_INSET, -SCROLL_INSET)
+    scroll:SetPoint("BOTTOMRIGHT", -SCROLL_INSET, SCROLL_INSET)
+    scroll:EnableMouseWheel(true)
+    scroll:SetScript("OnMouseWheel", function(self, delta)
+        local range = self:GetVerticalScrollRange()
+        local offset = math.max(0, math.min(range, self:GetVerticalScroll() - delta * WHEEL_STEP))
+        self:SetVerticalScroll(offset)
+    end)
+
+    content = CreateFrame("Frame", nil, scroll)
+    content:SetSize(1, 1)
+    scroll:SetScrollChild(content)
+    pools.text = CreateFontStringPool(content, "ARTWORK", 0, "GameFontHighlight")
+    pools.divider = CreateTexturePool(content, "ARTWORK", 0)
+
+    emptyText = pane:CreateFontString(nil, "ARTWORK", "GameFontDisable")
+    emptyText:SetPoint("CENTER")
+    emptyText:SetText(L["interface.encyclopedia.nothingShown"])
+
+    CreateHeader()
+end
+
+-- Shows the entry `id` of `kind` (nil: none). `ids`: every ID of a grouped
+-- name, shown as one entry (Sources:GetGroup), or nil.
+function Details:Show(kind, id, ids)
+    shown = kind and (Encyclopedia.Sources:GetGroup(kind, ids or { id }) or { kind = kind, id = id, links = {} }) or nil
+    self:Refresh()
+end
+
+function Details:Refresh()
+    if not pane then
+        return
+    end
+    ReleaseAll()
+    wipe(shownText)
+    wipe(linkRows)
+    emptyText:SetShown(shown == nil)
+    content:SetShown(shown ~= nil)
+    if not shown then
+        return
+    end
+    local record = shown
+    content:SetWidth(pane:GetWidth() - SCROLL_INSET * 2)
+    Layout.top = 0
+    DrawHeader(record)
+    if record.kind == "item" then
+        Encyclopedia.ItemBlock:Draw(Layout, record)
+    elseif record.kind == "npc" then
+        DrawNPC(record)
+    elseif record.kind == "object" then
+        DrawObject(record)
+    elseif record.kind == "quest" then
+        DrawQuest(record)
+    end
+    Encyclopedia.Places:Draw(Layout, record)
+    Encyclopedia.Places:DrawFishing(Layout, record)
+    DrawSections(record)
+    content:SetHeight(Layout.top + PADDING)
+    scroll:SetVerticalScroll(0)
+end
+
+-- The entry shown: its record, or nil.
+function Details:GetShown()
+    return shown
+end
+
+-- Every text shown, one per line (for tests).
+function Details:GetText()
+    return table.concat(shownText, "\n")
+end
+
+-- The rows of the links shown, in order (for tests).
+function Details:GetLinkRows()
+    return { unpack(linkRows) }
+end

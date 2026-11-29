@@ -6,6 +6,7 @@
     "crates": "bun run tools/crates.ts",
     "debug-log": "bun run tools/debuglog.ts",
     "dots": "bun run tools/dots.ts",
+    "encyclopedia": "bun run tools/encyclopedia.ts",
     "exploration": "bun run tools/exploration.ts",
     "food": "bun run tools/food.ts",
     "format": "stylua core modules tests debug",

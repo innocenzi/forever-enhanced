@@ -6,6 +6,9 @@
     <Binding name="FOREVERENHANCED_PALETTE" category="ADDONS">
         ForeverEnhanced:GetFeature("interface", "palette"):OnBinding()
     </Binding>
+    <Binding name="FOREVERENHANCED_ENCYCLOPEDIA" category="ADDONS">
+        ForeverEnhanced:GetFeature("interface", "encyclopedia"):OnBinding()
+    </Binding>
     <!-- Clicks the secure button of professions.fishing, which casts Fishing. -->
     <Binding name="CLICK ForeverEnhancedFishingButton:LeftButton" category="ADDONS" />
 </Bindings>

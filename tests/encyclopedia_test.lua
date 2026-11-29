@@ -1,0 +1,883 @@
+-- Encyclopedia: a journal window searching entries from every data source
+-- (the client's items, our database's NPCs, quests and objects), merged;
+-- their details link to each other; the command palette finds them too.
+
+local KEY = "CTRL-J"
+local BINDING = "FOREVERENHANCED_ENCYCLOPEDIA"
+
+local function Encyclopedia(world)
+    return world.ns:GetFeature("interface", "encyclopedia")
+end
+
+local function Lines(lines)
+    return table.concat(lines, "\n")
+end
+
+local ITEM_IDS = { 2041, 2042, 2589, 3637, 5191, 6087 }
+
+-- A small database, in the generated format (database.lua): the Deadmines'
+-- last quest. Maps are the fake client's: 1 Elwynn Forest, 3 The Deadmines,
+-- 5 Westfall. The client has none of its items in its cache (it names none,
+-- as in game).
+local function UseData(world)
+    local data = Encyclopedia(world).Data
+    data.ITEMS = Lines({
+        "2041\tTunic of Westfall\t3\t\t\t\t\t\t\t40@5:4,108@5:12.5,12@1:30,9999:0.5",
+        "2042\tStaff of Westfall\t3\t\t\t\t\t166",
+        "2589\tLinen Cloth\t1\t*",
+        "3637\tHead of VanCleef\t1\t639:100",
+        "5191\tCruel Barb\t3\t639:20\t1617:5",
+        -- Fished, where unknown.
+        "6087\tChausses of Westfall\t3\t\t\t\t\t\t\t?",
+    })
+    data.NPCS = Lines({
+        "234\tGryan Stoutmantle\tThe People's Militia\t35\t35\t1\t5\t5@56.3,47.5\t166\t166\t\t\t2\tA\t\t7\t\t2440\t2440",
+        "589\tDefias Pillager\t\t14\t15\t0\t5\t5@50.1,40.2;50.9,40.6;70,70\t\t\t\t\t0",
+        "639\tEdwin VanCleef\tDefias Kingpin\t21\t21\t2\t5\t5@42.5,71.6\t\t\t3637:100,5191:20\t\t4\t\t1581\t7\t\t1200\t1300\t2029",
+    })
+    data.QUESTS = Lines({
+        "155\tThe Defias Brotherhood\t18\t14\tAH\tn234\tn234\tFind the Defias.\t\t\t\t166\t\t5",
+        "166\tThe Defias Brotherhood\t22\t14\tA\tn234\tn234\tKill Edwin VanCleef and bring his head\\nto Gryan Stoutmantle.\t3637\t\t155\t\t6087,2041,2042\t5\tdungeon",
+        -- Filed under a category, where its starter is.
+        "7621\tA Warning\t60\t60\tAH\tn234\tn234\t\t\t\t\t\t\t5\t\t\t262",
+    })
+    data.OBJECTS = Lines({
+        "1617\tSilverleaf\t1\t1@40.1,50.2\t\t\t5191:5\t\t3\therbalism:70",
+        -- The same crafting spot under two IDs, in Westfall and Elwynn Forest.
+        "2001\tCooking Fire\t5\t5@30,30\t\t\t\t\t8\t\t4",
+        "2002\tCooking Fire\t1\t1@80,80;20,20\t\t\t\t\t8\t\t4",
+        "3001\tMailbox\t5\t5@50,50\t\t\t\t\t19",
+    })
+    data.FOCI = Lines({ "4\tCooking Fire\t2550" })
+    data.SORTS = Lines({ "262\tPriest" })
+    data.NAMES = nil
+    -- The client's icons are file IDs; it names none of these items, not cached.
+    for _, itemID in ipairs(ITEM_IDS) do
+        world.itemIcons[itemID] = 130000 + itemID
+        world.unloadedItems[itemID] = true
+    end
+    Encyclopedia(world).Sources:Changed()
+end
+
+local function Window(world)
+    return Encyclopedia(world).Window
+end
+
+-- Opens the window and lets the index build.
+local function Open(world)
+    UseData(world)
+    world:Bind(KEY, BINDING)
+    world:PressKey(KEY)
+    for _ = 1, 20 do
+        world:NextFrame()
+    end
+    expect(Encyclopedia(world).Index:IsReady(), "index built")
+end
+
+local function Search(world, text)
+    Window(world).SearchBox.text = text
+    Window(world).SearchBox:RunScript("OnTextChanged", true)
+    world:NextFrame()
+    local keys = {}
+    for _, entry in ipairs((Window(world):GetResults())) do
+        table.insert(keys, entry.kind .. ":" .. entry.id)
+    end
+    return table.concat(keys, " ")
+end
+
+local function Details(world)
+    return Encyclopedia(world).Details
+end
+
+local function LinkNames(world)
+    local names = {}
+    for _, row in ipairs(Details(world):GetLinkRows()) do
+        table.insert(names, row.Name:GetText())
+    end
+    return table.concat(names, ", ")
+end
+
+local function ClickLink(world, name)
+    for _, row in ipairs(Details(world):GetLinkRows()) do
+        if row.Name:GetText() == name then
+            row:RunScript("OnClick", "LeftButton")
+            return
+        end
+    end
+    error("no link " .. name)
+end
+
+-- Sources ---------------------------------------------------------------------
+
+test("merges every source's record, the lowest priority first, links joined", function(world)
+    local encyclopedia = Encyclopedia(world)
+    local sources = encyclopedia.Sources
+    sources:Register({
+        id = "testLow",
+        priority = 1,
+        kinds = { npc = true },
+        Get = function(_, kind, id)
+            return id == 7 and { name = "First", links = { drops = { { kind = "item", id = 1 } } } } or nil
+        end,
+    })
+    sources:Register({
+        id = "testHigh",
+        priority = 99,
+        kinds = { npc = true },
+        Get = function(_, kind, id)
+            return id == 7
+                    and {
+                        name = "Second",
+                        minLevel = 12,
+                        links = { drops = { { kind = "item", id = 1 }, { kind = "item", id = 2 } } },
+                    }
+                or nil
+        end,
+    })
+    local record = sources:Get("npc", 7)
+    equal(record.name, "First", "the first source's name")
+    equal(record.minLevel, 12, "a field only the second has")
+    equal(#record.links.drops, 2, "links joined, each once")
+    equal(record.links.drops[2].id, 2, "in the order found")
+    equal(sources:Get("npc", 8), nil, "unknown")
+    expect(not sources:Get("quest", 7) or sources:Get("quest", 7).name ~= "First", "only kinds the source knows")
+end)
+
+test("our database reads NPCs, quests, objects and item relations", function(world)
+    UseData(world)
+    local sources = Encyclopedia(world).Sources
+    local npc = sources:Get("npc", 639)
+    equal(npc.name, "Edwin VanCleef", "name")
+    equal(npc.subName, "Defias Kingpin", "subname")
+    equal(npc.minLevel, 21, "level")
+    equal(npc.rank, 2, "rank")
+    equal(npc.spawns[1].mapID, 5, "spawn map")
+    equal(npc.spawns[1].points[1][1], 42.5, "spawn x")
+    equal(#npc.links.drops, 2, "drops")
+
+    local quest = sources:Get("quest", 166)
+    equal(quest.objectives, "Kill Edwin VanCleef and bring his head\nto Gryan Stoutmantle.", "objectives, lines kept")
+    equal(quest.links.startedBy[1].kind, "npc", "started by an NPC")
+    equal(quest.links.startedBy[1].id, 234, "Gryan")
+    equal(#quest.links.rewards, 3, "rewards")
+    equal(quest.links.previous, nil, "no quest needed")
+    equal(quest.links.previousAny[1].id, 155, "one of these first")
+    equal(sources:Get("quest", 155).links["next"][1].id, 166, "next")
+    expect(quest.tags.dungeon, "a dungeon quest")
+
+    local item = sources:Get("item", 5191)
+    equal(item.name, "Cruel Barb", "named by our database, the client not having it cached")
+    equal(item.quality, 3, "its quality")
+    equal(item.icon, 135191, "drawn by the client")
+    equal(item.links.droppedBy[1].id, 639, "dropped by VanCleef")
+    equal(item.links.droppedBy[1].chance, 20, "20% of the time")
+    equal(item.links.containedIn[1].kind, "object", "contained in an object")
+    equal(item.links.containedIn[1].chance, 5, "5% of the time")
+
+    local linen = sources:Get("item", 2589)
+    expect(linen.worldDrop, "a world drop")
+    equal(linen.links.droppedBy, nil, "without its droppers")
+
+    equal(npc.creatureType, 7, "a humanoid")
+    equal(npc.maxHealth, 1300, "health")
+    equal(npc.displayID, 2029, "his model")
+    equal(npc.links.drops[2].chance, 20, "drop chances")
+    local object = sources:Get("object", 1617)
+    equal(object.name, "Silverleaf", "objects")
+    equal(object.skill.skill, "herbalism", "an herb")
+    equal(object.skill.rank, 70, "at 70")
+    equal(sources:Get("npc", 1), nil, "an NPC it doesn't have")
+end)
+
+test("French clients read our database's French names", function(world)
+    UseData(world)
+    local data = Encyclopedia(world).Data
+    data.NAMES = Lines({
+        "i5191\tBarbelée cruelle",
+        -- No French title: the English one.
+        "n234\tGryan Fortmanteau\t",
+        "n639\tEdwin VanCleef\tCaïd défias",
+        "q166\tLa Confrérie défias\tTuez VanCleef.",
+        "s262\tPrêtre",
+    })
+    local encyclopedia = Encyclopedia(world)
+    encyclopedia.Sources:ClearCache()
+    local sources = encyclopedia.Sources
+    local function Check(when)
+        equal(sources:Get("item", 5191).name, "Barbelée cruelle", "French item name " .. when)
+        equal(sources:Get("npc", 639).subName, "Caïd défias", "French subname " .. when)
+        equal(sources:Get("npc", 234).subName, "The People's Militia", "English subname without a French one " .. when)
+        equal(sources:Get("quest", 166).name, "La Confrérie défias", "French name " .. when)
+        equal(sources:Get("quest", 166).objectives, "Tuez VanCleef.", "French objectives " .. when)
+        equal(sources:Get("quest", 155).name, "The Defias Brotherhood", "English without a translation " .. when)
+        equal(sources:Get("quest", 7621).category, "Prêtre", "French category " .. when)
+    end
+    Check("before the index")
+
+    -- The index reads the French texts once, then records read them from there.
+    encyclopedia.Index:Build()
+    for _ = 1, 10 do
+        world:NextFrame()
+    end
+    expect(encyclopedia.Index:IsReady(), "built")
+    sources:ClearCache()
+    Check("after it")
+    equal(#encyclopedia.Index:Search("barbelee"), 1, "found by its French name")
+    equal(encyclopedia.Index:Search("militia", "npc")[1].id, 234, "and by the English title it keeps")
+end)
+
+test("the generated database holds the Deadmines' last quest, in the client's language", function(world)
+    local sources = Encyclopedia(world).Sources
+    local vanCleef = assert(sources:Get("npc", 639), "Edwin VanCleef")
+    equal(vanCleef.name, "Edwin VanCleef", "named")
+    -- French names hold no-break spaces, as QuestieDB's.
+    local subName = vanCleef.subName:gsub("\194\160", " ")
+    equal(subName, TEST_LOCALE == "frFR" and "Caïd défias" or "Defias Kingpin", "his title")
+    equal(vanCleef.spawns[1].mapID, 1436, "the Deadmines' entrance, in Westfall")
+    equal(vanCleef.dungeon, 1581, "inside the Deadmines")
+    local quest = assert(sources:Get("quest", 166), "The Defias Brotherhood")
+    equal(quest.name, TEST_LOCALE == "frFR" and "La Confrérie défias" or "The Defias Brotherhood", "named")
+    equal(quest.links.startedBy[1].id, 234, "started by Gryan Stoutmantle")
+    equal(quest.links.previousAny[1].id, 155, "after the previous one")
+    equal(#quest.links.rewards, 3, "three rewards")
+    local barb = Encyclopedia(world).Database:Get("item", 5191)
+    equal(
+        barb.name,
+        TEST_LOCALE == "frFR" and "Lame de cruauté" or "Cruel Barb",
+        "named by our database, in French too"
+    )
+    expect(barb.name and barb.quality == 3, "a rare, named in every language")
+    equal(barb.links.droppedBy[1].id, 639, "Cruel Barb drops from VanCleef")
+    expect(barb.links.droppedBy[1].chance, "with its chance")
+    expect(sources:Get("item", 7909).worldDrop, "Aquamarine is a world drop")
+    local warning = assert(sources:Get("quest", 7621), "A Warning")
+    equal(warning.zone, 1423, "where Eris Havenfire is: the Eastern Plaguelands")
+    equal(warning.category, TEST_LOCALE == "frFR" and "Prêtre" or "Priest", "a priest quest")
+    local fished = sources:Get("item", 6291).fishedIn
+    expect(fished and #fished > 10 and fished[1].mapID, "Raw Brilliant Smallfish is fished in many zones")
+    local recipe = sources:Get("item", 288206)
+    expect(recipe.fished and not recipe.fishedIn, "Forever's own recipe is fished, where unknown")
+    expect(vanCleef.creatureType == 7 and vanCleef.displayID, "a humanoid with a model")
+    equal(sources:Get("object", 58606), nil, "decorations left out")
+    equal(sources:Get("object", 187370), nil, "objects with no place and no quest or loot left out")
+    local fire = assert(sources:Get("object", 1915), "a cooking fire")
+    expect(fire.focusName and fire.focusProfessions, "a crafting spot, with its professions")
+    expect(tContains(fire.focusProfessions, 2550), "used by Cooking")
+
+    local index = Encyclopedia(world).Index
+    index:Build()
+    local frames = 0
+    while not index:IsReady() and frames < 500 do
+        world:NextFrame()
+        frames = frames + 1
+    end
+    expect(index:IsReady(), "built in " .. frames .. " frames")
+    expect(frames > 20, "over many frames")
+    local found = index:Search("edwin vancleef")
+    equal(found[1] and found[1].kind .. ":" .. found[1].id, "npc:639", "found by name")
+    local byTitle = index:Search(TEST_LOCALE == "frFR" and "caid defias" or "defias kingpin", "npc")
+    equal(byTitle[1] and byTitle[1].id, 639, "and by his title, typed with plain spaces")
+end)
+
+-- Search ----------------------------------------------------------------------
+
+test("builds the index over frames, and finds entries by name and NPCs by subname", function(world)
+    UseData(world)
+    local index = Encyclopedia(world).Index
+    expect(not index:IsReady(), "nothing built at login")
+    index:Build()
+    expect(index:IsBuilding(), "building")
+    for _ = 1, 10 do
+        world:NextFrame()
+    end
+    expect(index:IsReady(), "built")
+    local results, total = index:Search("westfall")
+    equal(total, 3, "three items")
+    equal(results[1].kind, "item", "items")
+    local found = index:Search("kingpin")
+    equal(found[1] and found[1].id, 639, "VanCleef by his subname")
+    local brotherhood = index:Search("defias")
+    equal(brotherhood[1].kind, "npc", "NPCs before quests")
+    equal(brotherhood[1].id, 589, "the Pillager, by name")
+    local narrowed = index:Search("defias b")
+    equal(#narrowed, 2, "the two quests: words in any order, narrowed")
+    equal(#index:Search("défias pillager"), 1, "accents folded")
+    equal(#index:Search("defias", "quest"), 2, "a kind only")
+end)
+
+test("items are found by our database's names, and named by the client once it has them", function(world)
+    UseData(world)
+    local index = Encyclopedia(world).Index
+    index:Build()
+    for _ = 1, 10 do
+        world:NextFrame()
+    end
+    equal(#index:Search("linen"), 1, "found though the client hasn't it cached")
+    local sources = Encyclopedia(world).Sources
+    equal(sources:Get("item", 2589).name, "Linen Cloth", "our name meanwhile")
+    -- Cached, in the client's language (a German client's, which our database hasn't).
+    world.unloadedItems[2589] = nil
+    world.itemNames[2589] = "Leinenstoff"
+    world.quality[2589] = 1
+    sources:Forget("item", 2589)
+    equal(sources:Get("item", 2589).name, "Leinenstoff", "the client's name")
+end)
+
+test("same-name objects are one entry, found in each place, a service saying what it is", function(world)
+    UseData(world)
+    local index = Encyclopedia(world).Index
+    index:Build()
+    for _ = 1, 10 do
+        world:NextFrame()
+    end
+    local found = index:Search("cooking fire")
+    equal(#found, 1, "one entry for both")
+    equal(table.concat(found[1].ids, ","), "2001,2002", "with both IDs")
+
+    local record = Encyclopedia(world).Sources:GetGroup("object", found[1].ids)
+    equal(#record.spawns, 2, "every place's spawns")
+    equal(#record.places, 2, "two places")
+    equal(
+        Encyclopedia(world).Describe:GetPlace(record),
+        world.L["interface.encyclopedia.places"]:format(2),
+        "described by how many places"
+    )
+
+    Encyclopedia(world):Open("object", found[1].id, found[1].ids)
+    local text = Details(world):GetText()
+    expect(text:find("Cooking Fire", 1, true), "says what it is: " .. text)
+    expect(text:find("Westfall", 1, true) and text:find("Elwynn Forest", 1, true), "lists both maps: " .. text)
+    expect(text:find(world.L["interface.encyclopedia.placesTitle"], 1, true), "in its places")
+
+    Encyclopedia(world):Open("object", 3001)
+    expect(
+        Details(world):GetText():find(world.L["interface.encyclopedia.services.mailbox"], 1, true),
+        "a mailbox says so"
+    )
+    equal(#index:Search("silverleaf"), 1, "objects with loot stay apart")
+end)
+
+test("same-name NPCs in two dungeons: each place's row names its own dungeon", function(world)
+    UseData(world)
+    local encyclopedia = Encyclopedia(world)
+    -- Two dungeons whose entrances are both in Westfall.
+    encyclopedia.Data.NPCS = encyclopedia.Data.NPCS
+        .. "\n"
+        .. Lines({
+            "4001\tScarlet Monk\t\t30\t30\t0\t5\t5@10,10\t\t\t\t\t0\t\t796",
+            "4002\tScarlet Monk\t\t32\t32\t0\t5\t5@60,60;61,61\t\t\t\t\t0\t\t797",
+        })
+    encyclopedia.Sources:Changed()
+    world.areaNames[796] = "Scarlet Monastery"
+    world.areaNames[797] = "Scarlet Halls"
+    encyclopedia:Open("npc", 4001, { 4001, 4002 })
+    local rows = {}
+    for _, row in ipairs(encyclopedia.Places:GetRows()) do
+        table.insert(rows, row.Name:GetText() .. ": " .. row.Value:GetText())
+    end
+    local entrance = world.L["interface.encyclopedia.entrance"]:format("Westfall")
+    equal(
+        table.concat(rows, ", "),
+        "Scarlet Halls: " .. entrance .. ", Scarlet Monastery: " .. entrance,
+        "a row per dungeon, the one with more spots first"
+    )
+end)
+
+test("objects are drawn by what they are", function(world)
+    Open(world)
+    local function IconOf(text)
+        Search(world, text)
+        return Window(world):GetRows()[1].Icon.texture
+    end
+    expect(IconOf("silverleaf"):find("Trade_Herbalism", 1, true), "an herb")
+    expect(IconOf("mailbox"):find("INV_Letter", 1, true), "a mailbox")
+    expect(not IconOf("cooking fire"):find("INV_Box", 1, true), "a crafting spot is no chest")
+end)
+
+-- Window ----------------------------------------------------------------------
+
+test("its key opens the journal, a UI panel, and searches as one types", function(world)
+    Open(world)
+    expect(Window(world):IsShown(), "open")
+    expect(Window(world).SearchBox:HasFocus(), "ready to search")
+    equal(world.env.UIPanelWindows.ForeverEnhancedEncyclopediaFrame.area, "left", "a UI panel")
+    equal(Window(world):GetListStatus(), world.L["interface.encyclopedia.typeToSearch"], "asks for a name")
+    equal(Search(world, "staff"), "item:2042", "found")
+    equal(Search(world, "zzz"), "", "nothing")
+    equal(Window(world):GetListStatus(), world.L["interface.encyclopedia.noResults"], "says so")
+    world:PressKey(KEY)
+    expect(not Window(world):IsShown(), "closed by its key")
+end)
+
+test("reopened by its key, the window keeps its search, the key's character not typed", function(world)
+    Open(world)
+    equal(Search(world, "staff"), "item:2042", "found")
+    world:PressKey(KEY)
+    expect(not Window(world):IsShown(), "closed")
+    world:KeyDown(KEY)
+    expect(Window(world):IsShown(), "open again")
+    -- The key's character, typed into the search box on the frame it opened.
+    local box = Window(world).SearchBox
+    box.text = "staffj"
+    box:RunScript("OnTextChanged", true)
+    equal(box:GetText(), "staff", "its search kept")
+    world:NextFrame()
+    world:KeyUp(KEY)
+    equal(Window(world):GetRows()[1].entry.id, 2042, "and its results")
+end)
+
+test("the palette opens it too", function(world)
+    UseData(world)
+    world:Bind("CTRL-K", "FOREVERENHANCED_PALETTE")
+    world:PressKey("CTRL-K")
+    world:Type(world.L["interface.encyclopedia.commands.open"])
+    world:PressKey("ENTER")
+    world:NextFrame()
+    expect(Window(world):IsShown(), "open")
+    expect(Window(world).SearchBox:HasFocus(), "ready to search")
+end)
+
+test("the type filter lists the kinds sources name, and keeps to one", function(world)
+    Open(world)
+    local menu = world:DropdownMenu(Window(world).Dropdown)
+    equal(#menu, 5, "all types, then four kinds")
+    equal(menu[1].text, world.L["interface.encyclopedia.allKinds"], "all first")
+    equal(menu[3].text, world.L["interface.encyclopedia.kinds.npc"], "NPCs")
+    Search(world, "defias")
+    menu[4].select()
+    world:NextFrame()
+    local results = Window(world):GetResults()
+    equal(#results, 2, "quests only")
+    equal(results[1].kind, "quest", "quests")
+end)
+
+test("an item's own lines are laid out, where it comes from listed, links lead on, Back returns", function(world)
+    Open(world)
+    world.itemTooltipLines[5191] = {
+        { type = Enum.TooltipDataLineType.ItemName, leftText = "Cruel Barb" },
+        { type = Enum.TooltipDataLineType.ItemBinding, leftText = "Binds when picked up" },
+        { type = Enum.TooltipDataLineType.None, leftText = "Unique" },
+        { type = Enum.TooltipDataLineType.EquipSlot, leftText = "One-Hand", rightText = "Sword" },
+        { type = Enum.TooltipDataLineType.None, leftText = "30 - 57 Damage", rightText = "Speed 2.80" },
+        { type = Enum.TooltipDataLineType.ItemSpellTriggerOnEquip, leftText = "Equip: +12 Attack Power." },
+        { type = Enum.TooltipDataLineType.SellPrice, price = 2964 },
+    }
+    world.unloadedItems[5191] = nil
+    world.itemNames[5191] = "Cruel Barb"
+    Search(world, "cruel")
+    Window(world):GetRows()[1]:RunScript("OnClick", "LeftButton")
+    equal(Details(world):GetShown().id, 5191, "shown")
+    local text = Details(world):GetText()
+    for _, line in ipairs({
+        world.L["interface.encyclopedia.facts.binds"],
+        world.L["interface.encyclopedia.binds.pickup"],
+        world.L["interface.encyclopedia.facts.limit"],
+        "One-Hand",
+        "Sword",
+        "Speed 2.80",
+        "Equip: +12 Attack Power.",
+        "2964c",
+    }) do
+        expect(text:find(line, 1, true), line .. " in:\n" .. text)
+    end
+    expect(not text:find("Binds when picked up", 1, true), "how it binds, said once, as a fact")
+    equal(LinkNames(world), "Edwin VanCleef, Silverleaf", "dropped by, contained in")
+    local links = Details(world):GetLinkRows()
+    equal(links[1].Icon.portraitDisplayID, 2029, "VanCleef's own portrait")
+    equal(links[1].Icon.texture, nil, "not an icon")
+    equal(#links[1].Icon.masks, 1, "round")
+    expect(not Details(world).BackButton:IsShown(), "nothing to go back to")
+
+    Search(world, "defias")
+    local pillager = Window(world):GetRows()[1]
+    equal(pillager.Icon.portraitDisplayID, nil, "the Pillager has no display ID")
+    expect(pillager.Icon.texture:find("QuestionMark", 1, true), "a neutral icon, not someone's face")
+    equal(pillager.Value:GetText(), "14-15", "his level on the right")
+
+    ClickLink(world, "Edwin VanCleef")
+    equal(Details(world):GetShown().id, 639, "VanCleef")
+    equal(LinkNames(world), "Head of VanCleef, Cruel Barb", "his drops, the most likely first")
+    text = Details(world):GetText()
+    for _, key in ipairs({ "creatureType.7", "reaction.hostile", "roles.vendor", "facts.health" }) do
+        expect(text:find(world.L["interface.encyclopedia." .. key], 1, true), key .. " in:\n" .. text)
+    end
+    expect(text:find("1,200 - 1,300", 1, true), "his health")
+    equal(Details(world):GetLinkRows()[2].Value:GetText(), world.L["interface.encyclopedia.chance"]:format("20"), "20%")
+    equal(Details(world).Model.displayID, 2029, "his model")
+    world.areaNames[1581] = "The Deadmines"
+    equal(
+        Encyclopedia(world).Describe:GetPlace(Details(world):GetShown()),
+        "The Deadmines",
+        "in his dungeon, not at its entrance"
+    )
+
+    expect(Details(world).BackButton:IsShown(), "Back, above him")
+    equal(Details(world).BackButton.Text:GetText(), "Cruel Barb", "naming where it returns")
+    Details(world).BackButton:RunScript("OnClick", "LeftButton")
+    equal(Details(world):GetShown().id, 5191, "back on the item")
+    expect(not Details(world).BackButton:IsShown(), "nothing more to go back to")
+end)
+
+test("an item whose data hasn't loaded says so, and is laid out once it has", function(world)
+    Open(world)
+    world.itemTooltipLines[2042] = {
+        { type = Enum.TooltipDataLineType.ItemBinding, leftText = "Binds when picked up" },
+    }
+    Encyclopedia(world):Open("item", 2042)
+    expect(Details(world):GetText():find(world.L["interface.encyclopedia.loading"], 1, true), "loading")
+    equal(world.itemDataRequests[#world.itemDataRequests], 2042, "its data asked for")
+    world:LoadItem(2042)
+    expect(Details(world):GetText():find(world.L["interface.encyclopedia.binds.pickup"], 1, true), "laid out")
+end)
+
+test("an item's client name and quality reach its details and its result row once its data loads", function(world)
+    Open(world)
+    equal(Search(world, "staff"), "item:2042", "found by our name")
+    local row = Window(world):GetRows()[1]
+    row:RunScript("OnClick", "LeftButton")
+    equal(row.Name:GetText(), "Staff of Westfall", "our name meanwhile")
+    -- A German client's name, which our database hasn't.
+    world.itemNames[2042] = "Stab von Westfall"
+    world.quality[2042] = 4
+    world:LoadItem(2042)
+    local shown = Details(world):GetShown()
+    equal(shown.name, "Stab von Westfall", "merged again with the client's name")
+    equal(shown.quality, 4, "and its quality")
+    local text = Details(world):GetText()
+    expect(text:find("Stab von Westfall", 1, true), "drawn:\n" .. text)
+    expect(not text:find(world.L["interface.encyclopedia.loading"], 1, true), "no longer loading")
+    equal(row.Name:GetText(), "Stab von Westfall", "its row too")
+    equal(row.Name.textColor.r, (C_Item.GetItemQualityColor(4)), "in its quality's color")
+end)
+
+test("an item the server doesn't know is asked for once, and drawn without its lines", function(world)
+    Open(world)
+    Encyclopedia(world):Open("item", 2589)
+    local requests = #world.itemDataRequests
+    world:FailItemLoad(2589)
+    local text = Details(world):GetText()
+    expect(not text:find(world.L["interface.encyclopedia.loading"], 1, true), "not loading forever:\n" .. text)
+    expect(text:find(world.L["interface.encyclopedia.worldDrop"], 1, true), "what we know of it:\n" .. text)
+    Encyclopedia(world):Open("npc", 639)
+    Encyclopedia(world):Open("item", 2589)
+    equal(#world.itemDataRequests, requests, "not asked for again")
+    expect(not Details(world):GetText():find(world.L["interface.encyclopedia.loading"], 1, true), "nor said loading")
+end)
+
+test("a quest shows its objectives, who starts it, what it needs and its rewards as item buttons", function(world)
+    Open(world)
+    Encyclopedia(world):Open("quest", 166)
+    equal(
+        LinkNames(world),
+        "Gryan Stoutmantle, Gryan Stoutmantle, Head of VanCleef, The Defias Brotherhood",
+        "started by, ended by, requires, previous"
+    )
+    local icon = Details(world).IconButton
+    expect(icon.Mark:IsShown() and not icon.Border:IsShown(), "its mark, unframed")
+    equal(icon.Icon.texture, nil, "no icon stretched under it")
+    local text = Details(world):GetText()
+    for _, line in ipairs({
+        "Kill Edwin VanCleef",
+        "Chausses of Westfall",
+        "Staff of Westfall",
+        world.L["interface.encyclopedia.tags.dungeon"],
+        world.L["interface.encyclopedia.objectives"],
+    }) do
+        expect(text:find(line, 1, true), line .. " in:\n" .. text)
+    end
+
+    -- A quest for both factions, without a zone the client names: lines left out, no error.
+    ClickLink(world, "The Defias Brotherhood")
+    equal(Details(world):GetShown().id, 155, "the previous quest")
+end)
+
+test("a place's row pins every spawn and opens the map there, never in combat", function(world)
+    Open(world)
+    Encyclopedia(world):Open("npc", 234)
+    local button = Encyclopedia(world).Places:GetRows()[1]
+    expect(button and button:IsShown(), "a spawn to show")
+    world:ClickFrame(button)
+    local call = world.openWorldMapCalls[#world.openWorldMapCalls]
+    equal(call and call.mapID, 5, "map opened there")
+    expect(call.hardware, "from the click")
+    equal(Encyclopedia(world).Places:GetPinned().id, 234, "his spawns pinned")
+    local pins = 0
+    for _, pin in ipairs(WorldMapFrame.pins) do
+        if pin.template == "ForeverEnhancedEncyclopediaPinTemplate" then
+            pins = pins + 1
+        end
+    end
+    equal(pins, 1, "a pin on his spawn")
+
+    local calls = #world.openWorldMapCalls
+    world:EnterCombat()
+    world:ClickFrame(button)
+    equal(#world.openWorldMapCalls, calls, "no map in combat")
+    equal(world.errors[#world.errors], ERR_NOT_IN_COMBAT, "says so")
+end)
+
+test("a quest filed under a category shows it as its type, and where its starter is", function(world)
+    Open(world)
+    Search(world, "warning")
+    equal(Window(world):GetRows()[1].Subtitle:GetText(), "Westfall", "its starter's zone")
+    Encyclopedia(world):Open("quest", 7621)
+    local text = Details(world):GetText()
+    for _, line in ipairs({ world.L["interface.encyclopedia.facts.questType"], "Priest", "Westfall" }) do
+        expect(text:find(line, 1, true), line .. " in:\n" .. text)
+    end
+end)
+
+test("where an item is fished: by zone, most likely first, a click opening its map", function(world)
+    Open(world)
+    world.areaNames[9999] = "Lake Everstill"
+    Encyclopedia(world):Open("item", 2041)
+    local rows = Encyclopedia(world).Places:GetRows()
+    equal(#rows, 3, "Westfall's subzones joined")
+    local function Row(index)
+        return rows[index].Name:GetText() .. " " .. rows[index].Value:GetText()
+    end
+    local L = world.L
+    equal(Row(1), "Elwynn Forest " .. L["interface.encyclopedia.chance"]:format("30"), "most likely first")
+    equal(Row(2), "Westfall " .. L["interface.encyclopedia.chance"]:format("4-12.5"), "a range over its subzones")
+    equal(Row(3), "Lake Everstill " .. L["interface.encyclopedia.chanceBelow"], "an area on no map, by its name")
+    local calls = #world.openWorldMapCalls
+    world:ClickFrame(rows[2])
+    equal(world.openWorldMapCalls[#world.openWorldMapCalls].mapID, 5, "its map opened")
+    world:ClickFrame(rows[3])
+    equal(#world.openWorldMapCalls, calls + 1, "no map to open")
+
+    -- Fished where we don't know: no zones, its source says it.
+    world.unloadedItems[6087] = nil
+    world.itemTooltipLines[6087] = {}
+    Encyclopedia(world):Open("item", 6087)
+    equal(#Encyclopedia(world).Places:GetRows(), 0, "no zones")
+    local text = Details(world):GetText()
+    expect(text:find(L["interface.encyclopedia.facts.source"], 1, true), "a source:\n" .. text)
+    expect(text:find(PROFESSIONS_FISHING, 1, true), "fishing:\n" .. text)
+end)
+
+test("a marker's Left Click opens its entry, its Right Click removes the markers", function(world)
+    Open(world)
+    Encyclopedia(world):Open("npc", 234)
+    world:ClickFrame(Encyclopedia(world).Places:GetRows()[1])
+    local marker
+    for _, pin in ipairs(WorldMapFrame.pins) do
+        if pin.template == "ForeverEnhancedEncyclopediaPinTemplate" then
+            marker = pin
+        end
+    end
+    assert(marker, "a marker")
+    expect(not (marker.passThroughButtons and marker.passThroughButtons.RightButton), "keeps its right clicks")
+    for _, input in ipairs(world.mouseInputs) do
+        expect(input.pin ~= marker, "its mouse input left alone, which the game refuses in combat")
+    end
+
+    Encyclopedia(world):Open("quest", 166)
+    marker:OnMouseUpAction("LeftButton", true)
+    equal(Details(world):GetShown().id, 234, "its entry opened")
+
+    marker:OnMouseUpAction("RightButton", true)
+    equal(Encyclopedia(world).Places:GetPinned(), nil, "nothing pinned")
+    for _, pin in ipairs(WorldMapFrame.pins) do
+        expect(pin.template ~= "ForeverEnhancedEncyclopediaPinTemplate", "markers removed")
+    end
+end)
+
+test("portraits sit in the Adventure Guide's ring, markers too, their tooltip as the game's pins", function(world)
+    Open(world)
+    Encyclopedia(world):Open("npc", 639)
+    local header = Details(world).IconButton
+    expect(header.Ring:IsShown() and not header.Border:IsShown(), "a portrait in its ring")
+    Encyclopedia(world):Open("item", 5191)
+    expect(header.Border:IsShown() and not header.Ring:IsShown(), "an item in its border")
+
+    Encyclopedia(world):Open("object", 1617)
+    world:ClickFrame(Encyclopedia(world).Places:GetRows()[1])
+    local marker
+    for _, pin in ipairs(WorldMapFrame.pins) do
+        if pin.template == "ForeverEnhancedEncyclopediaPinTemplate" then
+            marker = pin
+        end
+    end
+    assert(marker, "a marker")
+    expect(marker.Ring:IsShown(), "in the ring, as the game's pins")
+    marker:OnMouseEnter()
+    equal(world.tooltip, "Silverleaf", "its name")
+    expect(
+        table.concat(world.tooltipLines, "\n"):find(world.L["interface.encyclopedia.pinRemove"], 1, true),
+        "what clicks do"
+    )
+end)
+
+test("spawns closer than a marker's width are one marker, counting them", function(world)
+    Open(world)
+    Encyclopedia(world):Open("npc", 589)
+    world:ClickFrame(Encyclopedia(world).Places:GetRows()[1])
+    local counts = {}
+    for _, pin in ipairs(WorldMapFrame.pins) do
+        if pin.template == "ForeverEnhancedEncyclopediaPinTemplate" then
+            table.insert(counts, pin.count)
+        end
+    end
+    table.sort(counts)
+    equal(table.concat(counts, ","), "1,2", "the two close spawns as one, the far one apart")
+end)
+
+test("reopened from a marker or the palette, the window comes to the front", function(world)
+    Open(world)
+    local frame = ForeverEnhancedEncyclopediaFrame
+    local raised = frame.raised or 0
+    Encyclopedia(world):Open("npc", 639)
+    expect((frame.raised or 0) > raised, "raised")
+    WorldMapFrame:Show()
+    Encyclopedia(world):Open("npc", 234)
+    equal(frame:GetFrameStrata(), "HIGH", "above the world map")
+    WorldMapFrame:Hide()
+    Encyclopedia(world):Open("npc", 639)
+    equal(frame:GetFrameStrata(), "MEDIUM", "with the other panels otherwise")
+end)
+
+test("facts sit in a grid, each label over its value", function(world)
+    Open(world)
+    Encyclopedia(world):Open("npc", 639)
+    local label, value
+    for _, fontString in ipairs(world.fontStrings) do
+        if fontString:IsShown() and fontString.text == world.L["interface.encyclopedia.facts.health"] then
+            label = fontString
+        elseif fontString:IsShown() and fontString.text == "1,200 - 1,300" then
+            value = fontString
+        end
+    end
+    assert(label and value, "the health fact")
+    equal(label.anchors[1][4], value.anchors[1][4], "the value under its label, at the same x")
+end)
+
+test("the header: the name and one line, where it is in its places, lines aligned anew", function(world)
+    Open(world)
+    world.areaNames[1581] = "The Deadmines"
+    Encyclopedia(world):Open("npc", 639)
+    local text = Details(world):GetText()
+    local name, title = text:find("Edwin VanCleef", 1, true), text:find("<Defias Kingpin>", 1, true)
+    expect(name and title and name < title, "his name, then his title:\n" .. text)
+    expect(not text:find(world.L["interface.encyclopedia.kinds.npc"], 1, true), "his title said, not his kind")
+    local row = Encyclopedia(world).Places:GetRows()[1]
+    equal(row.Name:GetText(), "The Deadmines", "his place: his dungeon")
+    equal(row.Value:GetText(), world.L["interface.encyclopedia.entrance"]:format("Westfall"), "and its entrance")
+
+    Encyclopedia(world):Open("npc", 589)
+    expect(Details(world):GetText():find(world.L["interface.encyclopedia.kinds.npc"], 1, true), "no title: his kind")
+
+    Encyclopedia(world):Open("quest", 166)
+    expect(
+        Details(world):GetText():find(world.L["interface.encyclopedia.facts.zone"], 1, true),
+        "a quest's zone, a fact"
+    )
+    local checked = 0
+    for _, fontString in ipairs(world.fontStrings) do
+        if fontString:IsShown() then
+            local text = fontString.text or ""
+            if text == world.L["interface.encyclopedia.facts.requiredLevel"] then
+                equal(fontString:GetJustifyH(), "CENTER", "facts centered")
+                checked = checked + 1
+            elseif text:find("Kill Edwin VanCleef", 1, true) then
+                equal(fontString:GetJustifyH(), "LEFT", "a reused line aligned left again")
+                checked = checked + 1
+            end
+        end
+    end
+    equal(checked, 2, "a fact and the objectives")
+end)
+
+test("the NPC's model is framed whole, and the wheel zooms it", function(world)
+    Open(world)
+    Encyclopedia(world):Open("npc", 639)
+    local model = Details(world).Model
+    equal(model.portraitZoom, 0, "not a portrait's close framing")
+    local distance = model.camDistanceScale
+    model:RunScript("OnMouseWheel", 1)
+    expect(model.camDistanceScale < distance, "zoomed in")
+    model:RunScript("OnMouseWheel", -1)
+    model:RunScript("OnMouseWheel", -1)
+    expect(model.camDistanceScale > distance, "zoomed out")
+    expect(not model:GetScript("OnUpdate"), "no work every frame while left alone")
+    model:RunScript("OnMouseDown", "LeftButton")
+    expect(model:GetScript("OnUpdate"), "turned while dragged")
+    model:RunScript("OnMouseUp", "LeftButton")
+    expect(not model:GetScript("OnUpdate"), "until let go")
+end)
+
+test("Up and Down in the search box move through the results, showing each", function(world)
+    Open(world)
+    Search(world, "westfall")
+    Window(world).SearchBox:RunScript("OnKeyDown", "DOWN")
+    local first = Details(world):GetShown()
+    expect(first, "the first shown")
+    Window(world).SearchBox:RunScript("OnKeyDown", "DOWN")
+    expect(Details(world):GetShown().id ~= first.id, "the next one")
+    Window(world).SearchBox:RunScript("OnKeyDown", "UP")
+    equal(Details(world):GetShown().id, first.id, "back up")
+end)
+
+test("Wowhead link shows the entry's address, whatever its kind", function(world)
+    Open(world)
+    Encyclopedia(world):Open("npc", 639)
+    Window(world).WowheadButton:RunScript("OnClick", "LeftButton")
+    local dialog = assert(world:Dialog(), "dialog shown")
+    equal(dialog:GetEditBox():GetText(), world.L["inventory.wowhead.url"]:format("npc", 639), "the NPC's page")
+end)
+
+test("turning it off closes the window and forgets the index", function(world)
+    Open(world)
+    world:Setting("interface.encyclopedia.enabled"):SetValue(false)
+    expect(not Window(world):IsShown(), "closed")
+    expect(not Encyclopedia(world).Index:IsReady(), "index dropped")
+    world:PressKey(KEY)
+    expect(not Window(world):IsShown(), "its key does nothing")
+end)
+
+-- Palette ---------------------------------------------------------------------
+
+test("the palette finds entries after ?, commands only without it, and Enter opens one", function(world)
+    UseData(world)
+    world:Bind("CTRL-K", "FOREVERENHANCED_PALETTE")
+    world:PressKey("CTRL-K")
+    local palette = world.ns:GetFeature("interface", "palette")
+    world:Type("staff of")
+    local keys = palette.Window:GetResults()
+    for _, key in ipairs(keys) do
+        expect(not key:find("providers", 1, true), "no entry among commands: " .. key)
+    end
+    for _ = 1, #"staff of" do
+        world:PressKey("BACKSPACE")
+    end
+    world:Type("?staff of")
+    expect(not Encyclopedia(world).Index:IsReady(), "built once ? is typed, not as the palette opens")
+    equal(#palette.Window:GetResults(), 0, "nothing while it builds")
+    for _ = 1, 20 do
+        world:NextFrame()
+    end
+    local picked
+    keys, picked = palette.Window:GetResults()
+    equal(picked, "interface.encyclopedia.providers.entries.item.2042", "the staff")
+    equal(#keys, 1, "one entry")
+    world:PressKey("ENTER")
+    world:NextFrame()
+    expect(Window(world):IsShown(), "the journal opened")
+    equal(Details(world):GetShown().id, 2042, "on the staff")
+end)
+
+test("the palette part can be turned off", function(world)
+    UseData(world)
+    world:Setting("interface.encyclopedia.palette"):SetValue(false)
+    world:Bind("CTRL-K", "FOREVERENHANCED_PALETTE")
+    world:PressKey("CTRL-K")
+    for _ = 1, 20 do
+        world:NextFrame()
+    end
+    world:Type("?staff of")
+    local keys = world.ns:GetFeature("interface", "palette").Window:GetResults()
+    for _, key in ipairs(keys) do
+        expect(not key:find("providers", 1, true), "no entries: " .. key)
+    end
+    expect(not Encyclopedia(world).Index:IsBuilding() and not Encyclopedia(world).Index:IsReady(), "no index built")
+end)

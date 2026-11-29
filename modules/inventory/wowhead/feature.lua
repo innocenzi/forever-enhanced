@@ -2,6 +2,10 @@
 -- item's Wowhead page address, ready to copy (off by default). It was a part of
 -- Item marks, see core/database.lua.
 --
+-- Wowhead:ShowLink(kind, id, title) shows the address of any entry's page
+-- (item, npc, quest, object), for other features (the encyclopedia), whether
+-- or not this one is on.
+--
 -- Files of this slice:
 --   feature.lua  registration and lifecycle (this file)
 --   locales.lua  strings

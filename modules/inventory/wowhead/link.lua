@@ -1,7 +1,8 @@
 -- Wowhead link: "Wowhead link" in the item menu shows the item's Wowhead
--- (Forever) page address, selected, ready to copy: the client
--- can't open web pages or write to the clipboard. The page is in the addon's
--- language.
+-- (Forever) page address, selected, ready to copy: the client can't open web
+-- pages or write to the clipboard. The page is in the addon's language.
+-- Wowhead:ShowLink does the same for any item, NPC, quest or object, for
+-- other features (the encyclopedia), whether or not this one is on.
 --
 -- Blizzard's GENERIC_INPUT_BOX can't be pre-filled, so we register our own
 -- dialog. Its edit box puts the address back if the player types in it.
@@ -44,14 +45,25 @@ StaticPopupDialogs[DIALOG] = {
     whileDead = 1,
 }
 
+-- The kinds of entries Wowhead has pages for, named as in its addresses.
+local PAGES = { item = true, npc = true, quest = true, object = true }
+
+-- Shows the address of the Wowhead page of entry `id` of `kind` (item, npc,
+-- quest or object), `title` (its name or link) in the prompt. Works whether
+-- or not the feature is on.
+function Wowhead:ShowLink(kind, id, title)
+    assert(PAGES[kind], "no Wowhead page for " .. tostring(kind))
+    local url = ns.L["inventory.wowhead.url"]:format(kind, id)
+    StaticPopupDialogs[DIALOG].text = ns.L["inventory.wowhead.prompt"]
+    StaticPopup_Show(DIALOG, title, nil, { url = url })
+end
+
 -- `guid`: the item the menu was opened on, ignored if it has left `itemLocation` since.
-local function ShowLink(itemLocation, guid)
+local function ShowItemLink(itemLocation, guid)
     if ns.Containers:GetItemGUID(itemLocation) ~= guid then
         return
     end
-    local url = ns.L["inventory.wowhead.url"]:format(C_Item.GetItemID(itemLocation))
-    StaticPopupDialogs[DIALOG].text = ns.L["inventory.wowhead.prompt"]
-    StaticPopup_Show(DIALOG, C_Item.GetItemLink(itemLocation), nil, { url = url })
+    Wowhead:ShowLink("item", C_Item.GetItemID(itemLocation), C_Item.GetItemLink(itemLocation))
 end
 
 ns:AddItemButtonHandler(Wowhead, {
@@ -59,7 +71,7 @@ ns:AddItemButtonHandler(Wowhead, {
     AddMenuEntries = function(rootDescription, itemLocation, guid)
         if guid then
             rootDescription:CreateButton(ns.L["inventory.wowhead.link"], function()
-                ShowLink(itemLocation, guid)
+                ShowItemLink(itemLocation, guid)
             end)
         end
     end,

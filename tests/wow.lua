@@ -60,6 +60,12 @@ local world = {
     bagFlags = {},
     sellPrices = {},
     unloadedItems = {},
+    -- Item names by ID (C_Item.GetItemNameByID), the ID itself otherwise.
+    itemNames = {},
+    -- The items whose data the addon asked for (C_Item.RequestLoadItemDataByID), in order.
+    itemDataRequests = {},
+    -- Those still waiting for their ITEM_DATA_LOAD_RESULT (world:LoadItem, world:FailItemLoad).
+    pendingItemData = {},
     sellAllJunkEnabled = true,
     sellAllJunkCalls = 0,
     money = 0,
@@ -340,7 +346,6 @@ for _, name in ipairs({
     "SetHorizTile",
     "SetVertTile",
     "SetRotation",
-    "SetJustifyH",
     "SetNormalTexture",
     "SetPushedTexture",
     "SetDisabledTexture",
@@ -355,6 +360,23 @@ for _, name in ipairs({
     "SetFontObject",
 }) do
     Region[name] = NoOp
+end
+
+-- Scroll frames: their child and vertical offset (a range of 0: nothing to scroll).
+function Region:SetScrollChild(child)
+    self.scrollChild = child
+end
+
+function Region:SetVerticalScroll(offset)
+    self.verticalScroll = offset
+end
+
+function Region:GetVerticalScroll()
+    return self.verticalScroll or 0
+end
+
+function Region:GetVerticalScrollRange()
+    return 0
 end
 
 local function NewRegion(fields)
@@ -384,15 +406,23 @@ function Region:SetParent(parent)
     self.parent = parent
 end
 
+-- A texture or font string's parent: the frame that created it.
 function Region:GetParent()
-    return self.parent
+    return self.parent or self.owner
 end
 
+-- A frame whose template sets all its points on its parent (setAllPoints:
+-- NineSlicePanelTemplate) covers it until ClearAllPoints: the client ignores
+-- a size given to it.
+local SIZED_ON_PARENT = "sized, but its template sets all its points on its parent"
+
 function Region:SetWidth(width)
+    assert(not self.allPointsOnParent, SIZED_ON_PARENT)
     self.width = width
 end
 
 function Region:SetHeight(height)
+    assert(not self.allPointsOnParent, SIZED_ON_PARENT)
     self.height = height
 end
 
@@ -492,6 +522,10 @@ end
 
 function Region:SetScript(name, func)
     self.scripts[name] = func
+end
+
+function Region:GetScript(name)
+    return self.scripts[name]
 end
 
 function Region:Show()
@@ -635,6 +669,7 @@ end
 function Region:ClearAllPoints()
     self.point = nil
     self.anchors = {}
+    self.allPointsOnParent = nil
 end
 
 -- The client keeps anchor offsets as 32-bit floats: GetPoint doesn't always
@@ -861,6 +896,7 @@ function Region:StopMovingOrSizing()
 end
 
 function Region:SetSize(width, height)
+    assert(not self.allPointsOnParent, SIZED_ON_PARENT)
     self.width, self.height = width, height
 end
 
@@ -874,6 +910,51 @@ end
 
 function Region:GetAtlas()
     return self.atlas
+end
+
+function Region:RemoveMaskTexture(mask)
+    for index, applied in ipairs(self.masks or {}) do
+        if applied == mask then
+            table.remove(self.masks, index)
+            return
+        end
+    end
+end
+
+-- Text measures as about 6 pixels a character.
+function Region:GetStringWidth()
+    return #(self.text or "") * 6
+end
+
+-- A text's horizontal alignment ("CENTER" when never set, as a font string's).
+function Region:SetJustifyH(justify)
+    self.justifyH = justify
+end
+
+function Region:GetJustifyH()
+    return self.justifyH or "CENTER"
+end
+
+-- Models (PlayerModel): the creature display shown, and where it faces.
+function Region:SetDisplayInfo(displayID)
+    self.displayID = displayID
+end
+
+-- How far the camera stands from the model, as a scale of the client's framing.
+function Region:SetCamDistanceScale(scale)
+    self.camDistanceScale = scale
+end
+
+function Region:SetPortraitZoom(zoom)
+    self.portraitZoom = zoom
+end
+
+function Region:SetFacing(facing)
+    self.facing = facing
+end
+
+function Region:GetFacing()
+    return self.facing or 0
 end
 
 function Region:SetDesaturated(desaturated)
@@ -1059,8 +1140,19 @@ NineSliceUtil = { ApplyLayoutByName = NoOp }
 
 -- The Blizzard templates the addon uses: the parts it touches.
 local templates = {
-    NineSlicePanelTemplate = NoOp,
-    UIPanelButtonTemplate = NoOp,
+    -- setAllPoints="true": it covers its parent.
+    NineSlicePanelTemplate = function(frame)
+        frame.allPointsOnParent = true
+    end,
+    -- The insets of Blizzard's windows (Bg and a NineSlice child), placed and sized freely.
+    InsetFrameTemplate = NoOp,
+    -- Sized to its text by FitToText: its width, the text's and some room.
+    UIPanelButtonTemplate = function(frame)
+        function frame:FitToText()
+            -- As UIButtonFitToTextBehaviorMixin: the text's width and 40 of padding.
+            self:SetWidth(#(self.text or "") * 6 + 40)
+        end
+    end,
     BankPanelEdgeShadowTemplate = NoOp,
     SearchBoxTemplate = NoOp,
     PortraitFrameTemplate = function(frame)
@@ -1070,6 +1162,19 @@ local templates = {
         end
         function frame:SetPortraitToClassIcon(class)
             self.portraitClass = class
+        end
+        function frame:SetPortraitToAsset(texture)
+            self.portrait = texture
+        end
+    end,
+    -- A tooltip of the addon's own (SharedTooltipTemplates): what it shows, and its owner.
+    GameTooltipTemplate = function(frame)
+        function frame:SetOwner(owner, anchor)
+            self.owner, self.anchor = owner, anchor
+        end
+        function frame:SetItemByID(itemID)
+            self.itemID = itemID
+            self.height = 120
         end
     end,
     -- SidePanelTabButtonMixin
@@ -1139,6 +1244,87 @@ end
 
 UIParent = CreateFrame("Frame")
 UIParent:SetSize(1920, 1080)
+
+-- Blizzard's object pools (Blizzard_SharedXMLBase/Pools.lua): Acquire takes the
+-- object released last, else creates one and resets it at once (regions: hidden,
+-- anchors cleared), and returns it and whether it is new; Release resets it.
+local ObjectPool = {}
+ObjectPool.__index = ObjectPool
+
+function CreateObjectPool(createFunc, resetFunc)
+    return setmetatable(
+        { createFunc = createFunc, resetFunc = resetFunc or NoOp, active = {}, inactive = {}, count = 0 },
+        ObjectPool
+    )
+end
+
+function ObjectPool:Acquire()
+    local object = table.remove(self.inactive)
+    local new = object == nil
+    if new then
+        object = self.createFunc(self)
+        self.resetFunc(self, object, new)
+    end
+    self.active[object] = true
+    self.count = self.count + 1
+    return object, new
+end
+
+function ObjectPool:Release(object)
+    if not self.active[object] then
+        return false
+    end
+    self.resetFunc(self, object)
+    table.insert(self.inactive, object)
+    self.active[object] = nil
+    self.count = self.count - 1
+    return true
+end
+
+function ObjectPool:ReleaseAll()
+    for object in pairs(self.active) do
+        self:Release(object)
+    end
+end
+
+function ObjectPool:EnumerateActive()
+    return pairs(self.active)
+end
+
+function ObjectPool:IsActive(object)
+    return self.active[object] ~= nil
+end
+
+function ObjectPool:GetNumActive()
+    return self.count
+end
+
+function Pool_HideAndClearAnchors(_, region)
+    region:Hide()
+    region:ClearAllPoints()
+end
+
+function CreateFramePool(frameType, parent, template, resetFunc, _, postCreate)
+    return CreateObjectPool(function()
+        local frame = CreateFrame(frameType, nil, parent, template)
+        if postCreate then
+            postCreate(frame)
+        end
+        return frame
+    end, resetFunc or Pool_HideAndClearAnchors)
+end
+
+function CreateTexturePool(parent, layer, subLayer, template, resetFunc)
+    return CreateObjectPool(function()
+        return parent:CreateTexture(nil, layer, template, subLayer)
+    end, resetFunc or Pool_HideAndClearAnchors)
+end
+
+function CreateFontStringPool(parent, layer, subLayer, template, resetFunc)
+    return CreateObjectPool(function()
+        return parent:CreateFontString(nil, layer, template, subLayer)
+    end, resetFunc or Pool_HideAndClearAnchors)
+end
 
 -- UI panels. The panel manager does nothing in combat (CheckProtectedFunctionsAllowed).
 -- Every re-layout re-anchors each open panel (ignoring where the player put it),
@@ -1515,7 +1701,25 @@ Enum = {
     BagSlotFlags = { DisableAutoSort = 1, ClassEquipment = 2, ClassConsumables = 4, ExcludeJunkSell = 64 },
     ItemQuality = { Poor = 0 },
     TooltipDataType = { Item = 0, Unit = 2, Object = 4 },
-    TooltipDataLineType = { None = 0, SellPrice = 11 },
+    TooltipDataLineType = {
+        None = 0,
+        Blank = 1,
+        LearnableSpell = 6,
+        SellPrice = 11,
+        ItemBinding = 20,
+        EquipSlot = 21,
+        ItemName = 22,
+        Separator = 23,
+        ItemLevel = 31,
+        FlavorText = 37,
+        ItemSpellTriggerLearn = 38,
+        ErrorLine = 41,
+        DisabledLine = 42,
+        UsageRequirement = 43,
+        ItemSpellTriggerOnUse = 44,
+        ItemSpellTriggerOnEquip = 45,
+        ItemSpellTriggerOnProc = 46,
+    },
     PowerType = { ComboPoints = 4 },
     CraftingReagentType = { Optional = 0, Basic = 1, Finishing = 2 },
     TradeskillRelativeDifficulty = { Optimal = 0, Medium = 1, Easy = 2, Trivial = 3 },
@@ -1781,6 +1985,13 @@ end
 -- Plain copper amounts are enough to compare messages.
 function GetMoneyString(money)
     return tostring(money) .. "c"
+end
+
+-- A whole number with the client's thousands separator, as a string ("1,200").
+function BreakUpLargeNumbers(number)
+    local text = tostring(math.floor(number))
+    local separated = text:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+    return (separated:gsub("^,", ""))
 end
 
 function CanMerchantRepair()
@@ -4783,6 +4994,52 @@ C_Map.GetAreaInfo = function(areaID)
     return world.areaNames[areaID]
 end
 
+-- A creature's portrait on a texture: texture.portraitDisplayID.
+function SetPortraitTextureFromCreatureDisplayID(texture, displayID)
+    assert(type(displayID) == "number", "a display ID")
+    texture.texture = nil
+    texture.portraitDisplayID = displayID
+end
+
+ITEM_UNIQUE = "Unique"
+PROFESSIONS_FISHING = "Fishing"
+ITEM_UNIQUE_EQUIPPABLE = "Unique-Equipped"
+ITEM_BIND_ON_PICKUP = "Binds when picked up"
+ITEM_BIND_ON_EQUIP = "Binds when equipped"
+ITEM_BIND_ON_USE = "Binds when used"
+ITEM_BIND_QUEST = "Quest Item"
+ITEM_BIND_TO_ACCOUNT = "Binds to Account"
+ITEM_BIND_TO_BNETACCOUNT = "Binds to Account"
+
+-- An item's tooltip data: world.itemTooltipLines[itemID] (lines as the client
+-- gives them: { type, leftText, rightText, leftColor, rightColor, price }),
+-- else its name alone.
+world.itemTooltipLines = {}
+C_TooltipInfo = C_TooltipInfo or {}
+function C_TooltipInfo.GetItemByID(itemID)
+    local lines = world.itemTooltipLines[itemID]
+        or { { type = Enum.TooltipDataLineType.ItemName, leftText = C_Item.GetItemNameByID(itemID) } }
+    return { type = Enum.TooltipDataType.Item, id = itemID, lines = lines }
+end
+
+-- Whether the item's data has loaded (world.unloadedItems: not yet).
+function C_Item.IsItemDataCachedByID(itemID)
+    return not world.unloadedItems[itemID]
+end
+
+-- The encyclopedia's pins on the world map.
+templates.ForeverEnhancedEncyclopediaPinTemplate = function(frame)
+    Mixin(frame, ForeverEnhanced:GetFeature("interface", "encyclopedia").Places.PinMixin)
+end
+
+-- Creature families (Wolf, Bear...): { name } by ID, world.creatureFamilies[id], else "Family <id>".
+world.creatureFamilies = {}
+C_CreatureInfo = {
+    GetCreatureFamilyInfo = function(familyID)
+        return { name = world.creatureFamilies[familyID] or ("Family " .. familyID) }
+    end,
+}
+
 -- world.exploredMapTextures[uiMapID]: the explored-area pieces the client lists for the
 -- map, { fileDataIDs, offsetX, offsetY, textureWidth, textureHeight, isShownByMouseOver }.
 world.exploredMapTextures = {}
@@ -7168,6 +7425,11 @@ local function RunMenuGenerator(owner, generator)
     return root.children
 end
 
+-- The top-level entries of a dropdown's menu.
+function world:DropdownMenu(dropdown)
+    return RunMenuGenerator(dropdown, dropdown.menuGenerator)
+end
+
 -- The saved bank's character dropdown menu.
 function world:SavedBankMenu()
     local dropdown = FindFrame(function(frame)
@@ -7283,6 +7545,19 @@ end
 function world:LoadItem(itemID)
     self.unloadedItems[itemID] = nil
     self:Fire("GET_ITEM_INFO_RECEIVED", itemID, true)
+    -- The answer to C_Item.RequestLoadItemDataByID: only for an item asked for.
+    if self.pendingItemData[itemID] then
+        self.pendingItemData[itemID] = nil
+        self:Fire("ITEM_DATA_LOAD_RESULT", itemID, true)
+    end
+end
+
+-- The server doesn't know the item: a request for its data fails.
+function world:FailItemLoad(itemID)
+    if self.pendingItemData[itemID] then
+        self.pendingItemData[itemID] = nil
+        self:Fire("ITEM_DATA_LOAD_RESULT", itemID, false)
+    end
 end
 
 -- The bag menu's "exclude from Sell All Junk" option.
@@ -8814,6 +9089,11 @@ local function ClickFrame(frame, button, down)
     DeliverErrors()
 end
 
+-- A mouse click of one of the addon's buttons (a hardware event).
+function world:ClickFrame(frame)
+    ClickFrame(frame, "LeftButton", false)
+end
+
 -- What the key runs now: "CLICK <frame>" for an override click binding, the
 -- binding command otherwise (nil when unbound).
 local function KeyTarget(key)
@@ -9147,6 +9427,10 @@ end
 function Region:GetFrameStrata()
     return self.strata or "MEDIUM"
 end
+-- Brought above the frames of its strata: self.raised counts how often.
+function Region:Raise()
+    self.raised = (self.raised or 0) + 1
+end
 
 -- Blizzard's table and function utilities.
 function tIndexOf(tbl, item)
@@ -9259,9 +9543,40 @@ C_PlayerInfo = {
     end,
 }
 
--- Items are named after their item IDs.
+-- Items are named after their item IDs (world.itemNames[itemID] if set);
+-- nothing while their data hasn't loaded (world.unloadedItems).
 function C_Item.GetItemNameByID(itemID)
-    return tostring(itemID)
+    if world.unloadedItems[itemID] then
+        return nil
+    end
+    return world.itemNames[itemID] or tostring(itemID)
+end
+
+-- By ID: world.quality[itemID] (2, uncommon, by default); nil while its
+-- data hasn't loaded (world.unloadedItems).
+function C_Item.GetItemQualityByID(itemID)
+    if world.unloadedItems[itemID] then
+        return nil
+    end
+    return world.quality[itemID] or 2
+end
+
+-- The colors of the quality levels: r, g, b, hex.
+function C_Item.GetItemQualityColor(quality)
+    local colors = { [0] = { 0.62, 0.62, 0.62 }, { 1, 1, 1 }, { 0.12, 1, 0 }, { 0, 0.44, 0.87 }, { 0.64, 0.21, 0.93 } }
+    local color = colors[quality] or colors[1]
+    local hex = ("ff%02x%02x%02x"):format(
+        math.floor(color[1] * 255),
+        math.floor(color[2] * 255),
+        math.floor(color[3] * 255)
+    )
+    return color[1], color[2], color[3], hex
+end
+
+-- The data of an unloaded item arrives with world:LoadItem.
+function C_Item.RequestLoadItemDataByID(itemID)
+    table.insert(world.itemDataRequests, itemID)
+    world.pendingItemData[itemID] = true
 end
 
 -- The macro icon picker (Blizzard_MacroUI, load-on-demand): MacroPopupFrame,

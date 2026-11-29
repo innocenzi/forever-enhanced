@@ -4,6 +4,15 @@
 -- Every test runs on a fresh fake client (tests/wow.lua) with the addon loaded
 -- in TOC order and the player logged in, once per supported locale.
 
+-- The game's table.insert refuses a nil value where this Lua accepts it.
+local insert = table.insert
+function table.insert(list, ...)
+    if select("#", ...) == 1 and (...) == nil then
+        error("wrong number of arguments to 'insert'", 2)
+    end
+    return insert(list, ...)
+end
+
 local LOCALES = { "enUS", "frFR" }
 local TEST_FILES = {
     "tests/core_test.lua",
@@ -35,6 +44,7 @@ local TEST_FILES = {
     "tests/food_test.lua",
     "tests/windows_test.lua",
     "tests/palette_test.lua",
+    "tests/encyclopedia_test.lua",
     "tests/waypoint_test.lua",
     "tests/way_test.lua",
     "tests/combopoints_test.lua",
@@ -156,6 +166,18 @@ end
 
 for _, path in ipairs(TEST_FILES) do
     LoadTests(path)
+end
+
+-- TEST_FILTER (environment): only the tests whose file or name holds it.
+local filter = os.getenv("TEST_FILTER")
+if filter and filter ~= "" then
+    local kept = {}
+    for _, case in ipairs(tests) do
+        if case.file:find(filter, 1, true) or case.name:find(filter, 1, true) then
+            table.insert(kept, case)
+        end
+    end
+    tests = kept
 end
 
 local passed, failed = 0, 0

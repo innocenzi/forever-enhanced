@@ -8,6 +8,8 @@ ns:RegisterLocale("enUS", {
     ["interface.palette.binding"] = "Command palette",
     ["interface.palette.placeholder"] = "Type a command",
     ["interface.palette.noResults"] = "No results found",
+    ["interface.palette.typeToSearch"] = "Type to search",
+    ["interface.palette.loading"] = "Loading…",
 
     -- The game menu's windows without a binding, and each addon's page of Options
     -- (%s: its name): shown, in both languages.
@@ -116,6 +118,8 @@ ns:RegisterLocale("frFR", {
     ["interface.palette.binding"] = "Palette de commandes",
     ["interface.palette.placeholder"] = "Tapez une commande",
     ["interface.palette.noResults"] = "Aucun résultat trouvé",
+    ["interface.palette.typeToSearch"] = "Tapez pour chercher",
+    ["interface.palette.loading"] = "Chargement…",
 
     ["interface.palette.commands.settings"] = "Options",
     ["interface.palette.commands.addonSettings.format"] = "Options de l’add-on %s",
