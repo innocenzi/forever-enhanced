@@ -1,13 +1,18 @@
--- The client's source: what the client tells of an item without its cache,
--- its icon and subtype, and its name and quality once cached (in the client's
--- language, which a German client has and our database hasn't).
+-- The client's sources: what the client tells of items and spells, in its
+-- language (which a German client has and our database hasn't).
 --
--- The client names only the items in its cache (C_Item.GetItemNameByID,
--- measured in game: most items it knows from its own tables come back
--- unnamed), so every item is listed and named by our database
--- (database.lua), and named here when the client can. The details pane asks
--- for the data of the item it shows; once it loads, the item's merged record
--- is forgotten and merged again with its name (itemblock.lua).
+-- Items: their icon and subtype without the client's cache, their name and
+-- quality once cached. The client names only the items in its cache
+-- (C_Item.GetItemNameByID, measured in game: most items it knows from its own
+-- tables come back unnamed), so every item is listed and named by our
+-- database (database.lua), and named here when the client can. The details
+-- pane asks for the data of the item it shows; once it loads, the item's
+-- merged record is forgotten and merged again with its name (itemblock.lua).
+--
+-- Spells: our database lists them (its SPELLS, without names) and how they
+-- relate; the client names every one of them, with its icon and rank
+-- ("Rank 3"), from its own tables. What a spell does (its tooltip) loads like
+-- an item's data (spellblock.lua).
 
 local _, ns = ...
 
@@ -38,3 +43,37 @@ function Client:Get(kind, itemID)
 end
 
 Encyclopedia:RegisterSource(Client)
+
+local ClientSpells = {
+    id = "clientSpells",
+    priority = 10,
+    kinds = { spell = true },
+}
+Encyclopedia.ClientSpells = ClientSpells
+
+-- Only the spells our database lists are searched: our data loads first.
+function ClientSpells:IsAvailable()
+    return Encyclopedia.Database:HasSpells()
+end
+
+function ClientSpells:ForEachName(_, callback)
+    Encyclopedia.Database:ForEachSpell(function(spellID)
+        callback(spellID, C_Spell.GetSpellName(spellID))
+    end)
+end
+
+function ClientSpells:Get(_, spellID)
+    local name = C_Spell.GetSpellName(spellID)
+    if not name then
+        return nil
+    end
+    local rank = C_Spell.GetSpellSubtext(spellID)
+    return {
+        name = name,
+        icon = C_Spell.GetSpellTexture(spellID),
+        -- "Rank 3"; empty for a spell without ranks.
+        spellRank = rank ~= "" and rank or nil,
+    }
+end
+
+Encyclopedia:RegisterSource(ClientSpells)

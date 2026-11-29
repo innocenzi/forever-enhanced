@@ -1,8 +1,8 @@
 -- Wowhead link: "Wowhead link" in the item menu shows the item's Wowhead
 -- (Forever) page address, selected, ready to copy: the client can't open web
 -- pages or write to the clipboard. The page is in the addon's language.
--- Wowhead:ShowLink does the same for any item, NPC, quest or object, for
--- other features (the encyclopedia), whether or not this one is on.
+-- Wowhead:ShowLink does the same for any item, NPC, quest, object or spell,
+-- for other features (the encyclopedia), whether or not this one is on.
 --
 -- Blizzard's GENERIC_INPUT_BOX can't be pre-filled, so we register our own
 -- dialog. Its edit box puts the address back if the player types in it.
@@ -46,11 +46,11 @@ StaticPopupDialogs[DIALOG] = {
 }
 
 -- The kinds of entries Wowhead has pages for, named as in its addresses.
-local PAGES = { item = true, npc = true, quest = true, object = true }
+local PAGES = { item = true, npc = true, quest = true, object = true, spell = true }
 
 -- Shows the address of the Wowhead page of entry `id` of `kind` (item, npc,
--- quest or object), `title` (its name or link) in the prompt. Works whether
--- or not the feature is on.
+-- quest, object or spell), `title` (its name or link) in the prompt. Works
+-- whether or not the feature is on.
 function Wowhead:ShowLink(kind, id, title)
     assert(PAGES[kind], "no Wowhead page for " .. tostring(kind))
     local url = ns.L["inventory.wowhead.url"]:format(kind, id)

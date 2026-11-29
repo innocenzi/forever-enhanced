@@ -353,6 +353,9 @@ function Describe:GetSubtitle(record)
     local kind = record.kind
     if kind == "item" then
         return record.itemSubType
+    elseif kind == "spell" then
+        -- Its rank tells a spell's ranks apart; a recipe says its profession.
+        return record.spellRank or record.skillName
     elseif kind == "object" then
         return self:GetServiceName(record) or self:GetPlace(record)
     end
@@ -446,6 +449,39 @@ function Describe:GetSkill(record)
         return L["interface.encyclopedia.skillRank"]:format(name, skill.rank)
     end
     return name
+end
+
+-- The classes learning a spell ("Mage", "Warrior, Paladin"), in the client's
+-- language; nil for every class.
+function Describe:GetClasses(record)
+    local mask = record.classMask
+    if not mask or mask == 0 then
+        return nil
+    end
+    local classes = {}
+    -- Bit classID - 1, up to Druid's (11).
+    for classID = 1, 11 do
+        local info = bit.band(mask, 2 ^ (classID - 1)) ~= 0 and C_CreatureInfo.GetClassInfo(classID)
+        if info then
+            classes[#classes + 1] = info.className
+        end
+    end
+    return #classes > 0 and table.concat(classes, ", ") or nil
+end
+
+-- A spell's skill line ("Frost", "Swords"), and for a recipe the skill it
+-- needs: "Alchemy (125)".
+function Describe:GetSkillLine(record)
+    local name = record.skillName
+    if name and record.skillRank and record.skillRank > 0 then
+        return L["interface.encyclopedia.skillRank"]:format(name, record.skillRank)
+    end
+    return name
+end
+
+-- What a trainer asks, as the game writes money.
+function Describe:GetCost(copper)
+    return copper and copper > 0 and GetMoneyString(copper, true) or nil
 end
 
 function Describe:GetSide(record)

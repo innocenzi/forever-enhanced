@@ -1,5 +1,6 @@
 -- Encyclopedia: a journal window searching entries from every data source
--- (the client's items, our database's NPCs, quests and objects), merged;
+-- (the client's items and spells, our database's NPCs, quests, objects and
+-- what teaches spells), merged;
 -- their details link to each other; the command palette finds them too.
 
 local KEY = "CTRL-J"
@@ -13,30 +14,45 @@ local function Lines(lines)
     return table.concat(lines, "\n")
 end
 
-local ITEM_IDS = { 2041, 2042, 2589, 3637, 5191, 6087 }
+local ITEM_IDS = { 1251, 2041, 2042, 2589, 3090, 3637, 5191, 6087 }
+
+-- The client's names, ranks and icons of our database's spells.
+local SPELLS = {
+    { id = 116, name = "Frostbolt", rank = "Rank 1", icon = 135846 },
+    { id = 205, name = "Frostbolt", rank = "Rank 2", icon = 135846 },
+    { id = 3275, name = "Linen Bandage", icon = 133685 },
+}
 
 -- A small database, in the generated format (database.lua): the Deadmines'
--- last quest. Maps are the fake client's: 1 Elwynn Forest, 3 The Deadmines,
--- 5 Westfall. The client has none of its items in its cache (it names none,
--- as in game).
+-- last quest, a mage trainer and two spells he teaches, a recipe. Maps are the
+-- fake client's: 1 Elwynn Forest, 3 The Deadmines, 5 Westfall. The client has
+-- none of its items in its cache (it names none, as in game); it names the
+-- spells.
 local function UseData(world)
     local data = Encyclopedia(world).Data
     data.ITEMS = Lines({
+        -- Made by a recipe.
+        "1251\tLinen Bandage\t1\t\t\t\t\t\t\t\t3275",
         "2041\tTunic of Westfall\t3\t\t\t\t\t\t\t40@5:4,108@5:12.5,12@1:30,9999:0.5",
         "2042\tStaff of Westfall\t3\t\t\t\t\t166",
         "2589\tLinen Cloth\t1\t*",
+        -- A book teaching a spell.
+        "3090\tTome of Frostbolt\t1\t\t\t\t\t\t\t\t\t116",
         "3637\tHead of VanCleef\t1\t639:100",
         "5191\tCruel Barb\t3\t639:20\t1617:5",
         -- Fished, where unknown.
         "6087\tChausses of Westfall\t3\t\t\t\t\t\t\t?",
     })
     data.NPCS = Lines({
+        -- A trainer: what he teaches, by the level it needs.
+        "198\tKhelden Bremen\tMage Trainer\t30\t30\t0\t1\t1@43,65\t\t\t\t\t16\tA\t\t7\t\t\t\t\t116,205",
         "234\tGryan Stoutmantle\tThe People's Militia\t35\t35\t1\t5\t5@56.3,47.5\t166\t166\t\t\t2\tA\t\t7\t\t2440\t2440",
         "589\tDefias Pillager\t\t14\t15\t0\t5\t5@50.1,40.2;50.9,40.6;70,70\t\t\t\t\t0",
         "639\tEdwin VanCleef\tDefias Kingpin\t21\t21\t2\t5\t5@42.5,71.6\t\t\t3637:100,5191:20\t\t4\t\t1581\t7\t\t1200\t1300\t2029",
     })
     data.QUESTS = Lines({
-        "155\tThe Defias Brotherhood\t18\t14\tAH\tn234\tn234\tFind the Defias.\t\t\t\t166\t\t5",
+        -- Teaching a spell too.
+        "155\tThe Defias Brotherhood\t18\t14\tAH\tn234\tn234\tFind the Defias.\t\t\t\t166\t\t5\t\t\t\t116",
         "166\tThe Defias Brotherhood\t22\t14\tA\tn234\tn234\tKill Edwin VanCleef and bring his head\\nto Gryan Stoutmantle.\t3637\t\t155\t\t6087,2041,2042\t5\tdungeon",
         -- Filed under a category, where its starter is.
         "7621\tA Warning\t60\t60\tAH\tn234\tn234\t\t\t\t\t\t\t5\t\t\t262",
@@ -50,11 +66,27 @@ local function UseData(world)
     })
     data.FOCI = Lines({ "4\tCooking Fire\t2550" })
     data.SORTS = Lines({ "262\tPriest" })
+    data.SPELLS = Lines({
+        -- Frostbolt's first rank: a mage's, at level 4, from a trainer (100
+        -- copper), a book and a quest.
+        "116\t6\t128\t4\t\t100\t198\t3090\t155",
+        -- Its second: this trainer asks more than the usual cost (most
+        -- trainers', not all listed here).
+        "205\t6\t128\t8\t\t200\t198:250",
+        -- A recipe: what it makes (one) and needs.
+        "3275\t129\t\t\t1\t\t\t\t\t1251\t2589:1",
+    })
+    data.SKILLS = Lines({ "6\tFrost", "129\tFirst Aid" })
     data.NAMES = nil
     -- The client's icons are file IDs; it names none of these items, not cached.
     for _, itemID in ipairs(ITEM_IDS) do
         world.itemIcons[itemID] = 130000 + itemID
         world.unloadedItems[itemID] = true
+    end
+    for _, spell in ipairs(SPELLS) do
+        world.spellNames[spell.id] = spell.name
+        world.spellSubtexts[spell.id] = spell.rank
+        world.spellIcons[spell.id] = spell.icon
     end
     Encyclopedia(world).Sources:Changed()
 end
@@ -340,7 +372,7 @@ test("items are found by our database's names, and named by the client once it h
     for _ = 1, 10 do
         world:NextFrame()
     end
-    equal(#index:Search("linen"), 1, "found though the client hasn't it cached")
+    equal(#index:Search("linen cloth"), 1, "found though the client hasn't it cached")
     local sources = Encyclopedia(world).Sources
     equal(sources:Get("item", 2589).name, "Linen Cloth", "our name meanwhile")
     -- Cached, in the client's language (a German client's, which our database hasn't).
@@ -468,7 +500,7 @@ end)
 test("the type filter lists the kinds sources name, and keeps to one", function(world)
     Open(world)
     local menu = world:DropdownMenu(Window(world).Dropdown)
-    equal(#menu, 5, "all types, then four kinds")
+    equal(#menu, 6, "all types, then five kinds")
     equal(menu[1].text, world.L["interface.encyclopedia.allKinds"], "all first")
     equal(menu[3].text, world.L["interface.encyclopedia.kinds.npc"], "NPCs")
     Search(world, "defias")
@@ -863,6 +895,234 @@ test("turning it off closes the window and forgets the index", function(world)
     expect(not Window(world):IsShown(), "its key does nothing")
 end)
 
+-- Spells ----------------------------------------------------------------------
+
+-- The rows' texts of the section titled `title`, each "name|subtitle|value".
+local function SectionRows(world, title)
+    local text = Details(world):GetText()
+    expect(text:find(title, 1, true), title .. " in:\n" .. text)
+    local rows = {}
+    for _, row in ipairs(Details(world):GetLinkRows()) do
+        table.insert(rows, row.Name:GetText() .. "|" .. row.Subtitle:GetText() .. "|" .. row.Value:GetText())
+    end
+    return table.concat(rows, ", ")
+end
+
+test("our database reads spells and what teaches them, the client names them", function(world)
+    UseData(world)
+    local sources = Encyclopedia(world).Sources
+    local frostbolt = sources:Get("spell", 116)
+    equal(frostbolt.name, "Frostbolt", "named by the client")
+    equal(frostbolt.spellRank, "Rank 1", "its rank")
+    equal(frostbolt.icon, 135846, "its icon")
+    equal(frostbolt.skillName, "Frost", "its skill line")
+    equal(frostbolt.classMask, 128, "a mage's")
+    equal(frostbolt.requiredLevel, 4, "at level 4")
+    local taughtBy = frostbolt.links.taughtBy
+    equal(taughtBy[1].kind .. ":" .. taughtBy[1].id, "npc:198", "by a trainer")
+    equal(taughtBy[1].cost, 100, "for the usual cost")
+    equal(taughtBy[2].kind .. ":" .. taughtBy[2].id, "item:3090", "then by a book")
+    equal(frostbolt.links.rewardFrom[1].id, 155, "and a quest")
+    equal(sources:Get("spell", 205).links.taughtBy[1].cost, 250, "a trainer asking more says so")
+
+    local bandage = sources:Get("spell", 3275)
+    equal(bandage.spellRank, nil, "no rank")
+    equal(bandage.skillRank, 1, "the skill it needs")
+    equal(bandage.links.creates[1].id, 1251, "what it makes")
+    equal(bandage.links.creates[1].count, nil, "one of it")
+    equal(bandage.links.reagents[1].count, 1, "a reagent's count")
+
+    equal(sources:Get("item", 1251).links.createdBy[1].id, 3275, "an item made by a recipe")
+    equal(sources:Get("item", 3090).links.teaches[1].id, 116, "a book teaching a spell")
+    equal(#sources:Get("npc", 198).links.teaches, 2, "a trainer teaching two")
+    equal(sources:Get("quest", 155).links.rewardSpells[1].id, 116, "a quest teaching one")
+    equal(sources:Get("spell", 9999), nil, "a spell neither knows")
+
+    Encyclopedia(world).Data.NAMES = Lines({ "k6\tGivre" })
+    sources:ClearCache()
+    equal(sources:Get("spell", 116).skillName, "Givre", "its skill line in French")
+end)
+
+test("spells are found by the client's names, their ranks or skill lines under them", function(world)
+    Open(world)
+    equal(Search(world, "frostbolt"), "spell:116 spell:205 item:3090", "each rank its own entry, then the book")
+    local rows = Window(world):GetRows()
+    equal(rows[1].Subtitle:GetText(), "Rank 1", "its rank under it")
+    equal(rows[2].Subtitle:GetText(), "Rank 2", "each its own")
+    equal(rows[1].Icon.texture, 135846, "its icon")
+    equal(rows[1].Border:IsShown(), true, "framed as items are")
+    equal(Search(world, "linen bandage"), "item:1251 spell:3275", "a recipe after what it makes")
+    equal(Window(world):GetRows()[2].Subtitle:GetText(), "First Aid", "a recipe's profession")
+    local menu = world:DropdownMenu(Window(world).Dropdown)
+    equal(menu[6].text, world.L["interface.encyclopedia.kinds.spell"], "spells in the type filter, last")
+    menu[6].select()
+    world:NextFrame()
+    equal(Search(world, "linen bandage"), "spell:3275", "spells only")
+end)
+
+test("a spell's page: its tooltip's lines, its facts, who teaches it, for how much", function(world)
+    Open(world)
+    local LineType = Enum.TooltipDataLineType
+    world.spellTooltipLines[116] = {
+        { type = LineType.SpellName, leftText = "Frostbolt", rightText = "Rank 1" },
+        { type = LineType.None, leftText = "25 Mana", rightText = "30 yd range" },
+        { type = LineType.None, leftText = "1.5 sec cast" },
+        { type = LineType.SpellDescription, leftText = "Launches a bolt of frost at the enemy." },
+    }
+    Encyclopedia(world):Open("spell", 116)
+    local text = Details(world):GetText()
+    for _, line in ipairs({
+        "Rank 1",
+        "25 Mana",
+        "30 yd range",
+        "1.5 sec cast",
+        "Launches a bolt of frost at the enemy.",
+        world.L["interface.encyclopedia.facts.class"],
+        "Mage",
+        world.L["interface.encyclopedia.facts.skillLine"],
+        "Frost",
+        world.L["interface.encyclopedia.facts.requiredLevel"],
+        world.L["interface.encyclopedia.facts.trainingCost"],
+        "100c",
+        world.L["interface.encyclopedia.sections.spell.taughtBy"],
+        world.L["interface.encyclopedia.sections.spell.rewardFrom"],
+    }) do
+        expect(text:find(line, 1, true), line .. " in:\n" .. text)
+    end
+    expect(not text:find(world.L["interface.encyclopedia.kinds.spell"], 1, true), "its rank said, not its kind")
+    local names = 0
+    for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+        names = names + (line == "Frostbolt" and 1 or 0)
+    end
+    equal(names, 1, "its name said once, in the header")
+    equal(Details(world).IconButton.Border:IsShown(), true, "its icon in a grey border")
+    equal(
+        SectionRows(world, world.L["interface.encyclopedia.sections.spell.taughtBy"]),
+        "Khelden Bremen|Elwynn Forest|100c, Tome of Frostbolt|Other|, The Defias Brotherhood|Westfall|18",
+        "its trainer and what he asks, its book, its quest"
+    )
+
+    -- The trainer teaches it, and its next rank, for more.
+    ClickLink(world, "Khelden Bremen")
+    equal(
+        SectionRows(world, world.L["interface.encyclopedia.sections.npc.teaches"]),
+        "Frostbolt|Rank 1|4, Frostbolt|Rank 2|8",
+        "his spells, each at the level it needs"
+    )
+    Details(world):GetLinkRows()[2]:RunScript("OnClick", "LeftButton")
+    equal(Details(world):GetShown().id, 205, "the second rank")
+    equal(
+        SectionRows(world, world.L["interface.encyclopedia.sections.spell.taughtBy"]),
+        "Khelden Bremen|Elwynn Forest|250c",
+        "what he asks for it"
+    )
+    expect(Details(world):GetText():find("200c", 1, true), "its training cost: the usual one")
+end)
+
+test("a recipe shows what it makes and needs; items say what makes them and what they teach", function(world)
+    Open(world)
+    Encyclopedia(world):Open("spell", 3275)
+    local text = Details(world):GetText()
+    expect(text:find(world.L["interface.encyclopedia.sections.spell.creates"], 1, true), "what it makes:\n" .. text)
+    expect(text:find(world.L["interface.encyclopedia.skillRank"]:format("First Aid", 1), 1, true), "the skill it needs")
+    equal(
+        SectionRows(world, world.L["interface.encyclopedia.sections.spell.reagents"]),
+        "Linen Bandage|Other|, Linen Cloth|Other|" .. world.L["interface.encyclopedia.count"]:format(1),
+        "one made, no count; its reagent, counted"
+    )
+    ClickLink(world, "Linen Bandage")
+    equal(Details(world):GetShown().kind, "item", "the bandage")
+    equal(
+        SectionRows(world, world.L["interface.encyclopedia.sections.item.createdBy"]),
+        "Linen Bandage|First Aid|",
+        "made by the recipe"
+    )
+
+    Encyclopedia(world):Open("item", 3090)
+    equal(
+        SectionRows(world, world.L["interface.encyclopedia.sections.item.teaches"]),
+        "Frostbolt|Rank 1|4",
+        "the book teaches Frostbolt"
+    )
+    Encyclopedia(world):Open("quest", 155)
+    equal(
+        SectionRows(world, world.L["interface.encyclopedia.sections.quest.rewardSpells"]),
+        "Frostbolt|Rank 1|4, Gryan Stoutmantle|Westfall|35, Gryan Stoutmantle|Westfall|35, The Defias Brotherhood|Westfall|22",
+        "the spell it teaches first, under its rewards"
+    )
+end)
+
+test("a spell whose data hasn't loaded says so, and is laid out once it has, or without it", function(world)
+    Open(world)
+    world.unloadedSpells[205] = true
+    world.spellTooltipLines[205] = {
+        { type = Enum.TooltipDataLineType.SpellDescription, leftText = "A stronger bolt of frost." },
+    }
+    Encyclopedia(world):Open("spell", 205)
+    expect(Details(world):GetText():find(world.L["interface.encyclopedia.loading"], 1, true), "loading")
+    equal(world.spellDataRequests[#world.spellDataRequests], 205, "its data asked for")
+    world:LoadSpell(205)
+    local text = Details(world):GetText()
+    expect(text:find("A stronger bolt of frost.", 1, true), "laid out:\n" .. text)
+    expect(not text:find(world.L["interface.encyclopedia.loading"], 1, true), "no longer loading")
+
+    world.unloadedSpells[116] = true
+    Encyclopedia(world):Open("spell", 116)
+    local requests = #world.spellDataRequests
+    world:FailSpellLoad(116)
+    text = Details(world):GetText()
+    expect(not text:find(world.L["interface.encyclopedia.loading"], 1, true), "not loading forever:\n" .. text)
+    expect(text:find("Mage", 1, true), "what we know of it:\n" .. text)
+    Encyclopedia(world):Open("spell", 205)
+    Encyclopedia(world):Open("spell", 116)
+    equal(#world.spellDataRequests, requests, "not asked for again")
+end)
+
+test("Wowhead link shows a spell's page", function(world)
+    Open(world)
+    Encyclopedia(world):Open("spell", 116)
+    Window(world).WowheadButton:RunScript("OnClick", "LeftButton")
+    local dialog = assert(world:Dialog(), "dialog shown")
+    equal(dialog:GetEditBox():GetText(), world.L["inventory.wowhead.url"]:format("spell", 116), "the spell's page")
+end)
+
+test("the generated database's spells: Frostbolt from mage trainers, Linen Bandage's recipe", function(world)
+    local database = Encyclopedia(world).Database
+    expect(database:HasSpells(), "the data lists spells")
+    local frostbolt = assert(database:Get("spell", 116), "Frostbolt, rank 1")
+    equal(frostbolt.skillLine, 6, "Frost")
+    equal(frostbolt.skillName, TEST_LOCALE == "frFR" and "Givre" or "Frost", "named in the client's language")
+    equal(frostbolt.classMask, 128, "a mage's")
+    equal(frostbolt.requiredLevel, 4, "at level 4")
+    local trainers, books = {}, {}
+    for _, link in ipairs(frostbolt.links.taughtBy) do
+        (link.kind == "npc" and trainers or books)[link.id] = link
+    end
+    expect(trainers[198] and trainers[198].cost > 0, "Khelden Bremen teaches it, for a cost")
+    expect(books[3090], "and the Tome of Frostbolt")
+    local teaches = {}
+    for _, link in ipairs(database:Get("npc", 198).links.teaches) do
+        teaches[link.id] = true
+    end
+    expect(teaches[116], "Khelden Bremen teaches Frostbolt")
+    local taught = {}
+    for _, link in ipairs(database:Get("item", 3090).links.teaches) do
+        taught[link.id] = true
+    end
+    expect(taught[116], "the tome teaches it")
+
+    local bandage = assert(database:Get("spell", 3275), "Linen Bandage, the recipe")
+    equal(bandage.skillName, TEST_LOCALE == "frFR" and "Secourisme" or "First Aid", "First Aid")
+    equal(bandage.links.creates[1].id, 1251, "makes a Linen Bandage")
+    equal(bandage.links.reagents[1].id, 2589, "from Linen Cloth")
+    equal(bandage.links.reagents[1].count, 1, "one")
+    local createdBy = {}
+    for _, link in ipairs(database:Get("item", 1251).links.createdBy) do
+        createdBy[link.id] = true
+    end
+    expect(createdBy[3275], "the bandage made by the recipe")
+end)
+
 -- Palette ---------------------------------------------------------------------
 
 test("the palette finds entries after ?, commands only without it, and Enter opens one", function(world)
@@ -892,6 +1152,22 @@ test("the palette finds entries after ?, commands only without it, and Enter ope
     world:NextFrame()
     expect(Window(world):IsShown(), "the journal opened")
     equal(Details(world):GetShown().id, 2042, "on the staff")
+end)
+
+test("the palette finds spells, named with their kind", function(world)
+    UseData(world)
+    world:Bind("CTRL-K", "FOREVERENHANCED_PALETTE")
+    world:PressKey("CTRL-K")
+    world:Type("?frostbolt")
+    for _ = 1, 20 do
+        world:NextFrame()
+    end
+    local keys, picked = world.ns:GetFeature("interface", "palette").Window:GetResults()
+    equal(picked, "interface.encyclopedia.providers.entries.spell.116", "the first rank")
+    equal(#keys, 3, "both ranks, then the book")
+    world:PressKey("ENTER")
+    world:NextFrame()
+    equal(Details(world):GetShown().kind .. ":" .. Details(world):GetShown().id, "spell:116", "opened on it")
 end)
 
 test("the palette part can be turned off", function(world)

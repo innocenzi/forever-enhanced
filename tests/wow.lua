@@ -1733,17 +1733,20 @@ Enum = {
     BankType = { Character = 0, Account = 2 },
     BagSlotFlags = { DisableAutoSort = 1, ClassEquipment = 2, ClassConsumables = 4, ExcludeJunkSell = 64 },
     ItemQuality = { Poor = 0 },
-    TooltipDataType = { Item = 0, Unit = 2, Object = 4 },
+    TooltipDataType = { Item = 0, Spell = 1, Unit = 2, Object = 4 },
     TooltipDataLineType = {
         None = 0,
         Blank = 1,
         LearnableSpell = 6,
         SellPrice = 11,
+        SpellName = 13,
         ItemBinding = 20,
         EquipSlot = 21,
         ItemName = 22,
         Separator = 23,
         ItemLevel = 31,
+        SpellPassive = 33,
+        SpellDescription = 34,
         FlavorText = 37,
         ItemSpellTriggerLearn = 38,
         ErrorLine = 41,
@@ -5068,9 +5071,39 @@ end
 
 -- Creature families (Wolf, Bear...): { name } by ID, world.creatureFamilies[id], else "Family <id>".
 world.creatureFamilies = {}
+-- Classes' names, by class ID (Forever's: no Death Knight nor Monk).
+local CLASS_NAMES = {
+    enUS = {
+        [1] = "Warrior",
+        [2] = "Paladin",
+        [3] = "Hunter",
+        [4] = "Rogue",
+        [5] = "Priest",
+        [7] = "Shaman",
+        [8] = "Mage",
+        [9] = "Warlock",
+        [11] = "Druid",
+    },
+    frFR = {
+        [1] = "Guerrier",
+        [2] = "Paladin",
+        [3] = "Chasseur",
+        [4] = "Voleur",
+        [5] = "Prêtre",
+        [7] = "Chaman",
+        [8] = "Mage",
+        [9] = "Démoniste",
+        [11] = "Druide",
+    },
+}
 C_CreatureInfo = {
     GetCreatureFamilyInfo = function(familyID)
         return { name = world.creatureFamilies[familyID] or ("Family " .. familyID) }
+    end,
+    -- nil for a class the client doesn't have.
+    GetClassInfo = function(classID)
+        local name = CLASS_NAMES[TEST_LOCALE][classID]
+        return name and { className = name, classFile = CLASS_NAMES.enUS[classID]:upper(), classID = classID }
     end,
 }
 
@@ -8653,12 +8686,32 @@ C_Spell = {
         if profession then
             return profession.spellName or PROFESSION_NAMES[TEST_LOCALE][profession.skillLine]
         end
-        -- Profession recipes, which the player never casts from the action bars.
-        return world.recipeNames[spellID]
+        -- Profession recipes, which the player never casts from the action bars;
+        -- then the encyclopedia's spells.
+        return world.recipeNames[spellID] or world.spellNames[spellID]
     end,
     GetSpellTexture = function(spellID)
         local base = BaseSpell(spellID)
-        return base and world.spells[base].icon
+        if base then
+            return world.spells[base].icon
+        end
+        return world.spellIcons[spellID]
+    end,
+    -- "Rank 2", empty for a spell without one (of the encyclopedia's spells).
+    GetSpellSubtext = function(spellID)
+        if not C_Spell.GetSpellName(spellID) then
+            return nil
+        end
+        return world.spellSubtexts[spellID] or ""
+    end,
+    -- Whether the spell's data has loaded (world.unloadedSpells: not yet).
+    IsSpellDataCached = function(spellID)
+        return not world.unloadedSpells[spellID]
+    end,
+    -- The data of an unloaded spell arrives with world:LoadSpell.
+    RequestLoadSpellData = function(spellID)
+        table.insert(world.spellDataRequests, spellID)
+        world.pendingSpellData[spellID] = true
     end,
     IsSpellUsable = function(spellID)
         local base = BaseSpell(spellID)
@@ -8686,6 +8739,55 @@ C_Spell = {
         return { isActive = onGCD, isOnGCD = onGCD }
     end,
 }
+
+-- The encyclopedia's spells, which the player doesn't know: their names
+-- (game text, the same in every locale here), icons, rank subtexts and
+-- tooltip lines (as the client gives them: { type, leftText, rightText,
+-- leftColor, rightColor }; else their name alone). Their data may not have
+-- loaded (world.unloadedSpells, see world:LoadSpell).
+world.spellNames = {}
+world.spellIcons = {}
+world.spellSubtexts = {}
+world.spellTooltipLines = {}
+world.unloadedSpells = {}
+-- The spells whose data the addon asked for (C_Spell.RequestLoadSpellData), in
+-- order, and those still waiting for their SPELL_DATA_LOAD_RESULT.
+world.spellDataRequests = {}
+world.pendingSpellData = {}
+
+function C_TooltipInfo.GetSpellByID(spellID)
+    local name = C_Spell.GetSpellName(spellID)
+    if not name then
+        return nil
+    end
+    local lines = world.spellTooltipLines[spellID]
+        or {
+            {
+                type = Enum.TooltipDataLineType.SpellName,
+                leftText = name,
+                rightText = C_Spell.GetSpellSubtext(spellID),
+            },
+        }
+    return { type = Enum.TooltipDataType.Spell, id = spellID, lines = lines }
+end
+
+-- The data of a spell in world.unloadedSpells arrives.
+function world:LoadSpell(spellID)
+    self.unloadedSpells[spellID] = nil
+    -- The answer to C_Spell.RequestLoadSpellData: only for a spell asked for.
+    if self.pendingSpellData[spellID] then
+        self.pendingSpellData[spellID] = nil
+        self:Fire("SPELL_DATA_LOAD_RESULT", spellID, true)
+    end
+end
+
+-- The spell's data fails to load.
+function world:FailSpellLoad(spellID)
+    if self.pendingSpellData[spellID] then
+        self.pendingSpellData[spellID] = nil
+        self:Fire("SPELL_DATA_LOAD_RESULT", spellID, false)
+    end
+end
 
 -- The spellbook's items are numbered across its tabs, in order, then come
 -- the professions' (GetProfessionInfo's spellOffset).

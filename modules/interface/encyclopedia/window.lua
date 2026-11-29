@@ -293,9 +293,13 @@ end
 
 local function OnRowEnter(row)
     local entry = row.entry
-    if entry and entry.kind == "item" then
+    if entry and (entry.kind == "item" or entry.kind == "spell") then
         GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-        GameTooltip:SetItemByID(entry.id)
+        if entry.kind == "item" then
+            GameTooltip:SetItemByID(entry.id)
+        else
+            GameTooltip:SetSpellByID(entry.id)
+        end
         GameTooltip:Show()
     end
 end

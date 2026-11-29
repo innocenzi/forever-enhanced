@@ -1,12 +1,13 @@
--- Kinds of entries (item, NPC, quest, object) and the sections of their
+-- Kinds of entries (item, NPC, quest, object, spell) and the sections of their
 -- pages.
 --
 -- An entry is a kind and an ID. Its record, merged from every source
 -- (sources.lua), holds plain fields (name, icon, quality, levels...) and
 -- links: record.links[section] = { { kind, id }, ... }, the entries it
--- relates to. The details pane draws the registered sections of the entry's
--- kind, in their order, so a source adds a relation by filling links under a
--- section registered here (Kinds:AddSection).
+-- relates to (a link may carry a drop's chance, a reagent's count, what a
+-- trainer asks: see AddSection). The details pane draws the registered
+-- sections of the entry's kind, in their order, so a source adds a relation by
+-- filling links under a section registered here (Kinds:AddSection).
 
 local _, ns = ...
 
@@ -26,6 +27,8 @@ local KINDS = {
     -- A quest: its mark (Describe:SetIcon).
     { id = "quest", code = 3 },
     { id = "object", code = 4, icon = "Interface\\Icons\\INV_Box_01", grouped = true },
+    -- Not grouped: a spell's ranks share its name, each its own entry.
+    { id = "spell", code = 5, icon = "Interface\\Icons\\INV_Misc_QuestionMark" },
 }
 
 -- The search index keys an entry by id * CODE_SLOTS + its kind's code (index.lua).
@@ -61,11 +64,14 @@ end
 
 local sections = {}
 
--- section: { id, kind, order, chances, drawnInBody }: the links
--- record.links[id] of an entry of `kind`, titled
+-- section: { id, kind, order, chances, counts, costs, drawnInBody }: the
+-- links record.links[id] of an entry of `kind`, titled
 -- <module>.<feature>.sections.<kind>.<id>; chances: its links are drops, each
--- with its chance; drawnInBody: the details pane draws them its own way in
--- the entry's body (a quest's rewards, as item buttons), not as rows.
+-- with its chance; counts: a link may have a count (a recipe's reagents, how
+-- many it makes), shown on the right; costs: a link may have a cost (what a
+-- trainer asks), shown on the right; drawnInBody: the details pane draws them
+-- its own way in the entry's body (a quest's rewards, as item buttons), not
+-- as rows.
 function Kinds:AddSection(section)
     assert(byID[section.kind], "unknown kind " .. tostring(section.kind))
     sections[section.kind] = sections[section.kind] or {}
@@ -85,13 +91,19 @@ function Kinds:GetSectionTitle(kind, id)
 end
 
 local SECTIONS = {
-    item = { "droppedBy", "containedIn", "soldBy", "rewardFrom", "starts" },
-    npc = { "drops", "sells", "starts", "ends" },
-    quest = { "startedBy", "endedBy", "requires", "rewards", "previous", "previousAny", "next" },
+    item = { "droppedBy", "containedIn", "soldBy", "createdBy", "rewardFrom", "starts", "teaches" },
+    npc = { "drops", "sells", "teaches", "starts", "ends" },
+    -- rewardSpells first: right under the rewards the body draws.
+    quest = { "rewardSpells", "startedBy", "endedBy", "requires", "rewards", "previous", "previousAny", "next" },
     object = { "contains", "starts", "ends" },
+    -- taughtBy: trainers (NPCs) and the items teaching it, in one list.
+    spell = { "creates", "reagents", "taughtBy", "rewardFrom" },
 }
 -- Sections of drops, their links carrying a chance, shown on the right.
 local CHANCES = { droppedBy = true, containedIn = true, drops = true, contains = true }
+-- Sections whose links carry a count, or a cost, by kind.
+local COUNTS = { spell = { creates = true, reagents = true } }
+local COSTS = { spell = { taughtBy = true } }
 -- Sections drawn in the entry's body (details.lua).
 local IN_BODY = { quest = { rewards = true } }
 
@@ -102,6 +114,8 @@ for kind, ids in pairs(SECTIONS) do
             kind = kind,
             order = index * 10,
             chances = CHANCES[id],
+            counts = COUNTS[kind] and COUNTS[kind][id] or nil,
+            costs = COSTS[kind] and COSTS[kind][id] or nil,
             drawnInBody = IN_BODY[kind] and IN_BODY[kind][id] or nil,
         })
     end

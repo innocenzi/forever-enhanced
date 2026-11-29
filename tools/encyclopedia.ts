@@ -1,6 +1,6 @@
 // Generates encyclopedia/*.lua, the files of the load-on-demand addon
-// ForeverEnhancedEncyclopedia: the NPCs, quests and objects of `interface.encyclopedia`,
-// and the items' relations to them. They fill the feature's Data through the addon's
+// ForeverEnhancedEncyclopedia: the NPCs, quests, objects and spells of
+// `interface.encyclopedia`, and the items' relations to them. They fill the feature's Data through the addon's
 // global (they don't share its namespace), once it loads them (database.lua).
 //
 // Item IDs are the Forever client's: those of ItemSparse, plus those of Item that QuestieDB
@@ -44,6 +44,14 @@
 // its focus (FOCI: its name and the professions, by their Apprentice spell, whose recipes
 // need it). A French name is written only where it differs from the English one.
 //
+// Spells (encyclopedia/spells.ts): those a player learns from Forever's SkillLineAbility,
+// unnamed (the client names them at run time), with their skill line (SKILLS, its French
+// name in NAMES), classes, level, the trainers teaching them and their cost (CMaNGOS's
+// npc_trainer, through Classic Era's client's teaching spells, CLASSIC_ERA_BUILD), the
+// items teaching them (Forever's ItemEffect), the quests rewarding them (CMaNGOS's
+// quest_template), and a recipe's product and reagents. Items, NPCs and quests link back
+// (createdBy, teaches, rewardSpells).
+//
 // Wowhead's Forever pages, read beforehand into tools/.cache/wowhead (`bun run wowhead
 // fished`, with Wowhead's permission), give where items are fished on Forever itself: for an
 // item whose page has a "Fished in" tab, its zones (AreaIDs) and chances (catches of it out of
@@ -53,12 +61,21 @@
 //   bun run encyclopedia                     latest Forever (wowf) build
 //   bun run encyclopedia --build 1.60.1.71139
 //   bun run encyclopedia --refresh           download again instead of using tools/.cache
+//                                            (Classic Era's build stays CLASSIC_ERA_BUILD)
 
 import { existsSync, realpathSync } from "node:fs";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { CMANGOS_COMMIT, dump as cmangosDump, sqlTables } from "./cmangos";
 import { Loot, percent } from "./encyclopedia/loot";
+import {
+    CLASSIC_ERA_BUILD,
+    collectSpells,
+    type SpellRows,
+    type Spells,
+    type SpellTables,
+    usualCost,
+} from "./encyclopedia/spells";
 import { buildArgument, cached, integer, latestBuild, parseCsv, type Row, table } from "./wago";
 import { cachedPages, chance as wowheadChance, type Row as WowheadRow } from "./wowhead/pages";
 
@@ -244,8 +261,8 @@ type Dump = {
     };
 };
 
-/** The client's DB2 tables, as CSV. */
-type Tables = {
+/** The client's DB2 tables, as CSV (and Classic Era's teaching spells, spells.ts). */
+type Tables = SpellTables & {
     item: string;
     itemSparse: string;
     itemSparseFrFR: string;
@@ -299,6 +316,9 @@ const CMANGOS_TABLES = [
     "item_loot_template",
     "fishing_loot_template",
     "reference_loot_template",
+    "npc_trainer",
+    "npc_trainer_template",
+    "quest_template",
 ] as const;
 
 /** What CMaNGOS knows of the creatures, game objects, items and loot, by their IDs. */
@@ -306,6 +326,8 @@ class Cmangos {
     readonly creatures: Map<number, Row>;
     readonly gameobjects: Map<number, Row>;
     readonly items: Map<number, Row>;
+    /** What trainers teach and quests reward (encyclopedia/spells.ts). */
+    readonly spellRows: SpellRows;
     private readonly loot: Loot;
 
     constructor(sql: string) {
@@ -313,6 +335,12 @@ class Cmangos {
         this.creatures = new Map(tables.creature_template.map((row) => [Number(row.Entry), row]));
         this.gameobjects = new Map(tables.gameobject_template.map((row) => [Number(row.entry), row]));
         this.items = new Map(tables.item_template.map((row) => [Number(row.entry), row]));
+        this.spellRows = {
+            npcTrainer: tables.npc_trainer,
+            npcTrainerTemplate: tables.npc_trainer_template,
+            creatures: this.creatures,
+            quests: tables.quest_template,
+        };
         this.loot = new Loot({
             creature: tables.creature_loot_template,
             gameobject: tables.gameobject_loot_template,
@@ -1022,7 +1050,7 @@ function fishedIn(ctx: Context): Map<number, string[]> {
 }
 
 /** ITEMS, and each item's English name. */
-function itemLines(ctx: Context, kept: Kept, relations: Relations, sparse: Map<number, Row>) {
+function itemLines(ctx: Context, kept: Kept, relations: Relations, sparse: Map<number, Row>, spells: Spells) {
     // An item ItemSparse lacks takes CMaNGOS's Classic quality, when CMaNGOS names it the
     // same (an ID Forever reused for another item keeps none).
     const normalize = (name: string) => name.trim().toLowerCase();
@@ -1067,13 +1095,15 @@ function itemLines(ctx: Context, kept: Kept, relations: Relations, sparse: Map<n
                 idList(kept.quests, relation?.rewardFrom, dropped, "quests").join(","),
                 idList(kept.quests, relation?.startsQuest, dropped, "quests").join(","),
                 fished.get(id)?.join(",") ?? (relation?.fished ? FISHED_SOMEWHERE : ""),
+                (spells.createdByOfItem.get(id) ?? []).join(","),
+                (spells.teachesOfItem.get(id) ?? []).join(","),
             ]),
         );
     }
     return { lines, names };
 }
 
-function npcLines(ctx: Context, kept: Kept, relations: Relations, placed: Placed): string[] {
+function npcLines(ctx: Context, kept: Kept, relations: Relations, placed: Placed, spells: Spells): string[] {
     const displays = new Set(parseCsv(ctx.tables.creatureDisplayInfo).map((row) => integer(row, "ID")));
     const lines: string[] = [];
     for (const [id, npc] of entries(ctx.dump.npcs)) {
@@ -1109,6 +1139,7 @@ function npcLines(ctx: Context, kept: Kept, relations: Relations, placed: Placed
                 sameLevels ? positive(creature.MinLevelHealth) : "",
                 sameLevels ? positive(creature.MaxLevelHealth) : "",
                 model !== undefined && displays.has(model) ? String(model) : "",
+                (spells.teachesOfNpc.get(id) ?? []).join(","),
             ]),
         );
     }
@@ -1137,6 +1168,7 @@ function questLines(
     relations: Relations,
     places: { npcs: Placed; objects: Placed },
     sortNames: Map<number, SortName>,
+    spells: Spells,
 ) {
     const { zones, dropped } = ctx;
     const usedSorts = new Set<number>();
@@ -1199,6 +1231,7 @@ function questLines(
                 tags.join(","),
                 number(zones.dungeonArea(area)),
                 number(category),
+                (spells.rewardSpellsOfQuest.get(id) ?? []).join(","),
             ]),
         );
     }
@@ -1233,6 +1266,33 @@ function objectLines(ctx: Context, kept: Kept, relations: Relations, placed: Pla
     return lines;
 }
 
+/** SPELLS (no names: the client names spells), and SKILLS, the skill lines' names. */
+function spellLines(spells: Spells) {
+    const positiveNumber = (value: number) => (value > 0 ? String(value) : "");
+    const counted = (list: [number, number][], always: boolean) =>
+        list.map(([item, count]) => (always || count > 1 ? `${item}:${count}` : String(item))).join(",");
+    const lines = [...spells.spells.values()].map((spell) => {
+        const cost = usualCost(spell);
+        return record([
+            String(spell.id),
+            String(spell.line),
+            positiveNumber(spell.classMask),
+            positiveNumber(spell.level),
+            positiveNumber(spell.skillRank),
+            positiveNumber(cost),
+            // A trainer asking another cost than the usual one says it.
+            spell.trainers.map(({ npc, cost: own }) => (own === cost ? String(npc) : `${npc}:${own}`)).join(","),
+            spell.items.join(","),
+            spell.quests.join(","),
+            // A product's count only when it isn't one; a reagent's always.
+            counted(spell.creates, false),
+            counted(spell.reagents, true),
+        ]);
+    });
+    const skillLines = [...spells.skills].map(([id, { name }]) => record([String(id), text(name)]));
+    return { lines, skillLines };
+}
+
 /**
  * A NAMES line, or undefined when the French texts are the English ones: the French name
  * (the English one when QuestieDB has none), and the second text (subname, objectives)
@@ -1252,12 +1312,13 @@ function nameLine(
     return record([key, name, otherSecond ? second : ""]);
 }
 
-/** NAMES: the French texts, by kind (NPCs, quests, objects, foci, sorts, items), then ID. */
+/** NAMES: the French texts, by kind (NPCs, quests, objects, foci, sorts, items, skill lines), then ID. */
 function nameLines(
     ctx: Context,
     kept: Kept,
     names: { items: Map<number, string>; frenchItems: Map<number, string>; foci: number[]; sorts: number[] },
     sortNames: Map<number, SortName>,
+    spells: Spells,
 ): string[] {
     const { dump } = ctx;
     const lines: (string | undefined)[] = [];
@@ -1291,6 +1352,9 @@ function nameLines(
         const french = names.frenchItems.get(id) || dump.frFR.items[id]?.name;
         lines.push(french ? nameLine(`i${id}`, [names.items.get(id)], [french]) : undefined);
     }
+    for (const [id, { name, french }] of spells.skills) {
+        lines.push(french ? nameLine(`k${id}`, [name], [french]) : undefined);
+    }
     return lines.filter((line): line is string => line !== undefined);
 }
 
@@ -1301,6 +1365,7 @@ type Output = {
     chances: Counts;
     qualities: Counts;
     fishing: Counts;
+    spells: Counts;
     unplaced: Map<number, Set<string>>;
 };
 
@@ -1335,11 +1400,14 @@ function generate(
         npcs: selectNpcs(ctx, quests, relations, places.npcs),
         objects: selectObjects(ctx, quests, relations, places.objects),
     };
+    const isPlaceholder = (name: string) => PLACEHOLDER_NAMES.some((pattern) => pattern.test(name));
+    const spells = collectSpells(tables, cmangos.spellRows, kept, isPlaceholder);
 
-    const itemsOut = itemLines(ctx, kept, relations, sparse);
-    const npcsOut = npcLines(ctx, kept, relations, places.npcs);
+    const itemsOut = itemLines(ctx, kept, relations, sparse, spells);
+    const npcsOut = npcLines(ctx, kept, relations, places.npcs, spells);
     const sortNames = questSorts(tables);
-    const questsOut = questLines(ctx, kept, relations, places, sortNames);
+    const questsOut = questLines(ctx, kept, relations, places, sortNames, spells);
+    const spellsOut = spellLines(spells);
     const objectsOut = objectLines(ctx, kept, relations, places.objects);
     // The spell foci the objects are: their names and the professions needing them.
     const usedFoci = sorted(
@@ -1360,6 +1428,7 @@ function generate(
         kept,
         { items: itemsOut.names, frenchItems, foci: usedFoci, sorts: usedSorts },
         sortNames,
+        spells,
     );
 
     const files = new Map([
@@ -1379,6 +1448,13 @@ function generate(
                 ["FOCI", fociLines.join("\n")],
             ]),
         ],
+        [
+            "spells.lua",
+            renderFile(header, [
+                ["SPELLS", spellsOut.lines.join("\n")],
+                ["SKILLS", spellsOut.skillLines.join("\n")],
+            ]),
+        ],
         ["names.frFR.lua", renderFile(header, [["NAMES", names.join("\n")]], "frFR")],
     ]);
     const counts = {
@@ -1386,12 +1462,14 @@ function generate(
         npcs: npcsOut.length,
         quests: questsOut.lines.length,
         objects: objectsOut.length,
+        spells: spellsOut.lines.length,
+        "skill lines": spellsOut.skillLines.length,
         "spell foci": fociLines.length,
         "quest categories": sortLines.length,
         "frFR names": names.length,
     };
     const { dropped, chances, qualities, fishing } = ctx;
-    return { files, counts, dropped, chances, qualities, fishing, unplaced: ctx.zones.unplaced };
+    return { files, counts, dropped, chances, qualities, fishing, spells: spells.counts, unplaced: ctx.zones.unplaced };
 }
 
 // Files ---------------------------------------------------------------------------------
@@ -1517,13 +1595,21 @@ if (import.meta.main) {
         uiMapAssignment: await load("UiMapAssignment"),
         areaTable: await load("AreaTable"),
         map: await load("Map"),
+        skillLineFrFR: await load("SkillLine", "frFR"),
+        skillRaceClassInfo: await load("SkillRaceClassInfo"),
+        spellName: await load("SpellName"),
+        spellLevels: await load("SpellLevels"),
+        spellReagents: await load("SpellReagents"),
+        itemEffect: await load("ItemEffect"),
+        itemXItemEffect: await load("ItemXItemEffect"),
+        classicSpellEffect: await table(cacheDir, "SpellEffect", CLASSIC_ERA_BUILD, refresh),
     };
     const lua = luaInterpreter(repoRoot);
     const dump = await dumpQuestieDB(repoRoot, lua, refresh);
     const cmangos = new Cmangos(await cmangosDump(repoRoot, refresh));
     const questie = QUESTIEDB_COMMIT.slice(0, 7);
     const mangos = CMANGOS_COMMIT.slice(0, 7);
-    const source = `build ${build}, QuestieDB ${questie}, CMaNGOS ${mangos}`;
+    const source = `build ${build}, Classic Era ${CLASSIC_ERA_BUILD}, QuestieDB ${questie}, CMaNGOS ${mangos}`;
     // Wowhead's "Fished in" tabs, from the pages tools/wowhead.ts cached (none without them).
     const wowheadFishing = new Map<number, WowheadRow[]>();
     for (const [id, page] of cachedPages("item")) {
@@ -1534,9 +1620,10 @@ if (import.meta.main) {
     }
     const wowhead = wowheadFishing.size > 0 ? `, Wowhead (fishing, ${wowheadFishing.size} items)` : "";
     const header =
-        `-- Generated by tools/encyclopedia.ts from Forever's DB2 tables (build ${build}),` +
+        `-- Generated by tools/encyclopedia.ts from Forever's DB2 tables (build ${build},` +
+        ` Classic Era's ${CLASSIC_ERA_BUILD}),` +
         ` QuestieDB (${questie})${wowhead} and CMaNGOS (${mangos}). Do not edit.`;
-    const { files, counts, dropped, chances, qualities, fishing, unplaced } = generate(
+    const { files, counts, dropped, chances, qualities, fishing, spells, unplaced } = generate(
         dump,
         tables,
         cmangos,
@@ -1565,6 +1652,7 @@ if (import.meta.main) {
     console.log(`left out: ${JSON.stringify(dropped)}`);
     console.log(`drop pairs (both directions): ${JSON.stringify(chances)}`);
     console.log(`qualities outside ItemSparse: ${JSON.stringify(qualities)}`);
+    console.log(`spells: ${JSON.stringify(spells)}`);
     console.log(`fished items' places: ${JSON.stringify(fishing)}${wowhead ? "" : " (no Wowhead pages cached: bun run wowhead fished)"}`);
     const unplacedAreas = [...unplaced]
         .map(([area, placed]): [number, number] => [area, placed.size])

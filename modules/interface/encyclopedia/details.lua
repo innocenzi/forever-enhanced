@@ -2,11 +2,12 @@
 --   Back      the name of the entry opened before, while there is one, after
 --             an arrow; a click returns to it.
 --   Header    its icon (an item's framed in its quality color, an NPC's
---             round portrait, a quest's mark), name, an NPC's title or else
---             the kind, and its level on the right, colored by difficulty,
---             its rank under it.
+--             round portrait, a quest's mark), name, an NPC's title or a
+--             spell's rank or else the kind, and its level on the right,
+--             colored by difficulty, its rank under it.
 --   Body      by kind: an item's own lines (itemblock.lua, from the client's
---             tooltip data, laid out here instead of a tooltip); an NPC's
+--             tooltip data, laid out here instead of a tooltip), a spell's
+--             (spellblock.lua, the same way); an NPC's
 --             model, then its facts (type, reaction, health, roles); an
 --             object's (what it is, the professions it serves, the skill it
 --             needs); a quest's facts, objectives and rewards (item buttons,
@@ -14,7 +15,9 @@
 --   Places    every map it is on, or an item's Fished in (places.lua).
 --   Sections  its links by section (kinds.lua): each linked entry a row
 --             (Describe:CreateEntryRow) with its icon, name, a grey line,
---             and a drop's chance or a level on the right; a click opens it.
+--             and on the right a drop's chance, a reagent's count, what a
+--             trainer asks, or a level (a spell's: the level it needs); a
+--             click opens it.
 -- Everything is laid out top to bottom by Layout, from pooled widgets
 -- (Blizzard's pools), and the pane scrolls with the mouse wheel.
 --
@@ -247,9 +250,13 @@ end
 -- Header ----------------------------------------------------------------------------
 
 local function OnIconEnter(button)
-    if shown and shown.kind == "item" then
+    if shown and (shown.kind == "item" or shown.kind == "spell") then
         GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
-        GameTooltip:SetItemByID(shown.id)
+        if shown.kind == "item" then
+            GameTooltip:SetItemByID(shown.id)
+        else
+            GameTooltip:SetSpellByID(shown.id)
+        end
         GameTooltip:Show()
     end
 end
@@ -329,8 +336,8 @@ local function DrawHeader(record)
     local r, g, b = NORMAL_FONT_COLOR:GetRGB()
 
     -- The name and one line under it: an NPC's title (as the game shows it),
-    -- else the kind. Where it is goes in its Places section (or a quest's
-    -- facts), what it is in its facts.
+    -- a spell's rank, else the kind. Where it is goes in its Places section
+    -- (or a quest's facts), what it is in its facts.
     local lines = {}
     local name = Layout:Place(Describe:GetName(named), "GameFontNormalLarge", x, top, textWidth)
     name:SetTextColor(Describe:GetColor(record))
@@ -338,7 +345,7 @@ local function DrawHeader(record)
     if record.subName then
         table.insert(lines, Layout:Place(("<%s>"):format(record.subName), "GameFontHighlightSmall", x, top, textWidth))
     else
-        local kind = Encyclopedia.Kinds:GetName(record.kind)
+        local kind = record.spellRank or Encyclopedia.Kinds:GetName(record.kind)
         table.insert(lines, Layout:Place(kind, "GameFontNormalSmall", x, top, textWidth, r, g, b))
     end
     local textBottom = CenterOnIcon(lines, x, top)
@@ -506,7 +513,7 @@ local function OnLinkClick(row)
     end
 end
 
--- Items show their tooltip; NPCs, quests and objects their name and what they are.
+-- Items and spells show their tooltip; NPCs, quests and objects their name and what they are.
 local function OnLinkEnter(row)
     local entry = row.entry
     if not entry then
@@ -515,6 +522,8 @@ local function OnLinkEnter(row)
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
     if entry.kind == "item" then
         GameTooltip:SetItemByID(entry.id)
+    elseif entry.kind == "spell" then
+        GameTooltip:SetSpellByID(entry.id)
     else
         local linked = Encyclopedia.Sources:Get(entry.kind, entry.id)
         GameTooltip:SetText(Describe:GetName(linked), Describe:GetColor(linked))
@@ -558,6 +567,12 @@ local function DrawLink(entry, section)
     local value, color
     if section.chances then
         value = Describe:GetChance(entry, linked)
+    elseif section.counts then
+        value = entry.count and L["interface.encyclopedia.count"]:format(entry.count)
+    elseif section.costs then
+        value = Describe:GetCost(entry.cost)
+    elseif linked and entry.kind == "spell" then
+        value = linked.requiredLevel and linked.requiredLevel > 1 and tostring(linked.requiredLevel) or nil
     elseif linked then
         value, color = Describe:GetLevel(linked)
     end
@@ -639,6 +654,8 @@ function Details:Refresh()
     DrawHeader(record)
     if record.kind == "item" then
         Encyclopedia.ItemBlock:Draw(Layout, record)
+    elseif record.kind == "spell" then
+        Encyclopedia.SpellBlock:Draw(Layout, record)
     elseif record.kind == "npc" then
         DrawNPC(record)
     elseif record.kind == "object" then

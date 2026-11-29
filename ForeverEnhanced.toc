@@ -219,6 +219,7 @@ modules\interface\encyclopedia\index.lua
 modules\interface\encyclopedia\describe.lua
 modules\interface\encyclopedia\details.lua
 modules\interface\encyclopedia\itemblock.lua
+modules\interface\encyclopedia\spellblock.lua
 modules\interface\encyclopedia\places.lua
 modules\interface\encyclopedia\pins.xml
 modules\interface\encyclopedia\window.lua
