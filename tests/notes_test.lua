@@ -1,4 +1,4 @@
--- Item marks and notes, and Wowhead link: notes and the link in the item menu (Alt Right Click),
+-- Item marks and notes: notes in the item menu (Alt Right Click),
 -- and the menu's order. The fake bag starts as G1 G2 - GJUNK; items are their
 -- own IDs and names.
 
@@ -126,86 +126,19 @@ end, {
     end,
 })
 
--- Wowhead link -----------------------------------------------------------------
-
-local function EnableWowhead(world)
-    world:Setting("inventory.wowhead.enabled"):SetValue(true)
-end
-
-local function WowheadEntry(world, slot)
-    local menu = assert(world:AltRightClick(slot), "item menu opened")
-    return world:MenuEntry(menu, world.L["inventory.wowhead.link"])
-end
-
-local function URL(world, itemID)
-    return world.L["inventory.wowhead.url"]:format("item", itemID)
-end
-
-test("Wowhead link shows the item's address, selected", function(world)
-    EnableWowhead(world)
-    world.itemIDs.G2 = "CLOTH"
-    local entry = assert(WowheadEntry(world, 2), "menu entry")
-    equal(entry.kind, "button", "a button")
-    entry.callback()
-    local dialog = assert(world:Dialog(), "dialog shown")
-    equal(dialog:GetEditBox():GetText(), URL(world, "CLOTH"), "address of the item")
-    expect(URL(world, "CLOTH"):find("wowhead.com/forever/", 1, true), "Forever's pages")
-end)
-
-test("the Wowhead address can't be edited, and Enter closes it", function(world)
-    EnableWowhead(world)
-    WowheadEntry(world, 1).callback()
-    local dialog = world:Dialog()
-    world:TypeInDialog("oops")
-    dialog.info.EditBoxOnTextChanged(dialog:GetEditBox(), dialog.data)
-    equal(dialog:GetEditBox():GetText(), URL(world, "G1"), "address restored")
-    world:PressEnterInDialog()
-    equal(world:Dialog(), nil, "closed")
-end)
-
-test("the Wowhead entry ignores an item that left its slot", function(world)
-    EnableWowhead(world)
-    local entry = WowheadEntry(world, 1)
-    world.bags[0][1], world.bags[0][3] = nil, "G1"
-    entry.callback()
-    expect(not world:Dialog(), "no dialog")
-end)
-
-test("other features show any entry's Wowhead address, the feature on or off", function(world)
-    local wowhead = world.ns:GetFeature("inventory", "wowhead")
-    expect(not wowhead:IsActive(), "off")
-    for _, kind in ipairs({ "npc", "quest", "object", "item" }) do
-        wowhead:ShowLink(kind, 639, "Edwin VanCleef")
-        local dialog = assert(world:Dialog(), "dialog shown for " .. kind)
-        equal(dialog:GetEditBox():GetText(), world.L["inventory.wowhead.url"]:format(kind, 639), kind .. " page")
-        expect(dialog:GetEditBox():GetText():find("/" .. kind .. "=639", 1, true), kind .. " in the address")
-        world:PressEnterInDialog()
-    end
-end)
-
-test("turning Wowhead link off removes the entry and closes its dialog", function(world)
-    expect(not WowheadEntry(world, 1), "no entry by default")
-    EnableWowhead(world)
-    WowheadEntry(world, 1).callback()
-    world:Setting("inventory.wowhead.enabled"):SetValue(false)
-    equal(world:Dialog(), nil, "dialog closed")
-    expect(not WowheadEntry(world, 1), "no entry")
-end)
-
 -- Order ------------------------------------------------------------------------
 
 test(
-    "the item menu lists the lock, the reserved slot, junk, auction house and bank, then Wowhead link, the note last",
+    "the item menu lists the lock, the reserved slot, junk, auction house and bank, then Open in encyclopedia, the note last",
     function(world)
         world:Setting("inventory.merchant.enabled"):SetValue(true)
-        EnableWowhead(world)
         local menu = world:AltRightClick(1)
         equal(menu[2].text, world.L["inventory.locking.lock"], "lock second")
         equal(menu[3].text, world.L["inventory.slots.reserve"], "reserved slot third")
         equal(menu[4].text, world.L["inventory.marks.markAsJunk"], "junk fourth")
         equal(menu[5].text, world.L["inventory.marks.markForAuction"], "auction house fifth")
         equal(menu[6].text, world.L["inventory.marks.markForBank"], "bank sixth")
-        equal(menu[#menu - 1].text, world.L["inventory.wowhead.link"], "Wowhead link before the note")
+        equal(menu[#menu - 1].text, world.L["interface.encyclopedia.open"], "Open in encyclopedia before the note")
         equal(menu[#menu].text, world.L["inventory.marks.addNote"], "note last")
     end
 )

@@ -220,7 +220,7 @@ local function ShowWowheadLink()
     if record.kind == "item" then
         title = select(2, C_Item.GetItemInfo(record.id)) or title
     end
-    ns:GetFeature("inventory", "wowhead"):ShowLink(record.kind, record.id, title or tostring(record.id))
+    Encyclopedia.Wowhead:ShowLink(record.kind, record.id, title or tostring(record.id))
 end
 
 -- Keys --------------------------------------------------------------------------

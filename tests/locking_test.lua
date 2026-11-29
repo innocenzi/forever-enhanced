@@ -158,6 +158,7 @@ test("no item menu without a feature or part adding entries", function(world)
         world:Setting("inventory.marks." .. mark):SetValue(false)
     end
     world:Setting("inventory.marks.notes"):SetValue(false)
+    world:Setting("interface.encyclopedia.itemMenu"):SetValue(false)
     world:SetAlt(true)
     expect(not world:IsShielded(1), "no shield")
     world:SetAlt(false)

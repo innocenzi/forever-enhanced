@@ -26,8 +26,11 @@
 --   spellblock.lua a spell's, the same way
 --   places.lua    where an entry is: the Places section, our world map pins
 --   pins.xml      the map pin template
+--   wowhead.lua   the Wowhead link's dialog
 --   window.lua    the journal window
 --   palette.lua   the command palette's search (part "palette")
+--   menus.lua     "Open in encyclopedia" in the item menu and the quest tracker's
+--                 (parts "itemMenu" and "questMenu")
 
 local _, ns = ...
 
@@ -38,6 +41,8 @@ local Encyclopedia = ns:RegisterFeature("interface", "encyclopedia", {
     order = 4,
     settings = {
         { key = "key", type = "binding", binding = BINDING },
+        { key = "itemMenu", type = "toggle", default = true },
+        { key = "questMenu", type = "toggle", default = true },
         { key = "palette", type = "toggle", default = true, needs = "interface.palette" },
     },
 })
@@ -54,6 +59,8 @@ local PalettePart = {
 
 local function SyncParts(feature)
     feature:SyncPart("palette", PalettePart)
+    feature:SyncPart("itemMenu", feature.ItemMenu)
+    feature:SyncPart("questMenu", feature.QuestMenu)
 end
 
 function Encyclopedia:OnEnable()
@@ -64,6 +71,7 @@ end
 function Encyclopedia:OnDisable()
     SyncParts(self)
     self.Window:Close()
+    self.Wowhead:HideDialog()
     self.Places:Disable()
     self.ItemBlock:Stop()
     self.SpellBlock:Stop()

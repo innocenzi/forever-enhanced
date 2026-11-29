@@ -26,9 +26,6 @@
 -- One more part, behind its toggle:
 --   "notes":   Add note writes a note on that exact item (by GUID, unlike
 --              marks), shown in its tooltip.
--- The Wowhead link, once a part of this feature, is a feature of its own
--- (inventory.wowhead): it isn't a mark.
---
 -- Files of this slice:
 --   feature.lua  registration, schema and lifecycle (this file)
 --   locales.lua  strings

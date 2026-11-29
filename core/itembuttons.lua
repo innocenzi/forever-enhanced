@@ -91,7 +91,7 @@ local sources = {
 --                                       first. Spaced by tens, entries that go together
 --                                       under one ten: 10 lock, 11 reserved slot, 21-24
 --                                       marks (junk, auction house, bank, mail), 30
---                                       Wowhead link, 40 note. itemID: only on an empty slot
+--                                       open in encyclopedia, 40 note. itemID: only on an empty slot
 --   EmptySlotItem(itemLocation)         the item ID an empty slot stands for, or nil:
 --                                       under Alt it gets a shield showing that item's
 --                                       tooltip, and Alt Right Click opens a menu of the

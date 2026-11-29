@@ -887,7 +887,88 @@ test("Wowhead link shows the entry's address, whatever its kind", function(world
     Encyclopedia(world):Open("npc", 639)
     Window(world).WowheadButton:RunScript("OnClick", "LeftButton")
     local dialog = assert(world:Dialog(), "dialog shown")
-    equal(dialog:GetEditBox():GetText(), world.L["inventory.wowhead.url"]:format("npc", 639), "the NPC's page")
+    equal(
+        dialog:GetEditBox():GetText(),
+        world.L["interface.encyclopedia.wowhead.url"]:format("npc", 639),
+        "the NPC's page"
+    )
+    expect(dialog:GetEditBox():GetText():find("wowhead.com/forever/", 1, true), "Forever's pages")
+end)
+
+test("the Wowhead address can't be edited, Enter closes it, and turning the feature off too", function(world)
+    Open(world)
+    Encyclopedia(world):Open("item", 2042)
+    local url = world.L["interface.encyclopedia.wowhead.url"]:format("item", 2042)
+    Window(world).WowheadButton:RunScript("OnClick", "LeftButton")
+    local dialog = world:Dialog()
+    world:TypeInDialog("oops")
+    dialog.info.EditBoxOnTextChanged(dialog:GetEditBox(), dialog.data)
+    equal(dialog:GetEditBox():GetText(), url, "address restored")
+    world:PressEnterInDialog()
+    equal(world:Dialog(), nil, "closed")
+
+    Window(world).WowheadButton:RunScript("OnClick", "LeftButton")
+    world:Setting("interface.encyclopedia.enabled"):SetValue(false)
+    equal(world:Dialog(), nil, "closed with the feature")
+end)
+
+-- Menus -------------------------------------------------------------------------
+
+local function ItemMenuEntry(world, slot)
+    local menu = assert(world:AltRightClick(slot), "item menu opened")
+    return world:MenuEntry(menu, world.L["interface.encyclopedia.open"])
+end
+
+test("Open in encyclopedia in the item menu opens the window on the item", function(world)
+    UseData(world)
+    world.itemIDs.G2 = 2042
+    local entry = assert(ItemMenuEntry(world, 2), "menu entry")
+    equal(entry.kind, "button", "a button")
+    world:ClickMenuEntry(entry)
+    expect(Window(world):IsShown(), "window shown")
+    local shown = Details(world):GetShown()
+    equal(shown.kind, "item", "an item")
+    equal(shown.id, 2042, "that item")
+end)
+
+test("the item menu's entry ignores an item that left its slot", function(world)
+    UseData(world)
+    local entry = ItemMenuEntry(world, 1)
+    world.bags[0][1], world.bags[0][3] = nil, "G1"
+    world:ClickMenuEntry(entry)
+    expect(not Window(world):IsShown(), "not opened")
+end)
+
+test("the item menu has no entry with its setting or the feature off", function(world)
+    world:Setting("interface.encyclopedia.itemMenu"):SetValue(false)
+    expect(not world:AltRightClick(1) or not ItemMenuEntry(world, 1), "none with the setting off")
+    world:Setting("interface.encyclopedia.itemMenu"):SetValue(true)
+    expect(ItemMenuEntry(world, 1), "back")
+    world:Setting("interface.encyclopedia.enabled"):SetValue(false)
+    expect(not world:AltRightClick(1) or not ItemMenuEntry(world, 1), "none with the feature off")
+end)
+
+test("Open in encyclopedia in a tracked quest's menu opens the window on the quest", function(world)
+    UseData(world)
+    local entry = world:MenuEntry(world:OpenQuestTrackerMenu(166), world.L["interface.encyclopedia.open"])
+    expect(entry, "menu entry")
+    world:ClickMenuEntry(entry)
+    expect(Window(world):IsShown(), "window shown")
+    local shown = Details(world):GetShown()
+    equal(shown.kind, "quest", "a quest")
+    equal(shown.id, 166, "that quest")
+end)
+
+test("a tracked quest's menu has no entry with its setting or the feature off", function(world)
+    local function Entry()
+        return world:MenuEntry(world:OpenQuestTrackerMenu(166), world.L["interface.encyclopedia.open"])
+    end
+    world:Setting("interface.encyclopedia.questMenu"):SetValue(false)
+    expect(not Entry(), "none with the setting off")
+    world:Setting("interface.encyclopedia.questMenu"):SetValue(true)
+    expect(Entry(), "back")
+    world:Setting("interface.encyclopedia.enabled"):SetValue(false)
+    expect(not Entry(), "none with the feature off")
 end)
 
 test("turning it off closes the window and forgets the index", function(world)
@@ -1088,7 +1169,11 @@ test("Wowhead link shows a spell's page", function(world)
     Encyclopedia(world):Open("spell", 116)
     Window(world).WowheadButton:RunScript("OnClick", "LeftButton")
     local dialog = assert(world:Dialog(), "dialog shown")
-    equal(dialog:GetEditBox():GetText(), world.L["inventory.wowhead.url"]:format("spell", 116), "the spell's page")
+    equal(
+        dialog:GetEditBox():GetText(),
+        world.L["interface.encyclopedia.wowhead.url"]:format("spell", 116),
+        "the spell's page"
+    )
 end)
 
 test("the generated database's spells: Frostbolt from mage trainers, Linen Bandage's recipe", function(world)

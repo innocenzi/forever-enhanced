@@ -4916,6 +4916,33 @@ QuestObjectiveTracker:SetScript("OnEvent", function(_, event)
 end)
 ObjectiveTrackerManager = { moduleToContainerMap = { [QuestObjectiveTracker] = ObjectiveTrackerFrame } }
 
+-- Its blocks, keyed by quest ID, each with a header button (where the mouse is
+-- when its menu opens).
+QuestObjectiveTracker.usedBlocks = {}
+function QuestObjectiveTracker:GetExistingBlock(id)
+    return self.usedBlocks[id]
+end
+
+-- Right Click on the header of a tracked quest's block opens Blizzard's menu
+-- (OnBlockHeaderClick), with the mouse over that header: its entries. The
+-- menu's owner is the tracker, not the block.
+function world:OpenQuestTrackerMenu(questID)
+    local block = QuestObjectiveTracker.usedBlocks[questID]
+    if not block then
+        block = CreateFrame("Frame", nil, QuestObjectiveTracker)
+        block.id = questID
+        block.HeaderText = CreateFrame("Button", nil, block)
+        QuestObjectiveTracker.usedBlocks[questID] = block
+    end
+    self.mouseFoci = { block.HeaderText }
+    MenuUtil.CreateContextMenu(ObjectiveTrackerFrame, function(_, rootDescription)
+        rootDescription:SetTag("MENU_QUEST_OBJECTIVE_TRACKER")
+        rootDescription:CreateTitle(C_QuestLog.GetTitleForQuestID(questID))
+        rootDescription:CreateButton("Abandon", NoOp)
+    end)
+    return self.contextMenu.root.children
+end
+
 -- The map position of a world position (yards on a continent), like the
 -- client: outside 0..1 when it's off the map, nil when the map is elsewhere.
 C_Map.GetMapPosFromWorldPos = function(continentID, worldPosition, uiMapID)
