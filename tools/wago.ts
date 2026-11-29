@@ -127,10 +127,34 @@ export async function cached(at: string, url: string, refresh: boolean): Promise
     return content;
 }
 
-/** A DB2 table of `build` as CSV, kept in `cacheDir/<build>/<name>.csv`. */
-export async function table(cacheDir: string, name: string, build: string, refresh: boolean): Promise<string> {
-    const url = `${WAGO}/db2/${name}/csv?build=${encodeURIComponent(build)}`;
-    return new TextDecoder().decode(await cached(path.join(cacheDir, build, `${name}.csv`), url, refresh));
+/**
+ * A DB2 table of `build` as CSV, its strings in `locale` (else enUS), kept in
+ * `cacheDir/<build>/<name>.csv` (`<name>.<locale>.csv`).
+ */
+export async function table(
+    cacheDir: string,
+    name: string,
+    build: string,
+    refresh: boolean,
+    locale?: string,
+): Promise<string> {
+    const localeQuery = locale ? `&locale=${encodeURIComponent(locale)}` : "";
+    const url = `${WAGO}/db2/${name}/csv?build=${encodeURIComponent(build)}${localeQuery}`;
+    const file = locale ? `${name}.${locale}.csv` : `${name}.csv`;
+    return new TextDecoder().decode(await cached(path.join(cacheDir, build, file), url, refresh));
+}
+
+/** The build `--build` names, or undefined without it. */
+export function buildArgument(args: string[]): string | undefined {
+    const index = args.indexOf("--build");
+    if (index < 0) {
+        return undefined;
+    }
+    const build = args[index + 1];
+    if (!build || !/^\d+(\.\d+)+$/.test(build)) {
+        throw new Error("--build needs a build, e.g. --build 1.60.1.70888");
+    }
+    return build;
 }
 
 /** A game file of `build` by file ID, kept in `cacheDir/<name>`. */

@@ -28,8 +28,8 @@
 
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
-import { CMANGOS_COMMIT, dump, sqlTable } from "./cmangos";
-import { float, integer, latestBuild, parseCsv, type Row, table } from "./wago";
+import { CMANGOS_COMMIT, dump, sqlTables } from "./cmangos";
+import { buildArgument, float, integer, latestBuild, parseCsv, type Row, table } from "./wago";
 
 const OUTPUT = "modules/combat/dots/data.lua";
 const CACHE = "tools/.cache/dots";
@@ -720,8 +720,7 @@ async function writeLua(file: string, contents: string) {
 
 if (import.meta.main) {
     const args = Bun.argv.slice(2);
-    const buildIndex = args.indexOf("--build");
-    const build = buildIndex >= 0 ? args[buildIndex + 1] : await latestBuild();
+    const build = buildArgument(args) ?? (await latestBuild());
     const refresh = args.includes("--refresh");
     const repoRoot = path.resolve(import.meta.dir, "..");
 
@@ -730,11 +729,8 @@ if (import.meta.main) {
         tables[name] = parseCsv(await table(path.join(repoRoot, CACHE), name, build, refresh));
     }
     const collected = collect(tables, FOLLOWED, MARKS);
-    const sql = await dump(path.join(repoRoot, CACHE), refresh);
-    const armor = collectArmor(
-        sqlTable(sql, "creature_template_classlevelstats"),
-        sqlTable(sql, "creature_template"),
-    );
+    const sql = sqlTables(await dump(repoRoot, refresh), ["creature_template_classlevelstats", "creature_template"]);
+    const armor = collectArmor(sql.creature_template_classlevelstats, sql.creature_template);
     await writeLua(path.join(repoRoot, OUTPUT), renderLua(collected, armor, build));
     console.log(
         `${OUTPUT}: ${collected.spells.length} spells, ${collected.talents.size} talents, ${collected.durationTalents.size} duration talents, ${collected.amplifiers.length} amplifiers, ${collected.marks.length} marks, ${collected.strikes.length} strikes, ${collected.strikeTalents.size} strike talents, ${armor.byClass.size} NPC classes' armor, ${armor.multipliers.size} armor multipliers (build ${build}, CMaNGOS ${CMANGOS_COMMIT.slice(0, 7)})`,
