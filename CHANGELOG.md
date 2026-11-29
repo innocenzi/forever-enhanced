@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.11.0 - 2026-11-29
+
+
+### Features
+- **interface:** add an encyclopedia of items, NPCs, quests and objects
+- **interface:** show where items are fished on Forever, from Wowhead's counts
+- **interface:** add spells to the encyclopedia
+- **interface:** show a spell's ranks as one entry, listed on its page
+- **interface:** open items and tracked quests in the encyclopedia from their menus
+- **interface:** open quests in the encyclopedia from the quest log's menus
+
+
+### Fixes
+- **interface:** turn the encyclopedia's data back on when it was turned off
+
+
+### Performance
+- **interface:** load the encyclopedia's data only once it's used
+
 ## 1.10.0 - 2026-11-28
 
 
