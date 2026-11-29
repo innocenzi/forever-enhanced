@@ -279,8 +279,12 @@ test("the generated database holds the Deadmines' last quest, in the client's la
     equal(warning.category, TEST_LOCALE == "frFR" and "Prêtre" or "Priest", "a priest quest")
     local fished = sources:Get("item", 6291).fishedIn
     expect(fished and #fished > 10 and fished[1].mapID, "Raw Brilliant Smallfish is fished in many zones")
+    -- Forever's own recipe: where it's fished from Wowhead's Forever counts (CMaNGOS has none).
     local recipe = sources:Get("item", 288206)
-    expect(recipe.fished and not recipe.fishedIn, "Forever's own recipe is fished, where unknown")
+    expect(recipe.fished and recipe.fishedIn and #recipe.fishedIn >= 4, "Forever's own recipe is fished in zones")
+    -- A coin QuestieDB saw fished, Wowhead lists nowhere: fished, where unknown.
+    local coin = sources:Get("item", 286264)
+    expect(coin.fished and not coin.fishedIn, "a coin fished, where unknown")
     expect(vanCleef.creatureType == 7 and vanCleef.displayID, "a humanoid with a model")
     equal(sources:Get("object", 58606), nil, "decorations left out")
     equal(sources:Get("object", 187370), nil, "objects with no place and no quest or loot left out")

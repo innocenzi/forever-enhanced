@@ -36,13 +36,19 @@
 // (tools/cmangos.ts) adds what Forever's data lacks, joined by ID, Classic values to check
 // in game: drop chances (encyclopedia/loot.ts) on the pairs QuestieDB lists, where
 // items are fished (its fishing loot, by AreaID) and how likely (else only that they are,
-// for those QuestieDB's traces saw fished),
+// for those QuestieDB's traces saw fished; Wowhead's Forever counts first, see below),
 // creature type, family, display (when Forever's CreatureDisplayInfo has it) and health
 // (only when CMaNGOS's levels are Forever's), and an object's type and the skill its lock
 // asks (Forever's Lock and LockType). Placeholder NPCs (triggers, kill credits) and
 // objects with nothing but a position (scenery) are left out; a spell focus object names
 // its focus (FOCI: its name and the professions, by their Apprentice spell, whose recipes
 // need it). A French name is written only where it differs from the English one.
+//
+// Wowhead's Forever pages, read beforehand into tools/.cache/wowhead (`bun run wowhead
+// fished`, with Wowhead's permission), give where items are fished on Forever itself: for an
+// item whose page has a "Fished in" tab, its zones (AreaIDs) and chances (catches of it out of
+// catches there) replace CMaNGOS's. Without that cache, CMaNGOS's alone are written (the run
+// says how many came from each).
 //
 //   bun run encyclopedia                     latest Forever (wowf) build
 //   bun run encyclopedia --build 1.60.1.71139
@@ -54,6 +60,7 @@ import path from "node:path";
 import { CMANGOS_COMMIT, dump as cmangosDump, sqlTables } from "./cmangos";
 import { Loot, percent } from "./encyclopedia/loot";
 import { buildArgument, cached, integer, latestBuild, parseCsv, type Row, table } from "./wago";
+import { cachedPages, chance as wowheadChance, type Row as WowheadRow } from "./wowhead/pages";
 
 const QUESTIEDB_COMMIT = "0288caa3f15f8639540d5d90ffe90db25d350033";
 
@@ -777,6 +784,10 @@ type Context = {
     chances: Counts;
     /** Where the qualities ItemSparse lacks came from. */
     qualities: Counts;
+    /** Wowhead's "Fished in" rows by item (its cached pages): zones by AreaID, with counts. */
+    wowheadFishing: Map<number, WowheadRow[]>;
+    /** Where each fished item's places came from. */
+    fishing: Counts;
 };
 
 /** The entries written. */
@@ -978,18 +989,34 @@ function selectObjects(ctx: Context, quests: Set<number>, relations: Relations, 
 }
 
 /**
- * Where each item is fished: CMaNGOS's fishing loot, by zone or subzone (its AreaID), with
- * the map that area is shown on and the chance a catch there is that item.
+ * Where each item is fished, by zone or subzone (its AreaID), with the map that area is shown
+ * on and the chance a catch there is that item: Wowhead's Forever counts for an item it has
+ * them for, else CMaNGOS's fishing loot.
  */
 function fishedIn(ctx: Context): Map<number, string[]> {
-    const places = new Map<number, string[]>();
-    for (const area of ctx.cmangos.fishingAreas()) {
+    const place = (area: number, chance: number) => {
         const uiMap = ctx.zones.zone(area, "fishing");
-        for (const [item, chance] of ctx.cmangos.fishingLoot(area) ?? []) {
-            if (chance > 0) {
-                listOf(places, item).push(`${area}${uiMap === undefined ? "" : `@${uiMap}`}:${percent(chance)}`);
+        return `${area}${uiMap === undefined ? "" : `@${uiMap}`}:${percent(chance)}`;
+    };
+    const places = new Map<number, string[]>();
+    for (const [item, rows] of ctx.wowheadFishing) {
+        for (const row of rows) {
+            const chance = wowheadChance(row);
+            if (chance !== undefined && Number(row.id) > 0) {
+                listOf(places, item).push(place(Number(row.id), chance));
             }
         }
+    }
+    const fromWowhead = new Set(places.keys());
+    for (const area of ctx.cmangos.fishingAreas()) {
+        for (const [item, chance] of ctx.cmangos.fishingLoot(area) ?? []) {
+            if (chance > 0 && !fromWowhead.has(item)) {
+                listOf(places, item).push(place(area, chance));
+            }
+        }
+    }
+    for (const item of places.keys()) {
+        count(ctx.fishing, fromWowhead.has(item) ? "from Wowhead" : "from CMaNGOS");
     }
     return places;
 }
@@ -1273,10 +1300,17 @@ type Output = {
     dropped: Counts;
     chances: Counts;
     qualities: Counts;
+    fishing: Counts;
     unplaced: Map<number, Set<string>>;
 };
 
-function generate(dump: Dump, tables: Tables, cmangos: Cmangos, header: string): Output {
+function generate(
+    dump: Dump,
+    tables: Tables,
+    cmangos: Cmangos,
+    wowheadFishing: Map<number, WowheadRow[]>,
+    header: string,
+): Output {
     const ctx: Context = {
         dump,
         tables,
@@ -1287,6 +1321,8 @@ function generate(dump: Dump, tables: Tables, cmangos: Cmangos, header: string):
         dropped: {},
         chances: {},
         qualities: {},
+        wowheadFishing,
+        fishing: {},
     };
     const sparse = new Map(parseCsv(tables.itemSparse).map((row) => [integer(row, "ID"), row]));
     const items = selectItems(ctx, sparse);
@@ -1354,8 +1390,8 @@ function generate(dump: Dump, tables: Tables, cmangos: Cmangos, header: string):
         "quest categories": sortLines.length,
         "frFR names": names.length,
     };
-    const { dropped, chances, qualities } = ctx;
-    return { files, counts, dropped, chances, qualities, unplaced: ctx.zones.unplaced };
+    const { dropped, chances, qualities, fishing } = ctx;
+    return { files, counts, dropped, chances, qualities, fishing, unplaced: ctx.zones.unplaced };
 }
 
 // Files ---------------------------------------------------------------------------------
@@ -1488,10 +1524,25 @@ if (import.meta.main) {
     const questie = QUESTIEDB_COMMIT.slice(0, 7);
     const mangos = CMANGOS_COMMIT.slice(0, 7);
     const source = `build ${build}, QuestieDB ${questie}, CMaNGOS ${mangos}`;
+    // Wowhead's "Fished in" tabs, from the pages tools/wowhead.ts cached (none without them).
+    const wowheadFishing = new Map<number, WowheadRow[]>();
+    for (const [id, page] of cachedPages("item")) {
+        const rows = page.tabs["fished-in"];
+        if (rows?.length) {
+            wowheadFishing.set(id, rows);
+        }
+    }
+    const wowhead = wowheadFishing.size > 0 ? `, Wowhead (fishing, ${wowheadFishing.size} items)` : "";
     const header =
         `-- Generated by tools/encyclopedia.ts from Forever's DB2 tables (build ${build}),` +
-        ` QuestieDB (${questie}) and CMaNGOS (${mangos}). Do not edit.`;
-    const { files, counts, dropped, chances, qualities, unplaced } = generate(dump, tables, cmangos, header);
+        ` QuestieDB (${questie})${wowhead} and CMaNGOS (${mangos}). Do not edit.`;
+    const { files, counts, dropped, chances, qualities, fishing, unplaced } = generate(
+        dump,
+        tables,
+        cmangos,
+        wowheadFishing,
+        header,
+    );
 
     const outputDir = path.join(repoRoot, OUTPUT);
     await mkdir(outputDir, { recursive: true });
@@ -1514,6 +1565,7 @@ if (import.meta.main) {
     console.log(`left out: ${JSON.stringify(dropped)}`);
     console.log(`drop pairs (both directions): ${JSON.stringify(chances)}`);
     console.log(`qualities outside ItemSparse: ${JSON.stringify(qualities)}`);
+    console.log(`fished items' places: ${JSON.stringify(fishing)}${wowhead ? "" : " (no Wowhead pages cached: bun run wowhead fished)"}`);
     const unplacedAreas = [...unplaced]
         .map(([area, placed]): [number, number] => [area, placed.size])
         .sort((a, b) => b[1] - a[1] || a[0] - b[0])
