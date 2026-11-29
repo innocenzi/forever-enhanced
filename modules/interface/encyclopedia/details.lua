@@ -2,7 +2,8 @@
 --   Back      the name of the entry opened before, while there is one, after
 --             an arrow; a click returns to it.
 --   Header    its icon (an item's framed in its quality color, an NPC's
---             round portrait, a quest's mark), name, an NPC's title or a
+--             round portrait, a quest's mark by the player's progress, a
+--             known spell's check), name, an NPC's title or a
 --             spell's rank or else the kind, and its level on the right,
 --             colored by difficulty, an NPC's rank (Elite) under it.
 --   Body      by kind: an item's own lines (itemblock.lua, from the client's
@@ -10,7 +11,8 @@
 --             (spellblock.lua, the same way) and its ranks; an NPC's
 --             model, then its facts (type, reaction, health, roles); an
 --             object's (what it is, the professions it serves, the skill it
---             needs); a quest's facts, objectives and rewards (item buttons,
+--             needs); a quest's facts (completed or in the quest log first),
+--             objectives and rewards (item buttons,
 --             as the quest log's: the sections drawn in the body, Kinds).
 --   Places    every map it is on, or an item's Fished in (places.lua).
 --   Sections  its links by section (kinds.lua): each linked entry a row
@@ -482,7 +484,9 @@ local function DrawRewards(title, links)
 end
 
 local function DrawQuest(record)
+    local status, statusColor = Describe:GetQuestStatus(record)
     Layout:Facts({
+        { label = L["interface.encyclopedia.facts.status"], value = status, color = statusColor },
         { label = L["interface.encyclopedia.facts.zone"], value = Describe:GetPlace(record) },
         { label = L["interface.encyclopedia.facts.requiredLevel"], value = (Describe:GetRequiredLevel(record)) },
         { label = L["interface.encyclopedia.facts.side"], value = Describe:GetSide(record) },
@@ -623,6 +627,9 @@ local function DrawRanks(record)
         local row = Layout:Row("rank", CreateRankRow, RANK_HEIGHT)
         row.spellID = link.id
         local text = rank and rank.spellRank or L["interface.encyclopedia.rankNumber"]:format(index)
+        if Encyclopedia.Progress:IsSpellKnown(link.id) then
+            text = text .. " " .. Describe.CHECK_TEXT
+        end
         row.Name:SetText(text)
         local level, color
         if rank then
@@ -730,6 +737,17 @@ function Details:Refresh()
     DrawSections(record)
     content:SetHeight(Layout.top + PADDING)
     scroll:SetVerticalScroll(0)
+end
+
+-- Draws the entry shown again where it was scrolled to: the player's progress
+-- changed (progress.lua).
+function Details:Redraw()
+    if not pane or not shown then
+        return
+    end
+    local offset = scroll:GetVerticalScroll()
+    self:Refresh()
+    scroll:SetVerticalScroll(math.min(offset, math.max(0, content:GetHeight() - scroll:GetHeight())))
 end
 
 -- The entry shown: its record, or nil.

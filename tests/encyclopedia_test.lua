@@ -1345,3 +1345,186 @@ test("the palette part can be turned off", function(world)
     end
     expect(not Encyclopedia(world).Index:IsBuilding() and not Encyclopedia(world).Index:IsReady(), "no index built")
 end)
+
+-- The player's progress ---------------------------------------------------------
+
+local IN_LOG_MARK = "Interface\\GossipFrame\\ActiveQuestIcon"
+local CHECK_MARK = "Interface\\RaidFrame\\ReadyCheck-Ready"
+
+-- A quest's mark on a frame of Describe:CreateFramedIcon: "new", "inLog" or "completed".
+local function QuestMark(frame)
+    local mark = frame.Mark
+    expect(mark:IsShown(), "a quest's mark shown")
+    if mark:GetAtlas() == "QuestNormal" then
+        expect(not mark.desaturated, "the ! in color")
+        return "new"
+    elseif mark:GetTexture() == IN_LOG_MARK then
+        expect(mark.desaturated, "a grey ?")
+        return "inLog"
+    elseif mark:GetTexture() == CHECK_MARK then
+        expect(not mark.desaturated, "a check in color")
+        return "completed"
+    end
+    error("an unknown mark")
+end
+
+local function ResultMarks(world, text)
+    Search(world, text)
+    local marks = {}
+    for _, row in ipairs(Window(world):GetRows()) do
+        table.insert(marks, row.entry.id .. ":" .. QuestMark(row))
+    end
+    return table.concat(marks, " ")
+end
+
+-- Counts the details pane's redraws for the player's progress.
+local function CountRedraws(world)
+    local details = Details(world)
+    local redraw = details.Redraw
+    local counter = { count = 0 }
+    details.Redraw = function(...)
+        counter.count = counter.count + 1
+        return redraw(...)
+    end
+    return counter
+end
+
+local function Has(world, key)
+    return Details(world):GetText():find(world.L[key], 1, true) ~= nil
+end
+
+test("quests are marked completed, in the quest log or not started, on their page and rows", function(world)
+    Open(world)
+    world.completedQuests[155] = true
+    world:SetQuests({ { questID = 166, title = "The Defias Brotherhood" } })
+    equal(ResultMarks(world, "brotherhood"), "155:completed 166:inLog", "results")
+    equal(ResultMarks(world, "warning"), "7621:new", "a quest not started keeps its !")
+
+    Encyclopedia(world):Open("quest", 166)
+    equal(QuestMark(Details(world).IconButton), "inLog", "the page's mark")
+    expect(Has(world, "interface.encyclopedia.facts.status"), "its status")
+    expect(Has(world, "interface.encyclopedia.status.inLog"), "in the quest log")
+    local previous = Details(world):GetLinkRows()[4]
+    equal(previous.Name:GetText(), "The Defias Brotherhood", "the previous quest's link")
+    equal(QuestMark(previous), "completed", "marked on its link row")
+
+    Encyclopedia(world):Open("quest", 155)
+    expect(Has(world, "interface.encyclopedia.status.completed"), "completed")
+    Encyclopedia(world):Open("quest", 7621)
+    expect(not Has(world, "interface.encyclopedia.facts.status"), "no status before it's started")
+end)
+
+test("a quest's marks change as it's accepted, turned in or abandoned, the window open", function(world)
+    Open(world)
+    Search(world, "warning")
+    Window(world):GetRows()[1]:RunScript("OnClick", "LeftButton")
+    local redraws = CountRedraws(world)
+    world:AcceptQuest({ questID = 7621, title = "A Warning" })
+    world:NextFrame()
+    equal(QuestMark(Details(world).IconButton), "inLog", "accepted: the page")
+    equal(QuestMark(Window(world):GetRows()[1]), "inLog", "and its row")
+    equal(redraws.count, 1, "drawn again once")
+
+    -- Objective progress: the same quests in the log, nothing drawn again.
+    world:Fire("QUEST_LOG_UPDATE")
+    world:Fire("QUEST_LOG_UPDATE")
+    world:NextFrame()
+    equal(redraws.count, 1, "not on objective progress")
+
+    world:AbandonQuest(7621)
+    world:NextFrame()
+    equal(QuestMark(Details(world).IconButton), "new", "abandoned")
+    equal(redraws.count, 2, "the events of one change drawn once")
+
+    world:AcceptQuest({ questID = 7621, title = "A Warning" })
+    world:TurnInQuest(7621)
+    world:NextFrame()
+    equal(QuestMark(Details(world).IconButton), "completed", "turned in")
+    expect(Has(world, "interface.encyclopedia.status.completed"), "completed")
+end)
+
+test("what changed while the window was closed shows as it opens", function(world)
+    Open(world)
+    Encyclopedia(world):Open("quest", 7621)
+    Window(world):Close()
+    world:AcceptQuest({ questID = 7621, title = "A Warning" })
+    world:NextFrame()
+    equal(QuestMark(Details(world).IconButton), "new", "not drawn while closed")
+    world:PressKey(KEY)
+    world:NextFrame()
+    equal(QuestMark(Details(world).IconButton), "inLog", "drawn as it opens")
+end)
+
+test("known spells are checked on their page, their rows and their ranks", function(world)
+    Open(world)
+    world.player.level = 60
+    world.playerSpells[116] = true
+    Search(world, "frostbolt")
+    local rows = Window(world):GetRows()
+    equal(rows[1].entry.id, 116, "Frostbolt's ranks")
+    expect(rows[1].Known:IsShown(), "a rank known: checked")
+    expect(not rows[2].Known:IsShown(), "the water elemental's isn't")
+
+    rows[1]:RunScript("OnClick", "LeftButton")
+    equal(Details(world):GetShown().id, 205, "on its second rank")
+    expect(not Details(world).IconButton.Known:IsShown(), "the second rank isn't known")
+    expect(not Has(world, "interface.encyclopedia.facts.status"), "no status")
+    local ranks = Details(world):GetRankRows()
+    equal(ranks[1].Name:GetText(), "Rank 1 " .. Encyclopedia(world).Describe.CHECK_TEXT, "the first rank checked")
+    equal(ranks[2].Name:GetText(), "Rank 2", "not the second")
+
+    -- Learned while its page is shown.
+    world:LearnSpell(205)
+    world:NextFrame()
+    expect(Details(world).IconButton.Known:IsShown(), "learned: checked")
+    expect(Has(world, "interface.encyclopedia.status.known"), "known")
+
+    -- A trainer's list.
+    Encyclopedia(world):Open("npc", 198)
+    for _, row in ipairs(Details(world):GetLinkRows()) do
+        expect(row.Known:IsShown(), row.entry.id .. " checked in his list")
+    end
+    -- A recipe, the same way.
+    Encyclopedia(world):Open("spell", 3275)
+    expect(not Details(world).IconButton.Known:IsShown(), "a recipe not learned")
+    world.playerSpells[3275] = true
+    world:Fire("NEW_RECIPE_LEARNED", 3275)
+    world:NextFrame()
+    expect(Details(world).IconButton.Known:IsShown(), "learned")
+end)
+
+test("an item's page says how many the player has, bank included", function(world)
+    Open(world)
+    world.unloadedItems[5191] = nil
+    world.itemNames[5191] = "Cruel Barb"
+    world.itemIDs.BARB1, world.counts.BARB1 = 5191, 3
+    world.bags[0][1] = "BARB1"
+    Encyclopedia(world):Open("item", 5191)
+    local text = Details(world):GetText()
+    expect(Has(world, "interface.encyclopedia.facts.owned"), "owned")
+    expect(text:find("\n3\n", 1, true), "3 in the bags, in:\n" .. text)
+
+    -- The bank's, while it's closed.
+    world.itemIDs.BARB2, world.counts.BARB2 = 5191, 2
+    world.bags[6] = { "BARB2" }
+    world:BagsChanged(6)
+    world:NextFrame()
+    text = Details(world):GetText()
+    local inBank = world.L["interface.encyclopedia.ownedInBank"]:format(5, 2)
+    expect(text:find(inBank, 1, true), inBank .. " in:\n" .. text)
+
+    world.bags[0][1], world.bags[6] = nil, {}
+    world:BagsChanged(0, 6)
+    world:NextFrame()
+    expect(not Has(world, "interface.encyclopedia.facts.owned"), "none left: not said")
+end)
+
+test("turned off, the encyclopedia stops following the player's progress", function(world)
+    Open(world)
+    Encyclopedia(world):Open("quest", 7621)
+    local redraws = CountRedraws(world)
+    world:Setting("interface.encyclopedia.enabled"):SetValue(false)
+    world:AcceptQuest({ questID = 7621, title = "A Warning" })
+    world:NextFrame()
+    equal(redraws.count, 0, "nothing drawn")
+end)

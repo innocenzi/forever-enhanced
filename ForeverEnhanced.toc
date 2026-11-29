@@ -213,6 +213,7 @@ modules\interface\encyclopedia\sources.lua
 modules\interface\encyclopedia\client.lua
 modules\interface\encyclopedia\database.lua
 modules\interface\encyclopedia\index.lua
+modules\interface\encyclopedia\progress.lua
 modules\interface\encyclopedia\describe.lua
 modules\interface\encyclopedia\loader.lua
 modules\interface\encyclopedia\details.lua

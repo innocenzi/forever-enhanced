@@ -67,6 +67,17 @@ local SERVICES = {
 local QUEST_MARK = "QuestNormal"
 -- Its height, as a share of the icon's.
 local MARK_SCALE = 0.62
+-- The player's progress (progress.lua), drawn as the game does: a quest in
+-- the log is a grey question mark (the gossip window's, for a quest not yet
+-- complete), a completed quest a check mark, as tall as the quest's mark; a
+-- known spell has a check in its icon's corner.
+local QUEST_IN_LOG_MARK = "Interface\\GossipFrame\\ActiveQuestIcon"
+local CHECK_MARK = "Interface\\RaidFrame\\ReadyCheck-Ready"
+-- The known spell's check, as a share of the icon's size, and how far past
+-- its corner it sits.
+local KNOWN_SCALE, KNOWN_OVERHANG = 0.5, 3
+-- A check after a text (a spell's rank known), as tall as the text.
+Describe.CHECK_TEXT = ("|T%s:0|t"):format(CHECK_MARK)
 local OTHER_OBJECT_ICON = "Interface\\Icons\\INV_Misc_Gear_01"
 
 local function ObjectIcon(record)
@@ -153,7 +164,8 @@ local BORDER_GREY = 0.45
 
 -- Adds an icon of `size` to `frame`, centered on its LEFT at `x` (or on its
 -- CENTER when x is nil): frame.Icon, frame.Ring, frame.Border, frame.Mark
--- (a quest's mark, in the icon's middle).
+-- (a quest's mark, in the icon's middle), frame.Known (a known spell's
+-- check, in its corner).
 function Describe:CreateFramedIcon(frame, size, x)
     local icon = frame:CreateTexture(nil, "ARTWORK")
     icon:SetSize(size, size)
@@ -170,19 +182,43 @@ function Describe:CreateFramedIcon(frame, size, x)
     local border = frame:CreateTexture(nil, "OVERLAY")
     border:SetTexture(BORDER)
     border:SetAllPoints(icon)
-    -- At the atlas's own proportions, smaller than the icon, as the game
-    -- draws it beside a quest's name.
     local mark = frame:CreateTexture(nil, "ARTWORK")
+    mark:SetPoint("CENTER", icon)
+    frame.markSize = size * MARK_SCALE
+    local known = frame:CreateTexture(nil, "OVERLAY", nil, 1)
+    known:SetTexture(CHECK_MARK)
+    known:SetSize(size * KNOWN_SCALE, size * KNOWN_SCALE)
+    known:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", KNOWN_OVERHANG, -KNOWN_OVERHANG)
+    known:Hide()
+    frame.Icon, frame.Ring, frame.Border, frame.Mark, frame.Known = icon, ring, border, mark, known
+end
+
+-- A quest's mark by the player's progress: "!" to pick it up, at the atlas's
+-- own proportions (as the game draws it beside a quest's name), a grey "?"
+-- while in the quest log, a check once completed.
+local function DrawQuestMark(frame, questID)
+    local mark, size = frame.Mark, frame.markSize
+    local state = questID and Encyclopedia.Progress:GetQuestState(questID)
+    if state then
+        mark:SetTexture(state == "inLog" and QUEST_IN_LOG_MARK or CHECK_MARK)
+        mark:SetDesaturated(state == "inLog")
+        mark:SetSize(size, size)
+        return
+    end
     mark:SetAtlas(QUEST_MARK)
+    mark:SetDesaturated(false)
     local info = C_Texture.GetAtlasInfo(QUEST_MARK)
-    local scale = info and size * MARK_SCALE / math.max(info.width, info.height, 1)
+    local scale = info and size / math.max(info.width, info.height, 1)
     if scale then
         mark:SetSize(info.width * scale, info.height * scale)
     else
-        mark:SetSize(size * MARK_SCALE, size * MARK_SCALE)
+        mark:SetSize(size, size)
     end
-    mark:SetPoint("CENTER", icon)
-    frame.Icon, frame.Ring, frame.Border, frame.Mark = icon, ring, border, mark
+end
+
+-- Shows or hides the known spell's check on a frame of CreateFramedIcon.
+function Describe:ShowKnown(frame, known)
+    frame.Known:SetShown(known)
 end
 
 -- Draws the entry's icon on a frame of CreateFramedIcon, framed. `round`:
@@ -190,6 +226,10 @@ end
 function Describe:DrawFramedIcon(frame, kind, record, round)
     local mark = self:SetIcon(frame.Icon, kind, record)
     frame.Mark:SetShown(mark)
+    if mark then
+        DrawQuestMark(frame, kind == "quest" and record and record.id)
+    end
+    self:ShowKnown(frame, kind == "spell" and record ~= nil and Encyclopedia.Progress:IsSpellKnown(record.id))
     local portrait = round or (record and record.displayID ~= nil)
     if round then
         SetRound(frame.Icon, true)
@@ -517,6 +557,37 @@ function Describe:GetSkillLine(record)
         return L["interface.encyclopedia.skillRank"]:format(name, record.skillRank)
     end
     return name
+end
+
+-- The player's progress ------------------------------------------------------------
+
+-- A quest's state for the player, and its color: "Completed" (green), "In
+-- quest log"; nil when not started.
+function Describe:GetQuestStatus(record)
+    local state = Encyclopedia.Progress:GetQuestState(record.id)
+    if state == "completed" then
+        return L["interface.encyclopedia.status.completed"], GREEN_FONT_COLOR
+    elseif state == "inLog" then
+        return L["interface.encyclopedia.status.inLog"]
+    end
+end
+
+-- "Learned" (green) for a spell the player knows, else nil.
+function Describe:GetSpellStatus(record)
+    if Encyclopedia.Progress:IsSpellKnown(record.id) then
+        return L["interface.encyclopedia.status.known"], GREEN_FONT_COLOR
+    end
+end
+
+-- How many of an item the player has: "12", "12 (3 in bank)"; nil for none.
+function Describe:GetOwned(record)
+    local total, inBank = Encyclopedia.Progress:GetItemCount(record.id)
+    if total <= 0 then
+        return nil
+    elseif inBank > 0 then
+        return L["interface.encyclopedia.ownedInBank"]:format(total, inBank)
+    end
+    return tostring(total)
 end
 
 -- Money as the game writes it ("1g 20s"); nil for none.

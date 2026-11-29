@@ -460,9 +460,11 @@ function Region:SetHeight(height)
 end
 
 -- A path the client can't resolve shows nothing: catch one that lost its separators.
+-- A texture replaces an atlas, and an atlas a texture.
 function Region:SetTexture(texture)
     assert(type(texture) ~= "string" or texture:find("[\\/]"), "texture path without separators: " .. tostring(texture))
     self.texture = texture
+    self.atlas = nil
 end
 
 -- Edit boxes fire OnTextChanged (userInput false) when set from code.
@@ -935,6 +937,7 @@ end
 
 function Region:SetAtlas(atlas)
     self.atlas = atlas
+    self.texture = nil
 end
 
 function Region:GetTexture()
@@ -1881,12 +1884,19 @@ C_Item = {
         world.cursorAction, world.cursorActionItem = itemID, true
         world:Fire("CURSOR_CHANGED")
     end,
-    -- Without its include flags: the bags only.
-    GetItemCount = function(itemID)
+    -- The bags (the reagent bag included); with includeBank, the bank's tabs
+    -- too, open or not (the client knows what the bank holds away from it).
+    GetItemCount = function(itemID, includeBank)
         local count = 0
-        for _, guid in pairs(world.bags[0]) do
-            if ItemID(guid) == itemID then
-                count = count + StackCount(guid)
+        for bagID, bag in pairs(world.bags) do
+            local isBag = bagID >= Enum.BagIndex.Backpack and bagID <= Enum.BagIndex.ReagentBag
+            local isBank = bagID >= Enum.BagIndex.CharacterBankTab_1 and bagID <= Enum.BagIndex.CharacterBankTab_3
+            if isBag or (isBank and includeBank) then
+                for _, guid in pairs(bag) do
+                    if ItemID(guid) == itemID then
+                        count = count + StackCount(guid)
+                    end
+                end
             end
         end
         return count
@@ -6434,6 +6444,21 @@ function world:TurnInQuest(questID)
     self:Fire("QUEST_LOG_UPDATE")
 end
 
+-- The player abandons a quest: it leaves the log and the watch list, not completed.
+function world:AbandonQuest(questID)
+    if C_QuestLog.GetQuestWatchType(questID) then
+        C_QuestLog.RemoveQuestWatch(questID)
+    end
+    for index, quest in ipairs(self.questLog) do
+        if quest.questID == questID then
+            table.remove(self.questLog, index)
+            break
+        end
+    end
+    self:Fire("QUEST_REMOVED", questID)
+    self:Fire("QUEST_LOG_UPDATE")
+end
+
 -- An objective's text as the client words it, from QUEST_ITEMS_NEEDED: "3/10
 -- Crispy Bat Wing", "Steak de loup : 3/10". WoW's format takes positional
 -- arguments ("%2$d"), Lua's doesn't: substitute them here.
@@ -9169,9 +9194,12 @@ function world:LevelUp(level)
     self.player.level = level
 end
 
--- A trainer teaching the spell (a new rank keeps its name).
+-- A trainer teaching the spell (a new rank keeps its name): the player knows
+-- it (IsPlayerSpell), then the spellbook changes.
 function world:LearnSpell(spellID)
+    self.playerSpells[spellID] = true
     self:Fire("LEARNED_SPELL_IN_SKILL_LINE", spellID, 1, false)
+    self:Fire("SPELLS_CHANGED")
 end
 
 -- Like learning a new rank: the game marks the slot new, and its buttons show it.

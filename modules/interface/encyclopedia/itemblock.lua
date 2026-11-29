@@ -5,7 +5,7 @@
 --             right on one line, in the game's colors;
 --   effects   Use:, Equip:, Chance on hit: in green, wrapped;
 --   then      its requirements (red when unmet), its flavor text;
---   facts     a quest item, how it binds, "Unique", its sell price, its
+--   facts     how many the player has (bank included), a quest item, how it binds, "Unique", its sell price, its
 --             auction price (the lowest seen, while inventory.auction is on)
 --             and its source ("World drop", "Fishing"), in the details pane's
 --             grid.
@@ -147,6 +147,7 @@ function ItemBlock:Draw(layout, record)
         layout:Text(line.leftText, "GameFontNormal", Describe:RGB(line.leftColor or NORMAL_FONT_COLOR))
     end
     layout:Facts({
+        { label = L["interface.encyclopedia.facts.owned"], value = Describe:GetOwned(record) },
         { label = L["interface.encyclopedia.facts.type"], value = groups.questItem },
         { label = L["interface.encyclopedia.facts.binds"], value = groups.binds },
         { label = L["interface.encyclopedia.facts.limit"], value = groups.unique },

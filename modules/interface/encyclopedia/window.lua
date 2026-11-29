@@ -5,8 +5,10 @@
 -- A result row (Describe:CreateEntryRow): the entry's icon (its shape says
 -- the kind: an NPC's round portrait, an item's square icon), its name, a grey
 -- line saying what or where it is, and on the right an NPC's or a quest's
--- level colored by difficulty, an NPC's rank under it. The row of the result
--- the shown entry was opened from stays marked while links lead on.
+-- level colored by difficulty, an NPC's rank under it. A quest's mark and a
+-- spell's check say the player's progress (progress.lua; a spell's when a
+-- rank is known). The row of the result the shown entry was opened from stays
+-- marked while links lead on.
 --
 -- Keys, in the search box: Up and Down move through the results, showing
 -- each; Enter shows the one picked (the first by default). Opened by its key,
@@ -109,6 +111,9 @@ local function DrawRows()
                 rank = Describe:GetRank(record)
             end
             Describe:DrawEntryRow(row, entry.kind, record, level, color, rank, subtitle)
+            if record and entry.kind == "spell" then
+                Describe:ShowKnown(row, Encyclopedia.Progress:IsAnyRankKnown(record))
+            end
             row.Selected:SetShown(SameEntry(entry, picked))
         end
     end
@@ -424,6 +429,9 @@ local function CreateWindow()
     frame:HookScript("OnShow", function()
         Encyclopedia.Index:Build()
         QueueSearch()
+        if Encyclopedia.Progress:TakeChanges() then
+            Encyclopedia.Details:Redraw()
+        end
     end)
 end
 
@@ -506,6 +514,13 @@ function Window:RedrawEntry(kind, id)
             DrawRows()
             return
         end
+    end
+end
+
+-- The rows shown are drawn again: the player's progress changed (progress.lua).
+function Window:RedrawRows()
+    if self:IsShown() then
+        DrawRows()
     end
 end
 

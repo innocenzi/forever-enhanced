@@ -5,7 +5,7 @@
 --                on one line, in the game's colors, as its tooltip pairs them;
 --   description  what it does, in gold, wrapped;
 --   then         what else the tooltip says after it, drawn like its stats;
---   facts        the classes learning it, its skill line (and the skill a
+--   facts        whether the player knows it, the classes learning it, its skill line (and the skill a
 --                recipe needs), the level it needs and what trainers ask, in
 --                the details pane's grid.
 -- Its name and rank are the header's. A spell whose data hasn't loaded waits
@@ -88,7 +88,9 @@ function SpellBlock:Draw(layout, record)
         return
     end
     DrawLines(layout, record)
+    local status, statusColor = Describe:GetSpellStatus(record)
     layout:Facts({
+        { label = L["interface.encyclopedia.facts.status"], value = status, color = statusColor },
         { label = L["interface.encyclopedia.facts.class"], value = Describe:GetClasses(record) },
         { label = L["interface.encyclopedia.facts.skillLine"], value = Describe:GetSkillLine(record) },
         { label = L["interface.encyclopedia.facts.requiredLevel"], value = (Describe:GetRequiredLevel(record)) },
