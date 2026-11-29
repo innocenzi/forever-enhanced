@@ -79,7 +79,7 @@ local KNOWN_SCALE, KNOWN_OVERHANG = 0.5, 3
 -- A check after a text (a spell's rank known), as tall as the text.
 Describe.CHECK_TEXT = ("|T%s:0|t"):format(CHECK_MARK)
 -- A faction's crest, as Forever's unit frames draw a player's: a quest of the
--- other faction only bears it in lists, beside its level.
+-- other faction only bears it in lists, in place of its level.
 local FACTION_CRESTS = {
     A = "UI-HUD-UnitFrame-SmallCircle-Alliance",
     H = "UI-HUD-UnitFrame-SmallCircle-Horde",
@@ -268,8 +268,8 @@ Describe.SUBTITLE_COLOR = CreateColor(0.72, 0.72, 0.72)
 local ROW_GAP = 8
 -- From the row's edge to its texts: on the left without an icon, on the right.
 local ROW_LEFT_INSET, ROW_RIGHT_INSET = 6, 4
--- A faction's crest, centered on the row, before the value.
-local CREST_SIZE = 18
+-- A faction's crest, in the value's place, centered on the row.
+local CREST_SIZE = 22
 -- Two lines sit this far above and below the row's middle.
 local LINE_OFFSET = 1
 
@@ -330,15 +330,16 @@ end
 
 -- Lays out the texts of a row of CreateEntryRow, once they are set.
 function Describe:LayOutEntryRow(row)
-    local valueWidth = math.max(row.valueWidth, row.Value:GetStringWidth(), row.Note:GetStringWidth())
+    local crestWidth = row.Crest:IsShown() and CREST_SIZE or 0
+    local valueWidth = math.max(row.valueWidth, crestWidth, row.Value:GetStringWidth(), row.Note:GetStringWidth())
     local valueLeft = -(ROW_RIGHT_INSET + valueWidth)
     AnchorLines(row, row.Value, row.Note, row, "RIGHT", valueLeft, -ROW_RIGHT_INSET)
-    local nameRight = valueWidth > 0 and valueLeft - ROW_GAP or -ROW_RIGHT_INSET
-    if row.Crest:IsShown() then
+    if crestWidth > 0 then
+        -- Its right edge where the levels' is.
         row.Crest:ClearAllPoints()
-        row.Crest:SetPoint("RIGHT", row, "RIGHT", nameRight, 0)
-        nameRight = nameRight - CREST_SIZE - ROW_GAP
+        row.Crest:SetPoint("RIGHT", row, "RIGHT", -ROW_RIGHT_INSET, 0)
     end
+    local nameRight = valueWidth > 0 and valueLeft - ROW_GAP or -ROW_RIGHT_INSET
     if row.Icon then
         AnchorLines(row, row.Name, row.Subtitle, row.Icon, "RIGHT", ROW_GAP, nameRight)
     else
@@ -348,20 +349,23 @@ end
 
 -- Draws an entry on a row of CreateEntryRow with an icon: its framed icon,
 -- its name in its color, its grey line (`subtitle`, else GetSubtitle's), and
--- on the right `value` (in `valueColor`, see RGB) with `note` under it.
+-- on the right `value` (in `valueColor`, see RGB) with `note` under it; a
+-- quest of the other faction only, its crest instead (its level matters
+-- little to a player who can't take it).
 function Describe:DrawEntryRow(row, kind, record, value, valueColor, note, subtitle)
     self:DrawFramedIcon(row, kind, record)
     row.Name:SetText(self:GetName(record))
     row.Name:SetTextColor(self:GetColor(record))
     row.Subtitle:SetText(subtitle or (record and self:GetSubtitle(record)) or "")
-    row.Value:SetText(value or "")
-    row.Value:SetTextColor(self:RGB(valueColor))
-    row.Note:SetText(note or "")
     local other = kind == "quest" and self:GetOtherFaction(record) or nil
     if other then
         row.Crest:SetAtlas(FACTION_CRESTS[other])
+        value, note = nil, nil
     end
     row.Crest:SetShown(other ~= nil)
+    row.Value:SetText(value or "")
+    row.Value:SetTextColor(self:RGB(valueColor))
+    row.Note:SetText(note or "")
     self:LayOutEntryRow(row)
 end
 

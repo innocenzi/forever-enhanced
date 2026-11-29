@@ -6,10 +6,10 @@
 -- the kind: an NPC's round portrait, an item's square icon), its name, a grey
 -- line saying what or where it is, and on the right an NPC's or a quest's
 -- level colored by difficulty, an NPC's rank under it; a quest of the other
--- faction only bears its crest, listed after the player's. A quest's mark and a
--- spell's check say the player's progress (progress.lua; a spell's when a
--- rank is known). The row of the result the shown entry was opened from stays
--- marked while links lead on.
+-- faction only bears its crest instead of its level, listed after the
+-- player's. A quest's mark and a spell's check say the player's progress
+-- (progress.lua; a spell's when a rank is known). The row of the result the
+-- shown entry was opened from stays marked while links lead on.
 --
 -- Keys, in the search box: Up and Down move through the results, showing
 -- each; Enter shows the one picked (the first by default). Opened by its key,

@@ -1169,6 +1169,8 @@ test("a recipe shows what it makes and needs; items say what makes them and what
         "Frostbolt|Rank 1|4",
         "the book teaches Frostbolt"
     )
+    -- An Alliance player: the next quest, the Alliance's, shows its level.
+    world.player.faction = "Alliance"
     Encyclopedia(world):Open("quest", 155)
     equal(
         SectionRows(world, world.L["interface.encyclopedia.sections.quest.rewardSpells"]),
@@ -1580,7 +1582,8 @@ test("the other faction's quests come after the player's, bearing their faction'
     world.player.faction = "Horde"
     equal(ResultCrests(world, "defias brotherhood"), "155 9166 166:A", "the Horde's first")
     local row = Window(world):GetRows()[3]
-    equal(row.Note:GetText(), "", "nothing written under its level")
+    equal(row.Value:GetText() .. row.Note:GetText(), "", "in place of its level")
+    equal(Window(world):GetRows()[2].Value:GetText(), "22", "the Horde's keeps its level")
 
     Encyclopedia(world):Open("quest", 166)
     equal(Crest(Details(world):GetLinkRows()[4]), "155", "a quest for both factions bears none")
