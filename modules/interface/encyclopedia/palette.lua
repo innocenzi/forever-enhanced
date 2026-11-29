@@ -1,18 +1,19 @@
 -- Search in the command palette (part "palette"): text starting with "?"
 -- ("?vancleef") lists the encyclopedia's best entries for the rest instead of
--- commands, each named with its kind (a quest of the other faction only:
--- "Horde quest"); Enter opens the window on it. Without
+-- commands, each named with its kind (a quest of the other faction only
+-- after its crest); Enter opens the window on it. Without
 -- it the palette lists commands only, its empty text saying the prefix. The
 -- search index starts building once "?" is typed, the palette saying it's
 -- loading until it's built.
 
 local _, ns = ...
 
-local L = ns.L
 local Encyclopedia = ns:GetFeature("interface", "encyclopedia")
 
 local PREFIX = "?"
 local MAX_ENTRIES = 30
+-- A faction's crest before a quest's kind, in pixels.
+local CREST_SIZE = 14
 
 ns:AddCommandProvider(Encyclopedia, {
     id = "entries",
@@ -31,13 +32,16 @@ ns:AddCommandProvider(Encyclopedia, {
             local entry = entries[index]
             local record = Encyclopedia.Sources:Get(entry.kind, entry.id)
             if record and record.name then
-                -- A quest of the other faction only says whose it is.
-                local other = Encyclopedia.Describe:GetOtherFaction(record) and record.side
+                local label = Encyclopedia.Kinds:GetName(entry.kind)
+                -- A quest of the other faction only bears its crest.
+                local other = Encyclopedia.Describe:GetOtherFaction(record)
+                if other then
+                    label = Encyclopedia.Describe:GetFactionMarkup(other, CREST_SIZE) .. " " .. label
+                end
                 table.insert(found, {
                     id = entry.kind .. "." .. entry.id,
                     title = record.name,
-                    label = other and L["interface.encyclopedia.otherFactionQuest." .. other]
-                        or Encyclopedia.Kinds:GetName(entry.kind),
+                    label = label,
                     run = function()
                         Encyclopedia:Open(entry.kind, entry.id, entry.ids)
                     end,

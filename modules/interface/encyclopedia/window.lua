@@ -5,8 +5,8 @@
 -- A result row (Describe:CreateEntryRow): the entry's icon (its shape says
 -- the kind: an NPC's round portrait, an item's square icon), its name, a grey
 -- line saying what or where it is, and on the right an NPC's or a quest's
--- level colored by difficulty, an NPC's rank under it (a quest's faction, for
--- one of the other faction only, listed after the player's). A quest's mark and a
+-- level colored by difficulty, an NPC's rank under it; a quest of the other
+-- faction only bears its crest, listed after the player's. A quest's mark and a
 -- spell's check say the player's progress (progress.lua; a spell's when a
 -- rank is known). The row of the result the shown entry was opened from stays
 -- marked while links lead on.
@@ -110,8 +110,6 @@ local function DrawRows()
             end
             if record and entry.kind == "npc" then
                 rank = Describe:GetRank(record)
-            elseif record and entry.kind == "quest" then
-                rank = Describe:GetOtherFaction(record)
             end
             Describe:DrawEntryRow(row, entry.kind, record, level, color, rank, subtitle)
             if record and entry.kind == "spell" then

@@ -1531,6 +1531,8 @@ end)
 
 -- Factions ----------------------------------------------------------------------
 
+local CRESTS = { A = "UI-HUD-UnitFrame-SmallCircle-Alliance", H = "UI-HUD-UnitFrame-SmallCircle-Horde" }
+
 -- The quests of UseData, and the Horde's own Defias Brotherhood (whose
 -- previous quest is the Alliance's 155).
 local function UseFactionQuests(world)
@@ -1549,41 +1551,54 @@ local function OpenWithFactionQuests(world)
     end
 end
 
--- Each result row: its ID, and the note under its level.
-local function ResultNotes(world, text)
+-- A row's ID, and the faction its crest shows ("A", "H"), if any.
+local function Crest(row)
+    if not row.Crest:IsShown() then
+        return row.entry.id .. ""
+    end
+    for side, atlas in pairs(CRESTS) do
+        if row.Crest:GetAtlas() == atlas then
+            return row.entry.id .. ":" .. side
+        end
+    end
+    error("an unknown crest")
+end
+
+local function ResultCrests(world, text)
     Search(world, text)
     local rows = {}
     for _, row in ipairs(Window(world):GetRows()) do
-        table.insert(rows, row.entry.id .. ":" .. (row.Note:GetText() or ""))
+        table.insert(rows, Crest(row))
     end
     return table.concat(rows, " ")
 end
 
-test("the other faction's quests come after the player's, their faction under their level", function(world)
+test("the other faction's quests come after the player's, bearing their faction's crest", function(world)
     OpenWithFactionQuests(world)
     world.player.faction = "Alliance"
-    equal(ResultNotes(world, "defias brotherhood"), "155: 166: 9166:Horde", "the Alliance's first")
+    equal(ResultCrests(world, "defias brotherhood"), "155 166 9166:H", "the Alliance's first")
     world.player.faction = "Horde"
-    equal(
-        ResultNotes(world, "defias brotherhood"),
-        "155: 9166: 166:" .. world.L["interface.encyclopedia.side.A"],
-        "the Horde's first"
-    )
+    equal(ResultCrests(world, "defias brotherhood"), "155 9166 166:A", "the Horde's first")
+    local row = Window(world):GetRows()[3]
+    equal(row.Note:GetText(), "", "nothing written under its level")
+
     Encyclopedia(world):Open("quest", 166)
-    local previous = Details(world):GetLinkRows()[4]
-    equal(previous.entry.id, 155, "a quest for both factions")
-    equal(previous.Note:GetText(), "", "says no faction")
+    equal(Crest(Details(world):GetLinkRows()[4]), "155", "a quest for both factions bears none")
     Encyclopedia(world):Open("quest", 155)
-    local notes = {}
-    for _, row in ipairs(Details(world):GetLinkRows()) do
-        if row.entry.kind == "quest" then
-            table.insert(notes, row.entry.id .. ":" .. row.Note:GetText())
+    local crests = {}
+    for _, link in ipairs(Details(world):GetLinkRows()) do
+        if link.entry.kind == "quest" then
+            table.insert(crests, Crest(link))
         end
     end
-    equal(table.concat(notes, " "), "166:" .. world.L["interface.encyclopedia.side.A"], "its next quest's faction")
+    equal(table.concat(crests, " "), "166:A", "its next quest's, in its links")
+    Encyclopedia(world):Open("npc", 639)
+    for _, link in ipairs(Details(world):GetLinkRows()) do
+        expect(not link.Crest:IsShown(), "an item bears none")
+    end
 end)
 
-test("the palette names a quest of the other faction by its faction", function(world)
+test("the palette names a quest of the other faction after its crest", function(world)
     UseFactionQuests(world)
     world.player.faction = "Alliance"
     world:Bind("CTRL-K", "FOREVERENHANCED_PALETTE")
@@ -1601,12 +1616,13 @@ test("the palette names a quest of the other faction by its faction", function(w
             .. " interface.encyclopedia.providers.entries.quest.9166",
         "the Alliance's first"
     )
+    local quest = world.L["interface.encyclopedia.kinds.quest"]
     local labels = {}
     for _, fontString in ipairs(world.fontStrings) do
         if fontString:IsVisible() and fontString.text then
             labels[fontString.text] = (labels[fontString.text] or 0) + 1
         end
     end
-    equal(labels[world.L["interface.encyclopedia.otherFactionQuest.H"]], 1, "the Horde's named by its faction")
-    equal(labels[world.L["interface.encyclopedia.kinds.quest"]], 2, "the others by their kind")
+    equal(labels["|A:" .. CRESTS.H .. ":14:14|a " .. quest], 1, "the Horde's after its crest")
+    equal(labels[quest], 2, "the others by their kind alone")
 end)

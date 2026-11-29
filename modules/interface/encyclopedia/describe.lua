@@ -78,6 +78,12 @@ local CHECK_MARK = "Interface\\RaidFrame\\ReadyCheck-Ready"
 local KNOWN_SCALE, KNOWN_OVERHANG = 0.5, 3
 -- A check after a text (a spell's rank known), as tall as the text.
 Describe.CHECK_TEXT = ("|T%s:0|t"):format(CHECK_MARK)
+-- A faction's crest, as Forever's unit frames draw a player's: a quest of the
+-- other faction only bears it in lists, beside its level.
+local FACTION_CRESTS = {
+    A = "UI-HUD-UnitFrame-SmallCircle-Alliance",
+    H = "UI-HUD-UnitFrame-SmallCircle-Horde",
+}
 local OTHER_OBJECT_ICON = "Interface\\Icons\\INV_Misc_Gear_01"
 
 local function ObjectIcon(record)
@@ -262,6 +268,8 @@ Describe.SUBTITLE_COLOR = CreateColor(0.72, 0.72, 0.72)
 local ROW_GAP = 8
 -- From the row's edge to its texts: on the left without an icon, on the right.
 local ROW_LEFT_INSET, ROW_RIGHT_INSET = 6, 4
+-- A faction's crest, centered on the row, before the value.
+local CREST_SIZE = 18
 -- Two lines sit this far above and below the row's middle.
 local LINE_OFFSET = 1
 
@@ -272,8 +280,9 @@ local function RowText(row, font, justify)
     return text
 end
 
--- A row in `parent`: row.Name, row.Subtitle, row.Value and row.Note, and
--- with an `iconSize`, a framed icon centered on its left at `iconX`.
+-- A row in `parent`: row.Name, row.Subtitle, row.Value and row.Note,
+-- row.Crest (a faction's, hidden), and with an `iconSize`, a framed icon
+-- centered on its left at `iconX`.
 -- `valueWidth`: the least width of the value's column, for names to end in
 -- line in a list whose values vary (levels).
 function Describe:CreateEntryRow(parent, iconSize, iconX, valueWidth)
@@ -287,6 +296,9 @@ function Describe:CreateEntryRow(parent, iconSize, iconX, valueWidth)
     row.Subtitle:SetTextColor(self.SUBTITLE_COLOR:GetRGB())
     row.Value = RowText(row, "GameFontHighlight", "RIGHT")
     row.Note = RowText(row, "GameFontNormalSmall", "RIGHT")
+    row.Crest = row:CreateTexture(nil, "ARTWORK")
+    row.Crest:SetSize(CREST_SIZE, CREST_SIZE)
+    row.Crest:Hide()
     row.valueWidth = valueWidth or 0
     return row
 end
@@ -322,6 +334,11 @@ function Describe:LayOutEntryRow(row)
     local valueLeft = -(ROW_RIGHT_INSET + valueWidth)
     AnchorLines(row, row.Value, row.Note, row, "RIGHT", valueLeft, -ROW_RIGHT_INSET)
     local nameRight = valueWidth > 0 and valueLeft - ROW_GAP or -ROW_RIGHT_INSET
+    if row.Crest:IsShown() then
+        row.Crest:ClearAllPoints()
+        row.Crest:SetPoint("RIGHT", row, "RIGHT", nameRight, 0)
+        nameRight = nameRight - CREST_SIZE - ROW_GAP
+    end
     if row.Icon then
         AnchorLines(row, row.Name, row.Subtitle, row.Icon, "RIGHT", ROW_GAP, nameRight)
     else
@@ -340,6 +357,11 @@ function Describe:DrawEntryRow(row, kind, record, value, valueColor, note, subti
     row.Value:SetText(value or "")
     row.Value:SetTextColor(self:RGB(valueColor))
     row.Note:SetText(note or "")
+    local other = kind == "quest" and self:GetOtherFaction(record) or nil
+    if other then
+        row.Crest:SetAtlas(FACTION_CRESTS[other])
+    end
+    row.Crest:SetShown(other ~= nil)
     self:LayOutEntryRow(row)
 end
 
@@ -605,14 +627,18 @@ function Describe:GetOtherSide()
     end
 end
 
--- A quest of the other faction only: its faction's name ("Horde"), said
--- under its level in lists, as an NPC's rank is; nil for one the player can
--- take.
+-- A quest of the other faction only: its side ("A", "H"), its crest drawn
+-- beside it in lists; nil for one the player can take.
 function Describe:GetOtherFaction(record)
     local other = self:GetOtherSide()
-    if other and record.kind == "quest" and record.side == other then
-        return self:GetSide(record)
+    if other and record and record.kind == "quest" and record.side == other then
+        return other
     end
+end
+
+-- The crest of a side ("A", "H") as text markup, `size` pixels.
+function Describe:GetFactionMarkup(side, size)
+    return ("|A:%s:%d:%d|a"):format(FACTION_CRESTS[side], size, size)
 end
 
 function Describe:GetSide(record)
