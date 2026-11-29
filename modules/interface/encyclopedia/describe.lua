@@ -213,8 +213,9 @@ end
 
 -- What lights a row (or a button like one, Back) under the mouse.
 Describe.HIGHLIGHT_TEXTURE = "Interface\\FriendsFrame\\UI-FriendsFrame-HighlightBar"
--- The row picked (the results' entry shown, a spell's rank shown).
-Describe.SELECTED_TEXTURE = "Interface\\FriendsFrame\\UI-FriendsFrame-HighlightBar-Blue"
+-- The row picked (the results' entry shown, a spell's rank shown), lit like
+-- the friends list's: blue, light enough to read the grey line through.
+local SELECTED_TEXTURE = "Interface\\FriendsFrame\\UI-FriendsFrame-HighlightBar-Blue"
 -- The grey line under a name, readable on a highlighted row too.
 Describe.SUBTITLE_COLOR = CreateColor(0.72, 0.72, 0.72)
 -- From the icon to the texts, and from the texts to the value.
@@ -250,6 +251,15 @@ function Describe:CreateEntryRow(parent, iconSize, iconX, valueWidth)
     return row
 end
 
+-- Adds row.Selected to a row of CreateEntryRow: the mark of the row picked,
+-- shown by its list.
+function Describe:AddSelectedTexture(row)
+    row.Selected = row:CreateTexture(nil, "BACKGROUND")
+    row.Selected:SetAllPoints()
+    row.Selected:SetTexture(SELECTED_TEXTURE)
+    row.Selected:SetBlendMode("ADD")
+end
+
 -- `upper` and `lower` from `leftTo`'s `leftPoint` (at leftX) to the row's
 -- RIGHT (at rightX): two lines, or `upper` alone when `lower` is empty.
 local function AnchorLines(row, upper, lower, leftTo, leftPoint, leftX, rightX)
@@ -280,17 +290,33 @@ function Describe:LayOutEntryRow(row)
 end
 
 -- Draws an entry on a row of CreateEntryRow with an icon: its framed icon,
--- its name in its color, its grey line, and on the right `value` (in
--- `valueColor`, see RGB) with `note` under it.
-function Describe:DrawEntryRow(row, kind, record, value, valueColor, note)
+-- its name in its color, its grey line (`subtitle`, else GetSubtitle's), and
+-- on the right `value` (in `valueColor`, see RGB) with `note` under it.
+function Describe:DrawEntryRow(row, kind, record, value, valueColor, note, subtitle)
     self:DrawFramedIcon(row, kind, record)
     row.Name:SetText(self:GetName(record))
     row.Name:SetTextColor(self:GetColor(record))
-    row.Subtitle:SetText(record and self:GetSubtitle(record) or "")
+    row.Subtitle:SetText(subtitle or (record and self:GetSubtitle(record)) or "")
     row.Value:SetText(value or "")
     row.Value:SetTextColor(self:RGB(valueColor))
     row.Note:SetText(note or "")
     self:LayOutEntryRow(row)
+end
+
+-- Shows the game's tooltip of an item or a spell by `owner`; returns whether
+-- it did (other kinds have none).
+function Describe:SetEntryTooltip(owner, kind, id)
+    if kind ~= "item" and kind ~= "spell" then
+        return false
+    end
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    if kind == "item" then
+        GameTooltip:SetItemByID(id)
+    else
+        GameTooltip:SetSpellByID(id)
+    end
+    GameTooltip:Show()
+    return true
 end
 
 -- Levels ------------------------------------------------------------------------------
@@ -304,6 +330,16 @@ function Describe:GetLevel(record)
     local maxLevel = record.maxLevel or minLevel
     local text = maxLevel > minLevel and ("%d-%d"):format(minLevel, maxLevel) or tostring(minLevel)
     return text, GetQuestDifficultyColor(maxLevel)
+end
+
+-- The level a quest or a spell needs ("14"), and its color by difficulty for
+-- the player; nil at level 1, which needs none.
+function Describe:GetRequiredLevel(record)
+    local level = record.requiredLevel
+    if not level or level <= 1 then
+        return nil
+    end
+    return tostring(level), GetQuestDifficultyColor(level)
 end
 
 -- "Elite", "Rare Elite", "Boss", "Rare", or nil.
@@ -357,7 +393,8 @@ function Describe:GetSubtitle(record)
         return record.itemSubType
     elseif kind == "spell" then
         -- Its rank tells a spell's ranks apart (a trainer's list); a recipe
-        -- says its profession. A search result says its skill line (window.lua).
+        -- says its profession. A search result, every rank in one, is given
+        -- its skill line instead (window.lua).
         return record.spellRank or record.skillName
     elseif kind == "object" then
         return self:GetServiceName(record) or self:GetPlace(record)
@@ -482,8 +519,8 @@ function Describe:GetSkillLine(record)
     return name
 end
 
--- What a trainer asks, as the game writes money.
-function Describe:GetCost(copper)
+-- Money as the game writes it ("1g 20s"); nil for none.
+function Describe:GetMoney(copper)
     return copper and copper > 0 and GetMoneyString(copper, true) or nil
 end
 

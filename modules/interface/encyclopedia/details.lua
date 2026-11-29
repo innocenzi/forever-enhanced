@@ -4,10 +4,10 @@
 --   Header    its icon (an item's framed in its quality color, an NPC's
 --             round portrait, a quest's mark), name, an NPC's title or a
 --             spell's rank or else the kind, and its level on the right,
---             colored by difficulty, its rank under it.
+--             colored by difficulty, an NPC's rank (Elite) under it.
 --   Body      by kind: an item's own lines (itemblock.lua, from the client's
 --             tooltip data, laid out here instead of a tooltip), a spell's
---             (spellblock.lua, the same way); an NPC's
+--             (spellblock.lua, the same way) and its ranks; an NPC's
 --             model, then its facts (type, reaction, health, roles); an
 --             object's (what it is, the professions it serves, the skill it
 --             needs); a quest's facts, objectives and rewards (item buttons,
@@ -251,14 +251,8 @@ end
 -- Header ----------------------------------------------------------------------------
 
 local function OnIconEnter(button)
-    if shown and (shown.kind == "item" or shown.kind == "spell") then
-        GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
-        if shown.kind == "item" then
-            GameTooltip:SetItemByID(shown.id)
-        else
-            GameTooltip:SetSpellByID(shown.id)
-        end
-        GameTooltip:Show()
+    if shown then
+        Describe:SetEntryTooltip(button, shown.kind, shown.id)
     end
 end
 
@@ -460,9 +454,7 @@ local function CreateReward(parent)
         callbacks.open("item", self.itemID)
     end)
     button:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetItemByID(self.itemID)
-        GameTooltip:Show()
+        Describe:SetEntryTooltip(self, "item", self.itemID)
     end)
     button:SetScript("OnLeave", GameTooltip_Hide)
     return button
@@ -490,10 +482,9 @@ local function DrawRewards(title, links)
 end
 
 local function DrawQuest(record)
-    local requiredLevel = record.requiredLevel and record.requiredLevel > 0 and tostring(record.requiredLevel) or nil
     Layout:Facts({
         { label = L["interface.encyclopedia.facts.zone"], value = Describe:GetPlace(record) },
-        { label = L["interface.encyclopedia.facts.requiredLevel"], value = requiredLevel },
+        { label = L["interface.encyclopedia.facts.requiredLevel"], value = (Describe:GetRequiredLevel(record)) },
         { label = L["interface.encyclopedia.facts.side"], value = Describe:GetSide(record) },
         { label = L["interface.encyclopedia.facts.questType"], value = Describe:GetTags(record) },
     })
@@ -517,22 +508,16 @@ end
 -- Items and spells show their tooltip; NPCs, quests and objects their name and what they are.
 local function OnLinkEnter(row)
     local entry = row.entry
-    if not entry then
+    if not entry or Describe:SetEntryTooltip(row, entry.kind, entry.id) then
         return
     end
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-    if entry.kind == "item" then
-        GameTooltip:SetItemByID(entry.id)
-    elseif entry.kind == "spell" then
-        GameTooltip:SetSpellByID(entry.id)
-    else
-        local linked = Encyclopedia.Sources:Get(entry.kind, entry.id)
-        GameTooltip:SetText(Describe:GetName(linked), Describe:GetColor(linked))
-        GameTooltip:AddLine(Encyclopedia.Kinds:GetName(entry.kind), NORMAL_FONT_COLOR:GetRGB())
-        local subtitle = linked and Describe:GetSubtitle(linked)
-        if subtitle then
-            GameTooltip:AddLine(subtitle, HIGHLIGHT_FONT_COLOR:GetRGB())
-        end
+    local linked = Encyclopedia.Sources:Get(entry.kind, entry.id)
+    GameTooltip:SetText(Describe:GetName(linked), Describe:GetColor(linked))
+    GameTooltip:AddLine(Encyclopedia.Kinds:GetName(entry.kind), NORMAL_FONT_COLOR:GetRGB())
+    local subtitle = linked and Describe:GetSubtitle(linked)
+    if subtitle then
+        GameTooltip:AddLine(subtitle, HIGHLIGHT_FONT_COLOR:GetRGB())
     end
     GameTooltip:Show()
 end
@@ -566,14 +551,14 @@ local function DrawLink(entry, section)
     row.entry = entry
     local linked = Encyclopedia.Sources:Get(entry.kind, entry.id)
     local value, color
-    if section.chances then
+    if section.value == "chance" then
         value = Describe:GetChance(entry, linked)
-    elseif section.counts then
+    elseif section.value == "count" then
         value = entry.count and L["interface.encyclopedia.count"]:format(entry.count)
-    elseif section.costs then
-        value = Describe:GetCost(entry.cost)
+    elseif section.value == "cost" then
+        value = Describe:GetMoney(entry.cost)
     elseif linked and entry.kind == "spell" then
-        value = linked.requiredLevel and linked.requiredLevel > 1 and tostring(linked.requiredLevel) or nil
+        value, color = Describe:GetRequiredLevel(linked)
     elseif linked then
         value, color = Describe:GetLevel(linked)
     end
@@ -584,19 +569,22 @@ end
 
 -- Ranks ------------------------------------------------------------------------------
 
--- A spell's ranks, as a search result opens them: on the highest rank the
--- player's level allows, else the lowest.
+-- The rank a search result (every rank of a spell, `ids`) opens on: the
+-- highest the player's level allows, else the lowest.
 local function RankForPlayer(ids)
-    local ranks = Encyclopedia.Database:GetSpellRanks(ids[1])
     local level = UnitLevel("player")
-    local picked = ranks[1]
-    for _, spellID in ipairs(ranks) do
+    local picked, pickedLevel, lowest, lowestLevel
+    for _, spellID in ipairs(ids) do
         local rank = Encyclopedia.Sources:Get("spell", spellID)
-        if ((rank and rank.requiredLevel) or 0) <= level then
-            picked = spellID
+        local required = rank and rank.requiredLevel or 0
+        if required <= level and (not pickedLevel or required >= pickedLevel) then
+            picked, pickedLevel = spellID, required
+        end
+        if not lowestLevel or required < lowestLevel then
+            lowest, lowestLevel = spellID, required
         end
     end
-    return picked
+    return picked or lowest
 end
 
 local function OnRankClick(row)
@@ -606,17 +594,12 @@ local function OnRankClick(row)
 end
 
 local function OnRankEnter(row)
-    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-    GameTooltip:SetSpellByID(row.spellID)
-    GameTooltip:Show()
+    Describe:SetEntryTooltip(row, "spell", row.spellID)
 end
 
 local function CreateRankRow(parent)
     local row = Describe:CreateEntryRow(parent)
-    row.Selected = row:CreateTexture(nil, "BACKGROUND")
-    row.Selected:SetAllPoints()
-    row.Selected:SetTexture(Describe.SELECTED_TEXTURE)
-    row.Selected:SetBlendMode("ADD")
+    Describe:AddSelectedTexture(row)
     row:SetScript("OnClick", OnRankClick)
     row:SetScript("OnEnter", OnRankEnter)
     row:SetScript("OnLeave", GameTooltip_Hide)
@@ -630,21 +613,24 @@ local rankRows = {}
 -- "Apprentice"; else its place) and the level it needs, the one shown
 -- marked; a click opens another.
 local function DrawRanks(record)
-    local ranks = Encyclopedia.Database:GetSpellRanks(record.id)
-    if #ranks < 2 then
+    local ranks = record.links.ranks
+    if not ranks then
         return
     end
     Layout:Section(Encyclopedia.Kinds:GetSectionTitle("spell", "ranks"), #ranks)
-    for index, spellID in ipairs(ranks) do
-        local rank = Encyclopedia.Sources:Get("spell", spellID)
+    for index, link in ipairs(ranks) do
+        local rank = Encyclopedia.Sources:Get("spell", link.id)
         local row = Layout:Row("rank", CreateRankRow, RANK_HEIGHT)
-        row.spellID = spellID
+        row.spellID = link.id
         local text = rank and rank.spellRank or L["interface.encyclopedia.rankNumber"]:format(index)
         row.Name:SetText(text)
-        local level = rank and rank.requiredLevel
-        row.Value:SetText(level and level > 0 and tostring(level) or "")
-        row.Value:SetTextColor(Describe:RGB(level and level > 0 and GetQuestDifficultyColor(level) or nil))
-        row.Selected:SetShown(spellID == record.id)
+        local level, color
+        if rank then
+            level, color = Describe:GetRequiredLevel(rank)
+        end
+        row.Value:SetText(level or "")
+        row.Value:SetTextColor(Describe:RGB(color))
+        row.Selected:SetShown(link.id == record.id)
         Describe:LayOutEntryRow(row)
         Layout:Record(text)
         table.insert(rankRows, row)
@@ -656,7 +642,7 @@ local function DrawSections(record)
         local list = record.links[section.id]
         if list and #list > 0 and not section.drawnInBody then
             Layout:Section(Encyclopedia.Kinds:GetSectionTitle(record.kind, section.id), #list)
-            list = section.chances and SortedByChance(list) or list
+            list = section.value == "chance" and SortedByChance(list) or list
             for index = 1, math.min(#list, MAX_LINKS) do
                 DrawLink(list[index], section)
             end

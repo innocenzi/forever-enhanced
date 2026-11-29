@@ -15,7 +15,8 @@
 -- kind, in its letters' order below, then ID), its fields separated by tabs (empty:
 -- none; trailing ones left out, but a record keeps at least its second), lists
 -- by commas. A record is found by its ID when asked for and read then: nothing
--- is kept but the strings.
+-- is kept but the strings, and what SPELLS and SKILLS hold, read in one pass
+-- (where each spell's line starts, its skill line, its ranks: ReadSpells).
 --   ITEMS    id, name, quality, droppedBy (NPCs; "*": a world drop, dropped
 --            by too many to list), containedInObjects, containedInItems,
 --            soldBy (NPCs), rewardFrom (quests), startsQuest, fishedIn
@@ -106,22 +107,8 @@ function Database:IsAvailable()
     return HasData()
 end
 
--- The fields of the line starting with `key` in `text`, or nil.
-local function FindRecord(text, key)
-    if not text then
-        return nil
-    end
-    local head = key .. "\t"
-    local start
-    if text:sub(1, #head) == head then
-        start = 1
-    else
-        local at = text:find("\n" .. head, 1, true)
-        if not at then
-            return nil
-        end
-        start = at + 1
-    end
+-- The fields of the line of `text` starting at `start`.
+local function LineFields(text, start)
     local stop = text:find("\n", start, true)
     local line = text:sub(start, stop and stop - 1 or -1)
     local fields = {}
@@ -129,6 +116,19 @@ local function FindRecord(text, key)
         fields[#fields + 1] = field
     end
     return fields
+end
+
+-- The fields of the line starting with `key` in `text`, or nil.
+local function FindRecord(text, key)
+    if not text then
+        return nil
+    end
+    local head = key .. "\t"
+    if text:sub(1, #head) == head then
+        return LineFields(text, 1)
+    end
+    local at = text:find("\n" .. head, 1, true)
+    return at and LineFields(text, at + 1)
 end
 
 local UNESCAPES = { n = "\n", ["\\"] = "\\" }
@@ -145,31 +145,18 @@ local function Number(field)
 end
 
 -- Links to the entries of `kind` listed in `field` ("12:30,34"), added to
--- `links`: { kind, id, chance } (chance: percent, or nil when unknown).
-local function AddLinks(links, kind, field)
-    for id, chance in (field or ""):gmatch("(%d+):?([%d.]*)") do
-        links[#links + 1] = { kind = kind, id = tonumber(id), chance = tonumber(chance) }
-    end
-    return links
-end
-
-local function Links(kind, field)
-    local links = AddLinks({}, kind, field)
-    return #links > 0 and links or nil
-end
-
--- Links to the entries of `kind` listed in `field` ("12:4,34"), added to
--- `links`: { kind, id, [key] } (key: "count" or "cost", its number after the
--- colon, else `default`).
-local function AddNumberedLinks(links, kind, field, key, default)
-    for id, number in (field or ""):gmatch("(%d+):?(%d*)") do
+-- `links`: { kind, id, [key] }, the number after the colon, else `default`.
+-- key: "chance" (percent, nil when unknown) by default, "count" or "cost".
+local function AddLinks(links, kind, field, key, default)
+    key = key or "chance"
+    for id, number in (field or ""):gmatch("(%d+):?([%d.]*)") do
         links[#links + 1] = { kind = kind, id = tonumber(id), [key] = tonumber(number) or default }
     end
     return links
 end
 
-local function NumberedLinks(kind, field, key, default)
-    local links = AddNumberedLinks({}, kind, field, key, default)
+local function Links(kind, field, key, default)
+    local links = AddLinks({}, kind, field, key, default)
     return #links > 0 and links or nil
 end
 
@@ -391,18 +378,102 @@ function READERS.object(fields, id)
     }
 end
 
+-- Skill lines' names, read when first asked for: { skills, names = the
+-- SKILLS and NAMES texts read, english = { [skillLine] = SKILLS' name } (one
+-- pass over SKILLS), byID = { [skillLine] = its name in the client's
+-- language, or false } }.
+local skillNames
+
 -- A skill line's name ("Frost", "Alchemy"), from SKILLS.
 local function SkillName(field)
     local skillLine = Number(field)
-    local skill = skillLine and FindRecord(Encyclopedia.Data.SKILLS, tostring(skillLine))
-    return skill and (Translation("skill", skillLine) or Text(skill[2])) or nil
+    if not skillLine then
+        return nil
+    end
+    local data = Encyclopedia.Data
+    if not skillNames or skillNames.skills ~= data.SKILLS or skillNames.names ~= data.NAMES then
+        skillNames = { skills = data.SKILLS, names = data.NAMES, english = {}, byID = {} }
+        for id, name in (data.SKILLS or ""):gmatch("(%d+)\t([^\t\n]*)[^\n]*") do
+            skillNames.english[tonumber(id)] = name
+        end
+    end
+    local name = skillNames.byID[skillLine]
+    if name == nil then
+        local english = skillNames.english[skillLine]
+        name = english and (Translation("skill", skillLine) or Text(english)) or false
+        skillNames.byID[skillLine] = name
+    end
+    return name or nil
+end
+
+-- What SPELLS holds, read in one pass when first needed: { text = the SPELLS
+-- text read, ids = every spell's ID, in ID order, skillLines = { [id] = its
+-- skill line }, starts = { [id] = where its line starts in text }, ofSkill =
+-- { [skillLine] = its spells' IDs, in ID order }, ranks = { [skillLine] =
+-- { [the client's name] = its spells of that name, in rank order } }, filled
+-- for a skill line when first asked for }.
+local spells
+
+local function ReadSpells()
+    local text = Encyclopedia.Data.SPELLS
+    if spells and spells.text == text then
+        return spells
+    end
+    spells = { text = text, ids = {}, skillLines = {}, starts = {}, ofSkill = {}, ranks = {} }
+    -- Each match takes its whole line: the next one starts at the next line's ID.
+    for start, id, skillLine in (text or ""):gmatch("()(%d+)\t?(%d*)[^\n]*") do
+        id, skillLine = tonumber(id), tonumber(skillLine)
+        spells.ids[#spells.ids + 1] = id
+        spells.starts[id] = start
+        if skillLine then
+            spells.skillLines[id] = skillLine
+            spells.ofSkill[skillLine] = spells.ofSkill[skillLine] or {}
+            table.insert(spells.ofSkill[skillLine], id)
+        end
+    end
+    return spells
+end
+
+-- The spells of a skill line by their client's name, each name's in rank
+-- order: by required level, then skill rank, then ID.
+local function RanksOfSkill(skillLine)
+    local read = ReadSpells()
+    local byName = read.ranks[skillLine]
+    if byName then
+        return byName
+    end
+    byName = {}
+    local levels, skillRanks = {}, {}
+    for _, id in ipairs(read.ofSkill[skillLine] or {}) do
+        local name = C_Spell.GetSpellName(id)
+        if name then
+            byName[name] = byName[name] or {}
+            table.insert(byName[name], id)
+            -- SPELLS' fields: requiredLevel, skillRank.
+            local fields = LineFields(read.text, read.starts[id])
+            levels[id], skillRanks[id] = Number(fields[4]) or 0, Number(fields[5]) or 0
+        end
+    end
+    local function Before(a, b)
+        if levels[a] ~= levels[b] then
+            return levels[a] < levels[b]
+        elseif skillRanks[a] ~= skillRanks[b] then
+            return skillRanks[a] < skillRanks[b]
+        end
+        return a < b
+    end
+    for _, ids in pairs(byName) do
+        table.sort(ids, Before)
+    end
+    read.ranks[skillLine] = byName
+    return byName
 end
 
 -- A spell's relations, its name being the client's (client.lua).
 function READERS.spell(fields)
     local cost = Number(fields[6])
     -- Trainers, each with what it asks (the usual cost unless it says another), then items.
-    local taughtBy = AddNumberedLinks({}, "npc", fields[7], "cost", cost)
+    local taughtBy = AddLinks({}, "npc", fields[7], "cost", cost)
     AddLinks(taughtBy, "item", fields[8])
     return {
         skillLine = Number(fields[2]),
@@ -415,14 +486,21 @@ function READERS.spell(fields)
             taughtBy = #taughtBy > 0 and taughtBy or nil,
             rewardFrom = Links("quest", fields[9]),
             -- A product's count only when it isn't one.
-            creates = NumberedLinks("item", fields[10], "count"),
-            reagents = NumberedLinks("item", fields[11], "count"),
+            creates = Links("item", fields[10], "count"),
+            reagents = Links("item", fields[11], "count"),
         },
     }
 end
 
 function Database:Get(kind, id)
-    local fields = FindRecord(Encyclopedia.Data[TABLES[kind]], tostring(id))
+    local fields
+    if kind == "spell" then
+        local read = ReadSpells()
+        local start = read.starts[id]
+        fields = start and LineFields(read.text, start)
+    else
+        fields = FindRecord(Encyclopedia.Data[TABLES[kind]], tostring(id))
+    end
     return fields and READERS[kind](fields, id)
 end
 
@@ -457,59 +535,20 @@ end
 
 -- Calls callback(spellID, skillLine) for each spell the database lists, in ID order.
 function Database:ForEachSpell(callback)
-    for id, skillLine in (Encyclopedia.Data.SPELLS or ""):gmatch("(%d+)\t?(%d*)[^\n]*") do
-        callback(tonumber(id), tonumber(skillLine))
+    local read = ReadSpells()
+    for _, id in ipairs(read.ids) do
+        callback(id, read.skillLines[id])
     end
-end
-
--- [skillLine] = its spells' IDs, read from SPELLS (that text: spellsOfSkillText).
-local spellsOfSkill, spellsOfSkillText
-
-local function SpellsOfSkill(skillLine)
-    local text = Encyclopedia.Data.SPELLS
-    if spellsOfSkillText ~= text then
-        spellsOfSkill, spellsOfSkillText = {}, text
-        Database:ForEachSpell(function(spellID, skill)
-            if skill then
-                spellsOfSkill[skill] = spellsOfSkill[skill] or {}
-                table.insert(spellsOfSkill[skill], spellID)
-            end
-        end)
-    end
-    return spellsOfSkill[skillLine] or {}
 end
 
 -- The ranks of a spell, itself included: the spells of its skill line with
 -- its name (as the client names them), by required level, then skill rank,
--- then ID. Just itself for a spell we don't list.
+-- then ID. Just itself for a spell we don't list. Shared: read it, don't
+-- change it.
 function Database:GetSpellRanks(spellID)
-    local record = self:Get("spell", spellID)
+    local skillLine = ReadSpells().skillLines[spellID]
     local name = C_Spell.GetSpellName(spellID)
-    if not record or not record.skillLine or not name then
-        return { spellID }
-    end
-    local ranks, records = {}, {}
-    for _, id in ipairs(SpellsOfSkill(record.skillLine)) do
-        if C_Spell.GetSpellName(id) == name then
-            table.insert(ranks, id)
-            records[id] = self:Get("spell", id)
-        end
-    end
-    local function Order(id)
-        local rank = records[id]
-        return rank.requiredLevel or 0, rank.skillRank or 0
-    end
-    table.sort(ranks, function(a, b)
-        local levelA, skillA = Order(a)
-        local levelB, skillB = Order(b)
-        if levelA ~= levelB then
-            return levelA < levelB
-        elseif skillA ~= skillB then
-            return skillA < skillB
-        end
-        return a < b
-    end)
-    return ranks
+    return skillLine and name and RanksOfSkill(skillLine)[name] or { spellID }
 end
 
 Encyclopedia:RegisterSource(Database)

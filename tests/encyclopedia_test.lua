@@ -1009,6 +1009,9 @@ test("our database reads spells and what teaches them, the client names them", f
     equal(taughtBy[2].kind .. ":" .. taughtBy[2].id, "item:3090", "then by a book")
     equal(frostbolt.links.rewardFrom[1].id, 155, "and a quest")
     equal(sources:Get("spell", 205).links.taughtBy[1].cost, 250, "a trainer asking more says so")
+    local ranks = frostbolt.links.ranks
+    equal(#ranks .. ":" .. ranks[1].id .. "," .. ranks[2].id, "2:116,205", "its ranks, by level")
+    equal(sources:Get("spell", 6000).links.ranks, nil, "none for a spell alone on its skill line")
 
     local bandage = sources:Get("spell", 3275)
     equal(bandage.spellRank, nil, "no rank")

@@ -65,14 +65,14 @@ end
 
 local sections = {}
 
--- section: { id, kind, order, chances, counts, costs, drawnInBody }: the
--- links record.links[id] of an entry of `kind`, titled
--- <module>.<feature>.sections.<kind>.<id>; chances: its links are drops, each
--- with its chance; counts: a link may have a count (a recipe's reagents, how
--- many it makes), shown on the right; costs: a link may have a cost (what a
--- trainer asks), shown on the right; drawnInBody: the details pane draws them
--- its own way in the entry's body (a quest's rewards, as item buttons), not
--- as rows.
+-- section: { id, kind, order, value, drawnInBody }: the links
+-- record.links[id] of an entry of `kind`, titled
+-- <module>.<feature>.sections.<kind>.<id>; value: what a link carries, shown
+-- on the right instead of the linked entry's level: "chance" (its links are
+-- drops, the most likely first), "count" (a recipe's reagents, how many it
+-- makes) or "cost" (what a trainer asks); drawnInBody: the details pane draws
+-- them its own way in the entry's body (a quest's rewards, as item buttons;
+-- a spell's ranks), not as rows.
 function Kinds:AddSection(section)
     assert(byID[section.kind], "unknown kind " .. tostring(section.kind))
     sections[section.kind] = sections[section.kind] or {}
@@ -100,11 +100,16 @@ local SECTIONS = {
     -- taughtBy: trainers (NPCs) and the items teaching it, in one list.
     spell = { "ranks", "creates", "reagents", "taughtBy", "rewardFrom" },
 }
--- Sections of drops, their links carrying a chance, shown on the right.
-local CHANCES = { droppedBy = true, containedIn = true, drops = true, contains = true }
--- Sections whose links carry a count, or a cost, by kind.
-local COUNTS = { spell = { creates = true, reagents = true } }
-local COSTS = { spell = { taughtBy = true } }
+-- What the links of a section carry (a section's value).
+local VALUES = {
+    droppedBy = "chance",
+    containedIn = "chance",
+    drops = "chance",
+    contains = "chance",
+    creates = "count",
+    reagents = "count",
+    taughtBy = "cost",
+}
 -- Sections drawn in the entry's body (details.lua).
 local IN_BODY = { quest = { rewards = true }, spell = { ranks = true } }
 
@@ -114,9 +119,7 @@ for kind, ids in pairs(SECTIONS) do
             id = id,
             kind = kind,
             order = index * 10,
-            chances = CHANCES[id],
-            counts = COUNTS[kind] and COUNTS[kind][id] or nil,
-            costs = COSTS[kind] and COSTS[kind][id] or nil,
+            value = VALUES[id],
             drawnInBody = IN_BODY[kind] and IN_BODY[kind][id] or nil,
         })
     end

@@ -7,12 +7,13 @@
 -- tables come back unnamed), so every item is listed and named by our
 -- database (database.lua), and named here when the client can. The details
 -- pane asks for the data of the item it shows; once it loads, the item's
--- merged record is forgotten and merged again with its name (itemblock.lua).
+-- merged record is forgotten and merged again with its name (loader.lua).
 --
 -- Spells: our database lists them (its SPELLS, without names) and how they
 -- relate; the client names every one of them, with its icon and rank
--- ("Rank 3"), from its own tables. What a spell does (its tooltip) loads like
--- an item's data (spellblock.lua).
+-- ("Rank 3"), from its own tables, and so tells its ranks: the spells of its
+-- skill line with its name (Database:GetSpellRanks). What a spell does (its
+-- tooltip) loads like an item's data (loader.lua).
 
 local _, ns = ...
 
@@ -49,7 +50,6 @@ local ClientSpells = {
     priority = 10,
     kinds = { spell = true },
 }
-Encyclopedia.ClientSpells = ClientSpells
 
 -- Only the spells our database lists are searched: our data loads first.
 function ClientSpells:IsAvailable()
@@ -69,11 +69,21 @@ function ClientSpells:Get(_, spellID)
         return nil
     end
     local rank = C_Spell.GetSpellSubtext(spellID)
+    -- Its ranks, itself included, when it has several.
+    local ranks
+    local rankIDs = Encyclopedia.Database:GetSpellRanks(spellID)
+    if #rankIDs > 1 then
+        ranks = {}
+        for index, id in ipairs(rankIDs) do
+            ranks[index] = { kind = "spell", id = id }
+        end
+    end
     return {
         name = name,
         icon = C_Spell.GetSpellTexture(spellID),
         -- "Rank 3"; empty for a spell without ranks.
         spellRank = rank ~= "" and rank or nil,
+        links = { ranks = ranks },
     }
 end
 

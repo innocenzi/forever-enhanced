@@ -56,8 +56,6 @@ local COUNT_X = 6
 local WOWHEAD_HEIGHT = 22
 local WOWHEAD_Y = -3
 local PORTRAIT = "Interface\\Icons\\INV_Misc_Book_09"
--- The row of the entry shown is lit like the friends list's: blue, light
--- enough to read the grey line through.
 
 local frame, searchBox, dropdown, list, scrollThumb, countText, listEmptyText, wowheadButton
 -- Each row's entry, { kind, id, ids }, is row.entry.
@@ -95,7 +93,14 @@ local function DrawRows()
         row.entry = entry
         row:SetShown(entry ~= nil)
         if entry then
-            local record = Encyclopedia.Sources:GetGroup(entry.kind, entry.ids or { entry.id })
+            local record, subtitle
+            if entry.kind == "spell" then
+                -- Every rank in one entry: the first's record, under its skill line, not a rank.
+                record = Encyclopedia.Sources:Get(entry.kind, entry.id)
+                subtitle = record and (record.skillName or "")
+            else
+                record = Encyclopedia.Sources:GetGroup(entry.kind, entry.ids or { entry.id })
+            end
             local level, color, rank
             if record and (entry.kind == "npc" or entry.kind == "quest") then
                 level, color = Describe:GetLevel(record)
@@ -103,12 +108,7 @@ local function DrawRows()
             if record and entry.kind == "npc" then
                 rank = Describe:GetRank(record)
             end
-            Describe:DrawEntryRow(row, entry.kind, record, level, color, rank)
-            if record and entry.kind == "spell" then
-                -- Every rank in one entry: its skill line, not a rank.
-                row.Subtitle:SetText(record.skillName or "")
-                Describe:LayOutEntryRow(row)
-            end
+            Describe:DrawEntryRow(row, entry.kind, record, level, color, rank, subtitle)
             row.Selected:SetShown(SameEntry(entry, picked))
         end
     end
@@ -297,14 +297,8 @@ end
 
 local function OnRowEnter(row)
     local entry = row.entry
-    if entry and (entry.kind == "item" or entry.kind == "spell") then
-        GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-        if entry.kind == "item" then
-            GameTooltip:SetItemByID(entry.id)
-        else
-            GameTooltip:SetSpellByID(entry.id)
-        end
-        GameTooltip:Show()
+    if entry then
+        Describe:SetEntryTooltip(row, entry.kind, entry.id)
     end
 end
 
@@ -314,10 +308,7 @@ local function CreateRow(index)
     local top = -LIST_INSET - (index - 1) * ROW_HEIGHT
     row:SetPoint("TOPLEFT", list, "TOPLEFT", LIST_INSET, top)
     row:SetPoint("TOPRIGHT", list, "TOPRIGHT", -LIST_INSET - SCROLL_WIDTH, top)
-    row.Selected = row:CreateTexture(nil, "BACKGROUND")
-    row.Selected:SetAllPoints()
-    row.Selected:SetTexture(Describe.SELECTED_TEXTURE)
-    row.Selected:SetBlendMode("ADD")
+    Describe:AddSelectedTexture(row)
     row:SetScript("OnClick", OnRowClick)
     row:SetScript("OnEnter", OnRowEnter)
     row:SetScript("OnLeave", GameTooltip_Hide)
