@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.11.1 - 2026-11-29
+
+
+### Features
+- **interface:** show items' auction prices in the encyclopedia
+
+
+### Fixes
+- **inventory:** name the auction house mark like the auction prices in French
+- **core:** name the auction house, add-ons, action bars and Key Bindings the same way across French text
+
 ## 1.11.0 - 2026-11-29
 
 
