@@ -30,7 +30,7 @@
 --   wowhead.lua   the Wowhead link's dialog
 --   window.lua    the journal window
 --   palette.lua   the command palette's search (part "palette")
---   menus.lua     "Open in encyclopedia" in the item menu and the quest tracker's
+--   menus.lua     "Open in encyclopedia" in the item menu and quests' menus
 --                 (parts "itemMenu" and "questMenu")
 
 local _, ns = ...

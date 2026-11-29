@@ -4943,6 +4943,20 @@ function world:OpenQuestTrackerMenu(questID)
     return self.contextMenu.root.children
 end
 
+-- Right Click on a quest's title in the quest log beside the world map
+-- (QuestMapLogTitleButton_CreateContextMenu), or the quest details window's
+-- options (`popup`): the menu's owner, that title or window, holds the quest
+-- in its questID. Its entries.
+function world:OpenQuestLogMenu(questID, popup)
+    local owner = CreateFrame("Button")
+    owner.questID = questID
+    MenuUtil.CreateContextMenu(owner, function(_, rootDescription)
+        rootDescription:SetTag(popup and "MENU_QUEST_LOG_POPUP_DETAIL_FRAME" or "MENU_QUEST_MAP_LOG_TITLE")
+        rootDescription:CreateButton("Abandon", NoOp)
+    end)
+    return self.contextMenu.root.children
+end
+
 -- The map position of a world position (yards on a continent), like the
 -- client: outside 0..1 when it's off the map, nil when the map is elsewhere.
 C_Map.GetMapPosFromWorldPos = function(continentID, worldPosition, uiMapID)

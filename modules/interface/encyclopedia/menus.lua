@@ -1,13 +1,14 @@
 -- "Open in encyclopedia" in the item menu (Alt Right Click on a bag or bank
--- item, part "itemMenu") and in the menu of a quest in Blizzard's objective
--- tracker (Right Click on its title, part "questMenu"): the window opens on
--- that item or quest.
+-- item, part "itemMenu") and in a quest's menu (part "questMenu"): Right Click
+-- on it in the quest log beside the world map, in Blizzard's objective tracker,
+-- or the quest details window's options. The window opens on that item or quest.
 --
--- The quest tracker's menu (Blizzard_ObjectiveTracker, which may load after
--- us) doesn't say which quest it is for: the quest is the block under the
--- mouse, as for the recipe tracker's (professions.plans). The entry goes last,
--- added by a menu modifier installed once, which does nothing while the part
--- is off.
+-- The quest menus get the entry last, from menu modifiers installed once (the
+-- tracker's addon need not be loaded yet), which do nothing while the part is
+-- off. Blizzard calls them through its callback registry, so they leave its
+-- map and quest log untainted. The quest log's menus are opened on a frame
+-- holding the quest (its questID), the tracker's isn't: there the quest is the
+-- block under the mouse, as for the recipe tracker's (professions.plans).
 
 local _, ns = ...
 
@@ -20,8 +21,6 @@ local QuestMenu = {}
 Encyclopedia.QuestMenu = QuestMenu
 
 local MENU_ORDER = 30
-local TRACKER_ADDON = "Blizzard_ObjectiveTracker"
-local QUEST_MENU_TAG = "MENU_QUEST_OBJECTIVE_TRACKER"
 
 -- Item menu ---------------------------------------------------------------------
 
@@ -54,7 +53,7 @@ function ItemMenu:Disable()
     ns:RefreshItemButtons()
 end
 
--- Quest tracker's menu ------------------------------------------------------------
+-- Quest menus ---------------------------------------------------------------------
 
 local installed = false
 
@@ -65,7 +64,7 @@ local function IsQuestBlock(frame)
     return type(id) == "number" and id > 0 and QuestObjectiveTracker:GetExistingBlock(id) == frame
 end
 
--- The quest of the block under the mouse, or nil.
+-- The quest of the tracker's block under the mouse, or nil.
 local function QuestUnderMouse()
     for _, focus in ipairs(GetMouseFoci()) do
         local frame = focus
@@ -78,44 +77,41 @@ local function QuestUnderMouse()
     end
 end
 
-local function AddQuestMenuEntry(_, rootDescription)
-    if not Encyclopedia:IsPartActive("questMenu") then
-        return
-    end
-    local questID = QuestUnderMouse()
-    if not questID then
-        return
-    end
-    rootDescription:CreateButton(ns.L["interface.encyclopedia.open"], function()
-        Encyclopedia:Open("quest", questID)
-    end)
+-- The quest of the frame a quest log menu was opened on: a title of the log,
+-- or the quest details window.
+local function OwnerQuest(owner)
+    local questID = owner and owner.questID
+    return type(questID) == "number" and questID > 0 and questID or nil
 end
+
+-- Each quest menu's tag, and how it tells its quest.
+local QUEST_MENUS = {
+    MENU_QUEST_MAP_LOG_TITLE = OwnerQuest,
+    MENU_QUEST_LOG_POPUP_DETAIL_FRAME = OwnerQuest,
+    MENU_QUEST_OBJECTIVE_TRACKER = QuestUnderMouse,
+}
 
 local function Install()
     installed = true
-    Menu.ModifyMenu(QUEST_MENU_TAG, AddQuestMenuEntry)
+    for tag, GetQuest in pairs(QUEST_MENUS) do
+        Menu.ModifyMenu(tag, function(owner, rootDescription)
+            if not Encyclopedia:IsPartActive("questMenu") then
+                return
+            end
+            local questID = GetQuest(owner)
+            if questID then
+                rootDescription:CreateButton(ns.L["interface.encyclopedia.open"], function()
+                    Encyclopedia:Open("quest", questID)
+                end)
+            end
+        end)
+    end
 end
-
-local loadListener = ns:CreateEventListener({
-    ADDON_LOADED = function(self, addonName)
-        if addonName == TRACKER_ADDON then
-            self:Stop()
-            Install()
-        end
-    end,
-})
 
 function QuestMenu:Enable()
-    if installed then
-        return
-    end
-    if C_AddOns.IsAddOnLoaded(TRACKER_ADDON) then
+    if not installed then
         Install()
-    else
-        loadListener:Start()
     end
 end
 
-function QuestMenu:Disable()
-    loadListener:Stop()
-end
+function QuestMenu:Disable() end

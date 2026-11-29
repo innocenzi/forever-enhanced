@@ -971,6 +971,24 @@ test("a tracked quest's menu has no entry with its setting or the feature off", 
     expect(not Entry(), "none with the feature off")
 end)
 
+test("Open in encyclopedia in the quest log's menus opens the window on the quest", function(world)
+    UseData(world)
+    for _, popup in ipairs({ false, true }) do
+        local where = popup and "the details window's options" or "a title of the log"
+        local entry = world:MenuEntry(world:OpenQuestLogMenu(166, popup), world.L["interface.encyclopedia.open"])
+        expect(entry, "menu entry in " .. where)
+        world:ClickMenuEntry(entry)
+        local shown = Details(world):GetShown()
+        equal(shown.kind .. ":" .. shown.id, "quest:166", "that quest, from " .. where)
+        Window(world):Close()
+    end
+    world:Setting("interface.encyclopedia.questMenu"):SetValue(false)
+    expect(
+        not world:MenuEntry(world:OpenQuestLogMenu(166), world.L["interface.encyclopedia.open"]),
+        "none with the setting off"
+    )
+end)
+
 test("turning it off closes the window and forgets the index", function(world)
     Open(world)
     world:Setting("interface.encyclopedia.enabled"):SetValue(false)
