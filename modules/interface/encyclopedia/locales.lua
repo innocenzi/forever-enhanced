@@ -150,7 +150,7 @@ ns:RegisterLocale("frFR", {
     ["interface.encyclopedia.title"] = "Encyclopédie",
     ["interface.encyclopedia.description"] = "Ajoute une fenêtre pour consulter objets, PNJ, quêtes, entités et sorts\194\160: où les trouver, qui les lâche, les vend ou les enseigne, et les quêtes liées.",
     ["interface.encyclopedia.key"] = "Touche de l’encyclopédie",
-    ["interface.encyclopedia.key.tooltip"] = "Définit la touche qui ouvre l’encyclopédie, aussi présente dans les raccourcis. Clic droit pour l’effacer.",
+    ["interface.encyclopedia.key.tooltip"] = "Définit la touche qui ouvre l’encyclopédie, aussi présente dans les Raccourcis. Clic droit pour l’effacer.",
     ["interface.encyclopedia.itemMenu"] = "Ouvrir depuis le menu des objets",
     ["interface.encyclopedia.itemMenu.tooltip"] = "Ajoute «\194\160Ouvrir dans l’encyclopédie\194\160» quand vous faites un Alt-clic droit sur un objet de vos sacs ou de votre banque.",
     ["interface.encyclopedia.questMenu"] = "Ouvrir depuis les menus des quêtes",

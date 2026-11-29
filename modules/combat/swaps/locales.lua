@@ -21,7 +21,7 @@ ns:RegisterLocale("frFR", {
     ["combat.swaps.description"] = "Affiche un sort à la place d’un autre sur vos barres d’actions tant que vous pouvez le lancer.",
     ["combat.swaps.edit"] = "Modifier",
     ["combat.swaps.commands.edit"] = "Modifier les remplacements de sorts",
-    ["combat.swaps.commands.edit.keywords"] = "barres d’action remplacer",
+    ["combat.swaps.commands.edit.keywords"] = "barres d’actions remplacer",
     ["combat.swaps.editor.hint"] = "Le sort de droite remplace celui de gauche sur vos barres d’actions tant que vous pouvez le lancer.",
     ["combat.swaps.editor.original"] = "Sort à remplacer",
     ["combat.swaps.editor.replacement"] = "Remplacer par",

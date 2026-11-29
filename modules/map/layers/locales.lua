@@ -35,7 +35,7 @@ ns:RegisterLocale("enUS", {
 
 ns:RegisterLocale("frFR", {
     ["map.layers.title"] = "Changement de couche",
-    ["map.layers.description"] = "Affiche votre couche dans l’infobulle du nom de la zone, au-dessus de la minicarte. « Changer de couche », dans le menu de votre portrait, demande aux joueurs qui utilisent l’addon LayerSwap de vous inviter sur la leur.",
+    ["map.layers.description"] = "Affiche votre couche dans l’infobulle du nom de la zone, au-dessus de la minicarte. « Changer de couche », dans le menu de votre portrait, demande aux joueurs qui utilisent l’add-on LayerSwap de vous inviter sur la leur.",
     ["map.layers.key"] = "Touche de changement de couche",
     ["map.layers.key.tooltip"] = "Définit la touche de « Changer de couche », du menu de votre portrait, aussi présente dans les Raccourcis. Clic droit pour l’effacer.",
     ["map.layers.accept"] = "Accepter automatiquement",

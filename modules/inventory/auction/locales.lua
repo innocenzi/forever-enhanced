@@ -17,7 +17,7 @@ ns:RegisterLocale("enUS", {
 })
 
 ns:RegisterLocale("frFR", {
-    ["inventory.auction.title"] = "Prix de l’hôtel des ventes",
+    ["inventory.auction.title"] = "Prix aux enchères",
     ["inventory.auction.description"] = "Affiche dans l’infobulle des objets le prix d’achat immédiat le plus bas relevé à l’hôtel des ventes.",
     ["inventory.auction.scan"] = "Analyser à l’ouverture",
     ["inventory.auction.scan.tooltip"] = "Enregistre le prix de toutes les enchères quand vous ouvrez l’hôtel des ventes.",

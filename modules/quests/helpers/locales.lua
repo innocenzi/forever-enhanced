@@ -34,6 +34,6 @@ ns:RegisterLocale("frFR", {
     ["quests.helpers.leftovers.lineUnknown"] = "Quête terminée",
     ["quests.helpers.leftoverMark"] = "Afficher une coche",
     ["quests.helpers.leftoverMark.tooltip"] = "Affiche une coche sur ces objets dans vos sacs et votre banque.",
-    ["quests.helpers.hideAnnouncements"] = "Masquer les annonces d’AddOns",
-    ["quests.helpers.hideAnnouncements.tooltip"] = "Masque les messages de progression envoyés par les AddOns Questie et Polestar des autres joueurs.",
+    ["quests.helpers.hideAnnouncements"] = "Masquer les annonces d’add-ons",
+    ["quests.helpers.hideAnnouncements.tooltip"] = "Masque les messages de progression envoyés par les add-ons Questie et Polestar des autres joueurs.",
 })

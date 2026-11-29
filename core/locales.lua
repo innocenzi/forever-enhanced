@@ -122,7 +122,7 @@ ns:RegisterLocale("frFR", {
     ["core.quickSetup.questie.show"] = "Les afficher",
     ["core.quickSetup.questie.show.tooltip"] = "Les affiche dans la discussion de groupe, comme d’habitude.",
     ["core.quickSetup.questie.hide"] = "Les masquer",
-    ["core.quickSetup.questie.hide.tooltip"] = "Masque les messages de progression que les AddOns Questie et Polestar des autres joueurs envoient au groupe.",
+    ["core.quickSetup.questie.hide.tooltip"] = "Masque les messages de progression que les add-ons Questie et Polestar des autres joueurs envoient au groupe.",
     ["core.junk.sellConfirm"] = "Voulez-vous vraiment vendre %d |4objet:objets; de camelote ?",
     ["core.junk.sellConfirmKept"] = "Voulez-vous vraiment vendre %d |4objet:objets; de camelote ? %d |4objet verrouillé sera conservé:objets verrouillés seront conservés;.",
     ["core.junk.allKept"] = "Toute votre camelote est verrouillée.",

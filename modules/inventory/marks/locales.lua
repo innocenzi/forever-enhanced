@@ -48,14 +48,14 @@ ns:RegisterLocale("enUS", {
 
 ns:RegisterLocale("frFR", {
     ["inventory.marks.title"] = "Marques et notes d’objets",
-    ["inventory.marks.description"] = "Marque des objets comme camelote ou pour l’hôtel des ventes, la banque ou le courrier, et leur ajoute des notes, depuis le menu des objets (Alt-clic droit). Une marque s’applique à tous les exemplaires d’un objet ; une note seulement à celui où vous l’avez écrite.",
+    ["inventory.marks.description"] = "Marque des objets comme camelote ou pour les enchères, la banque ou le courrier, et leur ajoute des notes, depuis le menu des objets (Alt-clic droit). Une marque s’applique à tous les exemplaires d’un objet ; une note seulement à celui où vous l’avez écrite.",
     ["inventory.marks.junk"] = "Camelote",
     ["inventory.marks.junk.tooltip"] = "Ajoute « Marquer comme camelote » au menu des objets : les objets marqués sont vendus avec votre camelote.",
     ["inventory.marks.junkCoin"] = "Afficher une pièce",
     ["inventory.marks.junkCoin.tooltip"] = "Définit quand votre camelote affiche une pièce dans vos sacs.",
     ["inventory.marks.junkCoin.merchant"] = "Chez les marchands",
     ["inventory.marks.junkCoin.always"] = "Toujours",
-    ["inventory.marks.auction"] = "Hôtel des ventes",
+    ["inventory.marks.auction"] = "Enchères",
     ["inventory.marks.auction.tooltip"] = "Ajoute « Marquer pour les enchères » au menu des objets : les objets marqués affichent l’icône du commissaire-priseur.",
     ["inventory.marks.auctionGlow"] = "Briller à l’hôtel des ventes",
     ["inventory.marks.auctionGlow.tooltip"] = "Fait briller les objets marqués dans vos sacs quand l’hôtel des ventes est ouvert.",

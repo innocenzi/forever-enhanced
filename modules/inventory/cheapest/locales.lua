@@ -57,9 +57,9 @@ ns:RegisterLocale("frFR", {
     ["inventory.cheapest.ignore.classReagents"] = "Composants de classe et munitions",
     ["inventory.cheapest.ignore.classReagents.tooltip"] = "Ce qu’utilisent les sorts de votre classe, comme les ankhs ou les fragments d’âme, ainsi que les flèches et les balles.",
     ["inventory.cheapest.ignore.actionBars"] = "Objets des barres d’actions",
-    ["inventory.cheapest.ignore.actionBars.tooltip"] = "Objets que vous avez placés dans vos barres d’actions.",
+    ["inventory.cheapest.ignore.actionBars.tooltip"] = "Objets que vous avez placés sur vos barres d’actions.",
     ["inventory.cheapest.ignore.marks"] = "Objets à vendre, déposer ou envoyer",
-    ["inventory.cheapest.ignore.marks.tooltip"] = "Objets marqués pour l’hôtel des ventes, la banque ou le courrier.",
+    ["inventory.cheapest.ignore.marks.tooltip"] = "Objets marqués pour les enchères, la banque ou le courrier.",
     ["inventory.cheapest.ignore.notes"] = "Objets annotés",
     ["inventory.cheapest.ignore.notes.tooltip"] = "Objets auxquels vous avez ajouté une note.",
 })
