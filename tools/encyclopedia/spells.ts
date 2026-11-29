@@ -23,6 +23,7 @@
 // Recipes' products and reagents are Forever's (SpellEffect's CREATE_ITEM, SpellReagents).
 
 import { integer, parseCsv, type Row } from "../wago";
+import { type Counts, count, listOf, sorted } from "./lists";
 
 /** Classic Era's client: the teaching spells CMaNGOS's trainers name (Forever's client lacks them). */
 export const CLASSIC_ERA_BUILD = "1.15.9.70576";
@@ -47,15 +48,18 @@ const TRIGGER_ON_USE = 0;
 const TRIGGER_LEARN = 6;
 const REAGENT_SLOTS = 8;
 
-/** The DB2 tables read, as CSV: Forever's, but classicSpellEffect. */
+/**
+ * The DB2 tables read, as CSV: Forever's, but classicSpellEffect. Those encyclopedia.ts
+ * reads too come parsed, once for both.
+ */
 export type SpellTables = {
-    skillLine: string;
+    skillLine: Row[];
     skillLineFrFR: string;
-    skillLineAbility: string;
+    skillLineAbility: Row[];
     skillRaceClassInfo: string;
     spellName: string;
     spellLevels: string;
-    spellEffect: string;
+    spellEffect: Row[];
     spellReagents: string;
     itemEffect: string;
     itemXItemEffect: string;
@@ -96,32 +100,34 @@ export type Spells = {
     teachesOfItem: Map<number, number[]>;
     createdByOfItem: Map<number, number[]>;
     rewardSpellsOfQuest: Map<number, number[]>;
-    counts: Record<string, number>;
+    counts: Counts;
 };
 
 type Kept = { items: Set<number>; npcs: Set<number>; quests: Set<number> };
 
-function listOf<K, V>(lists: Map<K, V[]>, key: K): V[] {
-    let list = lists.get(key);
-    if (!list) {
-        list = [];
-        lists.set(key, list);
-    }
-    return list;
-}
-
-const ascending = (a: number, b: number) => a - b;
-const unique = (list: number[]) => [...new Set(list)].sort(ascending);
-
-/** Spell -> the spells it teaches (LEARN_SPELL), from a SpellEffect table. */
-function learnedSpells(spellEffectCsv: string): Map<number, number[]> {
+/**
+ * From a SpellEffect table: spell -> the spells it teaches (LEARN_SPELL), and spell -> the
+ * items it creates (CREATE_ITEM), [item, count].
+ */
+function spellEffects(rows: Row[]) {
     const learned = new Map<number, number[]>();
-    for (const row of parseCsv(spellEffectCsv)) {
-        if (integer(row, "Effect") === EFFECT_LEARN_SPELL && integer(row, "DifficultyID") === 0) {
-            listOf(learned, integer(row, "SpellID")).push(integer(row, "EffectTriggerSpell"));
+    const creates = new Map<number, [number, number][]>();
+    for (const row of rows) {
+        const effect = integer(row, "Effect");
+        if ((effect !== EFFECT_LEARN_SPELL && effect !== EFFECT_CREATE_ITEM) || integer(row, "DifficultyID") !== 0) {
+            continue;
+        }
+        const spell = integer(row, "SpellID");
+        if (effect === EFFECT_LEARN_SPELL) {
+            listOf(learned, spell).push(integer(row, "EffectTriggerSpell"));
+            continue;
+        }
+        const item = integer(row, "EffectItemType");
+        if (item > 0) {
+            listOf(creates, spell).push([item, Math.max(1, Math.round(Number(row.EffectBasePointsF)))]);
         }
     }
-    return learned;
+    return { learned, creates };
 }
 
 type Candidate = { line: number; classMask: number; skillRank: number; learnable: boolean; crafted: boolean };
@@ -132,14 +138,11 @@ export function collectSpells(
     kept: Kept,
     isPlaceholder: (name: string) => boolean,
 ): Spells {
-    const counts: Record<string, number> = {};
-    const count = (what: string, by = 1) => {
-        counts[what] = (counts[what] ?? 0) + by;
-    };
+    const counts: Counts = {};
 
     // Skill lines, and the classes each is for.
     const lines = new Map<number, Row>();
-    for (const row of parseCsv(tables.skillLine)) {
+    for (const row of tables.skillLine) {
         if (KEPT_CATEGORIES.has(integer(row, "CategoryID")) && !isPlaceholder(row.DisplayName_lang)) {
             lines.set(integer(row, "ID"), row);
         }
@@ -165,10 +168,9 @@ export function collectSpells(
 
     // Candidates: each spell's first row (a learnable one first) in a kept line.
     const spellNames = new Map(parseCsv(tables.spellName).map((row) => [integer(row, "ID"), row.Name_lang]));
-    const named = new Set(spellNames.keys());
     const candidates = new Map<number, Candidate>();
     const placeholders = new Set<number>();
-    for (const row of parseCsv(tables.skillLineAbility)) {
+    for (const row of tables.skillLineAbility) {
         const spell = integer(row, "Spell");
         const line = integer(row, "SkillLine");
         const lineRow = lines.get(line);
@@ -198,19 +200,18 @@ export function collectSpells(
         });
     }
 
-    count("spells with a placeholder name", placeholders.size);
+    count(counts, "spells with a placeholder name", placeholders.size);
 
     // What a spell teaches: itself (when `direct`) if a candidate, else the candidates
     // it learns (Forever's SpellEffect, then Classic Era's).
-    const learned = learnedSpells(tables.spellEffect);
-    const classicLearned = learnedSpells(tables.classicSpellEffect);
+    const { learned, creates } = spellEffects(tables.spellEffect);
+    const classicLearned = spellEffects(parseCsv(tables.classicSpellEffect)).learned;
+    const learnedFrom = (spell: number) => [...(learned.get(spell) ?? []), ...(classicLearned.get(spell) ?? [])];
     const teaches = (spell: number, direct: boolean): number[] => {
         if (direct && candidates.has(spell)) {
             return [spell];
         }
-        return unique([...(learned.get(spell) ?? []), ...(classicLearned.get(spell) ?? [])]).filter((id) =>
-            candidates.has(id),
-        );
+        return sorted(learnedFrom(spell)).filter((id) => candidates.has(id));
     };
 
     // Trainers.
@@ -231,7 +232,7 @@ export function collectSpells(
     }
     for (const [npc, list] of trainerRows) {
         if (!kept.npcs.has(npc)) {
-            count("trainer rows of NPCs left out", list.length);
+            count(counts, "trainer rows of NPCs left out", list.length);
             continue;
         }
         for (const row of list) {
@@ -239,9 +240,10 @@ export function collectSpells(
             const spells = teaches(spell, true);
             if (spells.length === 0) {
                 // (Classic's teaching spells aren't in Forever's SpellName: what they teach is)
-                const taught = [spell, ...(learned.get(spell) ?? []), ...(classicLearned.get(spell) ?? [])];
+                const taught = [spell, ...learnedFrom(spell)];
                 count(
-                    taught.some((id) => named.has(id))
+                    counts,
+                    taught.some((id) => spellNames.has(id))
                         ? "trainer rows teaching spells left out"
                         : "trainer rows of spells Forever lacks",
                 );
@@ -286,7 +288,7 @@ export function collectSpells(
             ...(Number(row.RewSpell) > 0 ? teaches(Number(row.RewSpell), true) : []),
             ...(Number(row.RewSpellCast) > 0 ? teaches(Number(row.RewSpellCast), false) : []),
         ];
-        for (const spell of unique(spells)) {
+        for (const spell of sorted(spells)) {
             listOf(questsOf, spell).push(quest);
         }
     }
@@ -298,30 +300,25 @@ export function collectSpells(
             levels.set(integer(row, "SpellID"), integer(row, "SpellLevel") || integer(row, "BaseLevel"));
         }
     }
-    const creates = new Map<number, [number, number][]>();
-    for (const row of parseCsv(tables.spellEffect)) {
-        const item = integer(row, "EffectItemType");
-        if (integer(row, "Effect") === EFFECT_CREATE_ITEM && integer(row, "DifficultyID") === 0 && item > 0) {
-            const made = Math.max(1, Math.round(Number(row.EffectBasePointsF)));
-            listOf(creates, integer(row, "SpellID")).push([item, made]);
-        }
-    }
     const reagents = new Map<number, [number, number][]>();
     for (const row of parseCsv(tables.spellReagents)) {
         const list = listOf(reagents, integer(row, "SpellID"));
         for (let slot = 0; slot < REAGENT_SLOTS; slot++) {
             const item = integer(row, `Reagent_${slot}`);
             const quantity = integer(row, `ReagentCount_${slot}`);
+            if (item <= 0 || quantity <= 0) {
+                continue;
+            }
             const same = list.find(([reagent]) => reagent === item);
-            if (item > 0 && quantity > 0 && same) {
+            if (same) {
                 same[1] += quantity;
-            } else if (item > 0 && quantity > 0) {
+            } else {
                 list.push([item, quantity]);
             }
         }
     }
 
-    // The spells kept, and the inverse links.
+    // The spells kept, and the inverse links (by ID, so each list is ascending, a spell once).
     const spells = new Map<number, Spell>();
     const teachesOfNpc = new Map<number, number[]>();
     const teachesOfItem = new Map<number, number[]>();
@@ -330,12 +327,12 @@ export function collectSpells(
     const keptItems = (list: [number, number][] | undefined) => (list ?? []).filter(([item]) => kept.items.has(item));
     for (const [id, candidate] of [...candidates].sort((a, b) => a[0] - b[0])) {
         const trainers = (trainersOf.get(id) ?? []).sort((a, b) => a.npc - b.npc);
-        const items = unique(itemsOf.get(id) ?? []);
-        const quests = unique(questsOf.get(id) ?? []);
+        const items = sorted(itemsOf.get(id));
+        const quests = sorted(questsOf.get(id));
         const taught = trainers.length > 0 || items.length > 0 || quests.length > 0;
         if (!candidate.learnable && !taught) {
             const onlyTaught = TAUGHT_ONLY_LINES.has(candidate.line);
-            count(onlyTaught ? "spells only items teach, none kept" : "spells never learned");
+            count(counts, onlyTaught ? "spells only items teach, none kept" : "spells never learned");
             continue;
         }
         const trainerLevels = trainers.map((trainer) => trainer.level).filter((level) => level > 0);
@@ -358,28 +355,23 @@ export function collectSpells(
         trainers.forEach((trainer) => listOf(teachesOfNpc, trainer.npc).push(id));
         items.forEach((item) => listOf(teachesOfItem, item).push(id));
         quests.forEach((quest) => listOf(rewardSpellsOfQuest, quest).push(id));
-        spell.creates.forEach(([item]) => listOf(createdByOfItem, item).push(id));
-        count(trainers.length > 0 ? "with a trainer" : "without a trainer");
+        new Set(spell.creates.map(([item]) => item)).forEach((item) => listOf(createdByOfItem, item).push(id));
+        count(counts, trainers.length > 0 ? "with a trainer" : "without a trainer");
         if (items.length > 0) {
-            count("taught by an item");
+            count(counts, "taught by an item");
         }
         if (quests.length > 0) {
-            count("rewarded by a quest");
+            count(counts, "rewarded by a quest");
         }
     }
     // A trainer's spells by the level they ask, then ID.
     for (const list of teachesOfNpc.values()) {
         list.sort((a, b) => spells.get(a)!.level - spells.get(b)!.level || a - b);
     }
-    for (const map of [teachesOfItem, createdByOfItem, rewardSpellsOfQuest]) {
-        for (const [key, list] of map) {
-            map.set(key, unique(list));
-        }
-    }
 
     const french = new Map(parseCsv(tables.skillLineFrFR).map((row) => [integer(row, "ID"), row.DisplayName_lang]));
     const skills = new Map<number, SkillName>();
-    for (const line of unique([...spells.values()].map((spell) => spell.line))) {
+    for (const line of sorted([...spells.values()].map((spell) => spell.line))) {
         skills.set(line, { name: lines.get(line)!.DisplayName_lang, french: french.get(line) ?? "" });
     }
     return { spells, skills, teachesOfNpc, teachesOfItem, createdByOfItem, rewardSpellsOfQuest, counts };

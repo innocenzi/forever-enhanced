@@ -67,6 +67,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { CMANGOS_COMMIT, dump as cmangosDump, sqlTables } from "./cmangos";
+import { type Counts, count, listOf, sorted } from "./encyclopedia/lists";
 import { Loot, percent } from "./encyclopedia/loot";
 import {
     CLASSIC_ERA_BUILD,
@@ -142,6 +143,7 @@ const PLACEHOLDER_NAMES = [
     /\bDebug\b/i,
     /\(Only GM can see it\)/i,
 ];
+const isPlaceholder = (name: string) => PLACEHOLDER_NAMES.some((pattern) => pattern.test(name));
 
 // SkillLine.CategoryID of professions (11) and secondary skills (9: Cooking, First Aid,
 // Fishing); SpellEffect.Effect teaching a skill line (EffectMiscValue_0), at a step
@@ -261,7 +263,7 @@ type Dump = {
     };
 };
 
-/** The client's DB2 tables, as CSV (and Classic Era's teaching spells, spells.ts). */
+/** The client's DB2 tables, as CSV (but those spells.ts reads too, parsed), and Classic Era's teaching spells. */
 type Tables = SpellTables & {
     item: string;
     itemSparse: string;
@@ -274,9 +276,6 @@ type Tables = SpellTables & {
     questSort: string;
     questSortFrFR: string;
     spellCastingRequirements: string;
-    skillLineAbility: string;
-    skillLine: string;
-    spellEffect: string;
     uiMap: string;
     uiMapAssignment: string;
     areaTable: string;
@@ -287,22 +286,6 @@ function entries<T>(record: Record<string, T>): [number, T][] {
     return Object.entries(record)
         .map(([id, value]): [number, T] => [Number(id), value])
         .sort((a, b) => a[0] - b[0]);
-}
-
-type Counts = Record<string, number>;
-
-function count(counts: Counts, what: string): void {
-    counts[what] = (counts[what] ?? 0) + 1;
-}
-
-/** The list `lists` holds for `key`, created empty the first time. */
-function listOf<K, V>(lists: Map<K, V[]>, key: K): V[] {
-    let list = lists.get(key);
-    if (!list) {
-        list = [];
-        lists.set(key, list);
-    }
-    return list;
 }
 
 // CMaNGOS -------------------------------------------------------------------------------
@@ -672,8 +655,7 @@ function idList(known: Set<number>, ids: IDs, dropped?: Counts, what = "IDs"): n
 
 const idSet = (record: Record<string, unknown>) => new Set(Object.keys(record).map(Number));
 const has = (known: Set<number>, list: number[] | undefined) => (list ?? []).some((id) => known.has(id));
-const sorted = (list: number[] | undefined) => [...new Set(list ?? [])].sort((a, b) => a - b);
-const positive = (value: string | undefined) => (Number(value) > 0 ? String(Number(value)) : "");
+const positive = (value: string | number | undefined) => (Number(value) > 0 ? String(Number(value)) : "");
 
 /** The dungeon an NPC or object is in: its zone's, else the one all its spawns are in. */
 function entryDungeon(zones: Zones, zone: number | undefined, spawns: Spawns | undefined): number | undefined {
@@ -710,15 +692,15 @@ function compareTuples(a: number[], b: number[]): number {
 /** SpellFocusObject ID -> its names and the professions (their Apprentice spell) whose recipes need it. */
 function collectFoci(tables: Tables): Map<number, Focus> {
     const professionLines = new Set(
-        parseCsv(tables.skillLine)
+        tables.skillLine
             // (not test copies: "Test Profession [DNT]")
             .filter((row) => PROFESSION_CATEGORIES.has(integer(row, "CategoryID")))
-            .filter((row) => !PLACEHOLDER_NAMES.some((pattern) => pattern.test(row.DisplayName_lang)))
+            .filter((row) => !isPlaceholder(row.DisplayName_lang))
             .map((row) => integer(row, "ID")),
     );
     const linesOfSpell = new Map<number, number[]>();
     const abilities = new Set<string>();
-    for (const row of parseCsv(tables.skillLineAbility)) {
+    for (const row of tables.skillLineAbility) {
         const line = integer(row, "SkillLine");
         const spell = integer(row, "Spell");
         if (professionLines.has(line)) {
@@ -729,7 +711,7 @@ function collectFoci(tables: Tables): Map<number, Focus> {
     // A profession's spell: the one teaching its first step, among its own abilities first,
     // then the lowest ID ([not its own ability, step, spell], least first).
     const professionSpell = new Map<number, [foreign: number, step: number, spell: number]>();
-    for (const row of parseCsv(tables.spellEffect)) {
+    for (const row of tables.spellEffect) {
         const line = integer(row, "EffectMiscValue_0");
         const teachesSkill = integer(row, "Effect") === EFFECT_SKILL && integer(row, "DifficultyID") === 0;
         if (!teachesSkill || !professionLines.has(line)) {
@@ -959,7 +941,7 @@ function placeholder(ctx: Context, id: number, npc: Npc): string | undefined {
             return "placeholder NPCs: CMaNGOS's invisible flag";
         }
     }
-    return PLACEHOLDER_NAMES.some((pattern) => pattern.test(npc.name ?? "")) ? "placeholder NPCs: name" : undefined;
+    return isPlaceholder(npc.name ?? "") ? "placeholder NPCs: name" : undefined;
 }
 
 /** NPCs the game shows somewhere: spawned, or tied to a quest or an item. */
@@ -1268,7 +1250,6 @@ function objectLines(ctx: Context, kept: Kept, relations: Relations, placed: Pla
 
 /** SPELLS (no names: the client names spells), and SKILLS, the skill lines' names. */
 function spellLines(spells: Spells) {
-    const positiveNumber = (value: number) => (value > 0 ? String(value) : "");
     const counted = (list: [number, number][], always: boolean) =>
         list.map(([item, count]) => (always || count > 1 ? `${item}:${count}` : String(item))).join(",");
     const lines = [...spells.spells.values()].map((spell) => {
@@ -1276,10 +1257,10 @@ function spellLines(spells: Spells) {
         return record([
             String(spell.id),
             String(spell.line),
-            positiveNumber(spell.classMask),
-            positiveNumber(spell.level),
-            positiveNumber(spell.skillRank),
-            positiveNumber(cost),
+            positive(spell.classMask),
+            positive(spell.level),
+            positive(spell.skillRank),
+            positive(cost),
             // A trainer asking another cost than the usual one says it.
             spell.trainers.map(({ npc, cost: own }) => (own === cost ? String(npc) : `${npc}:${own}`)).join(","),
             spell.items.join(","),
@@ -1400,7 +1381,6 @@ function generate(
         npcs: selectNpcs(ctx, quests, relations, places.npcs),
         objects: selectObjects(ctx, quests, relations, places.objects),
     };
-    const isPlaceholder = (name: string) => PLACEHOLDER_NAMES.some((pattern) => pattern.test(name));
     const spells = collectSpells(tables, cmangos.spellRows, kept, isPlaceholder);
 
     const itemsOut = itemLines(ctx, kept, relations, sparse, spells);
@@ -1588,9 +1568,10 @@ if (import.meta.main) {
         questSort: await load("QuestSort"),
         questSortFrFR: await load("QuestSort", "frFR"),
         spellCastingRequirements: await load("SpellCastingRequirements"),
-        skillLineAbility: await load("SkillLineAbility"),
-        skillLine: await load("SkillLine"),
-        spellEffect: await load("SpellEffect"),
+        // (parsed once: the foci and the spells both read them)
+        skillLineAbility: parseCsv(await load("SkillLineAbility")),
+        skillLine: parseCsv(await load("SkillLine")),
+        spellEffect: parseCsv(await load("SpellEffect")),
         uiMap: await load("UiMap"),
         uiMapAssignment: await load("UiMapAssignment"),
         areaTable: await load("AreaTable"),
