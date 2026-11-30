@@ -71,8 +71,8 @@ local sections = {}
 -- on the right instead of the linked entry's level: "chance" (its links are
 -- drops, the most likely first), "count" (a recipe's reagents, how many it
 -- makes) or "cost" (what a trainer asks); drawnInBody: the details pane draws
--- them its own way in the entry's body (a quest's rewards, as item buttons;
--- a spell's ranks), not as rows.
+-- them in the entry's body (a quest's rewards, as item buttons, and the
+-- spells they teach; a spell's ranks), not with the other sections.
 function Kinds:AddSection(section)
     assert(byID[section.kind], "unknown kind " .. tostring(section.kind))
     sections[section.kind] = sections[section.kind] or {}
@@ -106,8 +106,9 @@ local SECTIONS = {
         "teaches",
     },
     npc = { "drops", "sells", "teaches", "starts", "ends" },
-    -- rewardSpells first: right under the rewards the body draws.
-    quest = { "rewardSpells", "startedBy", "endedBy", "requires", "rewards", "previous", "previousAny", "next" },
+    -- The body draws its rewards, the spells they teach, then its chain
+    -- (chain.lua, from its previous, previousAny, next and unlocks links).
+    quest = { "rewardSpells", "startedBy", "endedBy", "requires", "rewards" },
     object = { "contains", "starts", "ends" },
     -- taughtBy: trainers (NPCs) and the items teaching it, in one list.
     spell = { "ranks", "creates", "reagents", "taughtBy", "rewardFrom" },
@@ -124,7 +125,7 @@ local VALUES = {
     taughtBy = "cost",
 }
 -- Sections drawn in the entry's body (details.lua).
-local IN_BODY = { quest = { rewards = true }, spell = { ranks = true } }
+local IN_BODY = { quest = { rewards = true, rewardSpells = true }, spell = { ranks = true } }
 
 for kind, ids in pairs(SECTIONS) do
     for index, id in ipairs(ids) do

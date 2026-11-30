@@ -226,6 +226,7 @@ for id, row in pairs(entities("Quest")) do
         level = row[5],
         -- Above 2^31 (Forever's races on bits 32 and 33): a string, read exactly.
         requiredRaces = row[6] and string.format("%.0f", row[6]),
+        requiredClasses = row[7],
         objectivesText = lines(row[8]),
         objectiveItems = objectiveIDs(objectives[3]),
         preQuestGroup = ids(row[12]),

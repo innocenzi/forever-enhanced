@@ -11,9 +11,12 @@
 --             (spellblock.lua, the same way) and its ranks; an NPC's
 --             model, then its facts (type, reaction, health, roles); an
 --             object's (what it is, the professions it serves, the skill it
---             needs); a quest's facts (completed or in the quest log first),
---             objectives and rewards (item buttons,
---             as the quest log's: the sections drawn in the body, Kinds).
+--             needs); a quest's facts (completed or in the quest log first,
+--             where it sits in its chain last), objectives, rewards (item
+--             buttons, as the quest log's) and the spells they teach (the
+--             sections drawn in the body, Kinds), then its chain
+--             (chain.lua): the quests before it, after it, and what the
+--             chain continues with.
 --   Places    every map it is on, or an item's Fished in (places.lua).
 --   Sections  its links by section (kinds.lua): each linked entry a row
 --             (Describe:CreateEntryRow) with its icon, name, a grey line,
@@ -59,6 +62,8 @@ local SECTION_TITLE_GAP = 3
 local DIVIDER_GAP = 5
 local LINK_HEIGHT = 30
 local RANK_HEIGHT = 20
+-- Quests a chain's Continues with lists before its And N more.
+local LEADS_TO_SHOWN = 5
 local LINK_ICON_SIZE = 24
 -- The link's icon, centered on the row's left this far in.
 local LINK_ICON_X = 6
@@ -98,6 +103,11 @@ local callbacks
 local shownText = {}
 -- The rows of the links shown, in order (for tests).
 local linkRows = {}
+-- The rows of a quest's chain shown, in order (for tests).
+local chainRows = {}
+-- Whether a quest chain's Continues with lists every quest (its And N more
+-- clicked), until another entry is shown.
+local leadsExpanded = false
 
 -- Pools ----------------------------------------------------------------------------
 -- Widgets of a kind, reused from one entry to the next: Blizzard's pools,
@@ -483,14 +493,24 @@ local function DrawRewards(title, links)
     end
 end
 
+-- Drawn by the Sections and Chain parts, below.
+local DrawLinkSection, DrawChain
+
+-- Its facts (where it sits in its chain last), objectives, rewards, the
+-- spells they teach, then its chain.
 local function DrawQuest(record)
+    local chain = Encyclopedia.Chain:Get(record)
     local status, statusColor = Describe:GetQuestStatus(record)
+    local position = chain
+        and #chain.steps > 1
+        and L["interface.encyclopedia.chainPart"]:format(chain.position, #chain.steps)
     Layout:Facts({
         { label = L["interface.encyclopedia.facts.status"], value = status, color = statusColor },
         { label = L["interface.encyclopedia.facts.zone"], value = Describe:GetPlace(record) },
         { label = L["interface.encyclopedia.facts.requiredLevel"], value = (Describe:GetRequiredLevel(record)) },
         { label = L["interface.encyclopedia.facts.side"], value = Describe:GetSide(record) },
         { label = L["interface.encyclopedia.facts.questType"], value = Describe:GetTags(record) },
+        { label = L["interface.encyclopedia.facts.chain"], value = position or nil },
     })
     if record.objectives then
         Layout:Section(L["interface.encyclopedia.objectives"])
@@ -498,6 +518,14 @@ local function DrawQuest(record)
     end
     if record.links.rewards then
         DrawRewards(Encyclopedia.Kinds:GetSectionTitle("quest", "rewards"), record.links.rewards)
+    end
+    for _, section in ipairs(Encyclopedia.Kinds:GetSections("quest")) do
+        if section.id == "rewardSpells" then
+            DrawLinkSection(record, section)
+        end
+    end
+    if chain then
+        DrawChain(chain)
     end
 end
 
@@ -644,20 +672,103 @@ local function DrawRanks(record)
     end
 end
 
+-- A section of the record's links, when it has any: its title, then a row each.
+function DrawLinkSection(record, section)
+    local list = record.links[section.id]
+    if not list or #list == 0 then
+        return
+    end
+    Layout:Section(Encyclopedia.Kinds:GetSectionTitle(record.kind, section.id), #list)
+    list = section.value == "chance" and SortedByChance(list) or list
+    for index = 1, math.min(#list, MAX_LINKS) do
+        DrawLink(list[index], section)
+    end
+    if #list > MAX_LINKS then
+        Layout:Text(L["interface.encyclopedia.more"]:format(#list - MAX_LINKS), "GameFontDisableSmall")
+    end
+end
+
 local function DrawSections(record)
     for _, section in ipairs(Encyclopedia.Kinds:GetSections(record.kind)) do
-        local list = record.links[section.id]
-        if list and #list > 0 and not section.drawnInBody then
-            Layout:Section(Encyclopedia.Kinds:GetSectionTitle(record.kind, section.id), #list)
-            list = section.value == "chance" and SortedByChance(list) or list
-            for index = 1, math.min(#list, MAX_LINKS) do
-                DrawLink(list[index], section)
-            end
-            if #list > MAX_LINKS then
-                Layout:Text(L["interface.encyclopedia.more"]:format(#list - MAX_LINKS), "GameFontDisableSmall")
-            end
+        if not section.drawnInBody then
+            DrawLinkSection(record, section)
         end
     end
+end
+
+-- Chain --------------------------------------------------------------------------------
+-- A quest's chain (chain.lua), around the quest: the quests before it, first
+-- to last, then those after it, then what the chain continues with
+-- (LEADS_TO_SHOWN of them until And N more is clicked); each a section of
+-- rows like the others. Quests of which one is enough say so under their
+-- level. The quest's own step's other quests are neither before nor after it:
+-- left out.
+
+-- A quest's row, a link like a section's; `choice`: one of several of which
+-- one is enough. `part`: "before", "after" or "leadsTo" (for tests).
+local function DrawChainQuest(questID, choice, part)
+    local row = Layout:Row("link", CreateLink, LINK_HEIGHT)
+    row.entry = { kind = "quest", id = questID }
+    row.chainPart = part
+    local linked = Encyclopedia.Sources:Get("quest", questID)
+    local value, color
+    if linked then
+        value, color = Describe:GetLevel(linked)
+    end
+    local note = choice and L["interface.encyclopedia.chain.choice"] or nil
+    Describe:DrawEntryRow(row, "quest", linked, value, color, note)
+    Layout:Record(Describe:GetName(linked))
+    table.insert(chainRows, row)
+end
+
+local function CreateMoreButton(parent)
+    local button = CreateFrame("Button", nil, parent)
+    button:SetHighlightTexture(Describe.HIGHLIGHT_TEXTURE, "ADD")
+    button.Text = button:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    button.Text:SetPoint("LEFT", LINK_ICON_X, 0)
+    button:SetScript("OnClick", function()
+        leadsExpanded = true
+        Details:Redraw()
+    end)
+    return button
+end
+
+-- A section of the chain's quests ({ id, choice }), when it has any.
+local function DrawChainPart(part, quests)
+    if #quests == 0 then
+        return
+    end
+    Layout:Section(L["interface.encyclopedia.chain." .. part], #quests)
+    local listed = #quests
+    if part == "leadsTo" and not leadsExpanded then
+        listed = math.min(#quests, LEADS_TO_SHOWN)
+    end
+    for index = 1, listed do
+        DrawChainQuest(quests[index].id, quests[index].choice, part)
+    end
+    if listed < #quests then
+        local more = Layout:Row("chainMore", CreateMoreButton, RANK_HEIGHT)
+        local text = L["interface.encyclopedia.more"]:format(#quests - listed)
+        more.Text:SetText(text)
+        Layout:Record(text)
+        Details.ChainMoreButton = more
+    end
+end
+
+function DrawChain(chain)
+    local before, after, leadsTo = {}, {}, {}
+    for index, step in ipairs(chain.steps) do
+        local list = index < chain.position and before or index > chain.position and after or nil
+        for _, questID in ipairs(list and step.quests or {}) do
+            table.insert(list, { id = questID, choice = step.group == "any" })
+        end
+    end
+    for _, questID in ipairs(chain.leadsTo or {}) do
+        table.insert(leadsTo, { id = questID })
+    end
+    DrawChainPart("before", before)
+    DrawChainPart("after", after)
+    DrawChainPart("leadsTo", leadsTo)
 end
 
 -- Pane ------------------------------------------------------------------------------
@@ -700,6 +811,7 @@ function Details:Show(kind, id, ids)
         id, ids = RankForPlayer(ids), nil
     end
     shown = kind and (Encyclopedia.Sources:GetGroup(kind, ids or { id }) or { kind = kind, id = id, links = {} }) or nil
+    leadsExpanded = false
     self:Refresh()
 end
 
@@ -711,6 +823,8 @@ function Details:Refresh()
     wipe(shownText)
     wipe(linkRows)
     wipe(rankRows)
+    wipe(chainRows)
+    Details.ChainMoreButton = nil
     emptyText:SetShown(shown == nil)
     content:SetShown(shown ~= nil)
     if not shown then
@@ -768,4 +882,9 @@ end
 -- The rows of a spell's ranks shown, in order (for tests).
 function Details:GetRankRows()
     return { unpack(rankRows) }
+end
+
+-- The rows of a quest's chain shown, in order (for tests).
+function Details:GetChainRows()
+    return { unpack(chainRows) }
 end

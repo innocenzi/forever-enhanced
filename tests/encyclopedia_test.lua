@@ -134,6 +134,24 @@ local function LinkNames(world)
     return table.concat(names, ", ")
 end
 
+-- The chain's rows by part: "before: A, B; after: C; leadsTo: D", a quest
+-- of which one is enough followed by "~".
+local function ChainNames(world)
+    local parts, names = {}, {}
+    for _, row in ipairs(Details(world):GetChainRows()) do
+        if not names[row.chainPart] then
+            names[row.chainPart] = {}
+            table.insert(parts, row.chainPart)
+        end
+        local choice = row.Note:GetText() == world.L["interface.encyclopedia.chain.choice"]
+        table.insert(names[row.chainPart], row.Name:GetText() .. (choice and "~" or ""))
+    end
+    for index, part in ipairs(parts) do
+        parts[index] = part .. ": " .. table.concat(names[part], ", ")
+    end
+    return table.concat(parts, "; ")
+end
+
 local function ClickLink(world, name)
     for _, row in ipairs(Details(world):GetLinkRows()) do
         if row.Name:GetText() == name then
@@ -650,11 +668,8 @@ end)
 test("a quest shows its objectives, who starts it, what it needs and its rewards as item buttons", function(world)
     Open(world)
     Encyclopedia(world):Open("quest", 166)
-    equal(
-        LinkNames(world),
-        "Gryan Stoutmantle, Gryan Stoutmantle, Head of VanCleef, The Defias Brotherhood",
-        "started by, ended by, requires, previous"
-    )
+    equal(LinkNames(world), "Gryan Stoutmantle, Gryan Stoutmantle, Head of VanCleef", "started by, ended by, requires")
+    equal(ChainNames(world), "before: The Defias Brotherhood", "its chain")
     local icon = Details(world).IconButton
     expect(icon.Mark:IsShown() and not icon.Border:IsShown(), "its mark, unframed")
     equal(icon.Icon.texture, nil, "no icon stretched under it")
@@ -670,7 +685,7 @@ test("a quest shows its objectives, who starts it, what it needs and its rewards
     end
 
     -- A quest for both factions, without a zone the client names: lines left out, no error.
-    ClickLink(world, "The Defias Brotherhood")
+    Details(world):GetChainRows()[1]:RunScript("OnClick", "LeftButton")
     equal(Details(world):GetShown().id, 155, "the previous quest")
 end)
 
@@ -1192,12 +1207,10 @@ test("a recipe shows what it makes and needs; items say what makes them and what
         "Frostbolt|Rank 1|4",
         "the book teaches Frostbolt"
     )
-    -- An Alliance player: the next quest, the Alliance's, shows its level.
-    world.player.faction = "Alliance"
     Encyclopedia(world):Open("quest", 155)
     equal(
         SectionRows(world, world.L["interface.encyclopedia.sections.quest.rewardSpells"]),
-        "Frostbolt|Rank 1|4, Gryan Stoutmantle|Westfall|35, Gryan Stoutmantle|Westfall|35, The Defias Brotherhood|Westfall|22",
+        "Frostbolt|Rank 1|4, Gryan Stoutmantle|Westfall|35, Gryan Stoutmantle|Westfall|35",
         "the spell it teaches first, under its rewards"
     )
 end)
@@ -1439,9 +1452,9 @@ test("quests are marked completed, in the quest log or not started, on their pag
     equal(QuestMark(Details(world).IconButton), "inLog", "the page's mark")
     expect(Has(world, "interface.encyclopedia.facts.status"), "its status")
     expect(Has(world, "interface.encyclopedia.status.inLog"), "in the quest log")
-    local previous = Details(world):GetLinkRows()[4]
-    equal(previous.Name:GetText(), "The Defias Brotherhood", "the previous quest's link")
-    equal(QuestMark(previous), "completed", "marked on its link row")
+    local previous = Details(world):GetChainRows()[1]
+    equal(previous.Name:GetText(), "The Defias Brotherhood", "the previous quest's row in its chain")
+    equal(QuestMark(previous), "completed", "marked on its row")
 
     Encyclopedia(world):Open("quest", 155)
     expect(Has(world, "interface.encyclopedia.status.completed"), "completed")
@@ -1619,15 +1632,10 @@ test("the other faction's quests come after the player's, bearing their faction'
     equal(Window(world):GetRows()[2].Value:GetText(), "22", "the Horde's keeps its level")
 
     Encyclopedia(world):Open("quest", 166)
-    equal(Crest(Details(world):GetLinkRows()[4]), "155", "a quest for both factions bears none")
+    -- The Alliance's quest: its chain walked for the Alliance.
+    equal(Crest(Details(world):GetChainRows()[1]), "155", "a quest for both factions bears none")
     Encyclopedia(world):Open("quest", 155)
-    local crests = {}
-    for _, link in ipairs(Details(world):GetLinkRows()) do
-        if link.entry.kind == "quest" then
-            table.insert(crests, Crest(link))
-        end
-    end
-    equal(table.concat(crests, " "), "166:A", "its next quest's, in its links")
+    equal(#Details(world):GetChainRows(), 0, "the Horde's chain leaves the Alliance's next quest out")
     Encyclopedia(world):Open("npc", 639)
     for _, link in ipairs(Details(world):GetLinkRows()) do
         expect(not link.Crest:IsShown(), "an item bears none")
@@ -1661,4 +1669,252 @@ test("the palette names a quest of the other faction after its crest", function(
     end
     equal(labels["|A:" .. CRESTS.H .. ":14:14|a " .. quest], 1, "the Horde's after its crest")
     equal(labels[quest], 2, "the others by their kind alone")
+end)
+
+-- Quest chains ------------------------------------------------------------------
+
+-- A quest line in the generated format, in Westfall (5): fields 10 to 12
+-- (previous, previousAny, next), 19 and 20 (unlocks, classes).
+local function ChainQuest(id, name, level, side, links)
+    local fields = { tostring(id), name, tostring(level), "1", side, "n234", "n234", "Do it." }
+    fields[10], fields[11], fields[12] = links.previous or "", links.previousAny or "", links["next"] or ""
+    fields[14] = "5"
+    fields[19], fields[20] = links.unlocks or "", links.classes or ""
+    for index = 9, 20 do
+        fields[index] = fields[index] or ""
+    end
+    return table.concat(fields, "\t")
+end
+
+-- The quests of UseData, and chains shaped like Forever's.
+local function UseChains(world)
+    UseData(world)
+    local data = Encyclopedia(world).Data
+    data.QUESTS = Lines({
+        data.QUESTS,
+        -- Teldrassil's: each opening the next, through unlocks alone at first
+        -- (most of the data has no next), a side quest beside the next.
+        ChainQuest(1001, "Webwood Venom", 4, "A", { unlocks = "1002" }),
+        ChainQuest(1002, "Webwood Egg", 5, "A", { previousAny = "1001", ["next"] = "1003", unlocks = "1003" }),
+        ChainQuest(1003, "Tenaron's Summons", 5, "A", { previousAny = "1002", unlocks = "1004" }),
+        ChainQuest(
+            1004,
+            "Crown of the Earth",
+            5,
+            "A",
+            { previousAny = "1003", ["next"] = "1005", unlocks = "1005,1010" }
+        ),
+        ChainQuest(1005, "Crown of the Earth", 9, "A", { previousAny = "1004" }),
+        ChainQuest(1010, "The Adventurer", 6, "A", { previousAny = "1004" }),
+        -- Darkshore's diamond: either escape leads on.
+        ChainQuest(2001, "A Lost Master", 20, "A", { unlocks = "2002,2003" }),
+        ChainQuest(2002, "Escape Through Force", 20, "A", { previousAny = "2001", unlocks = "2004" }),
+        ChainQuest(2003, "Escape Through Stealth", 20, "A", { previousAny = "2001", unlocks = "2004" }),
+        ChainQuest(2004, "Trek to Ashenvale", 19, "A", { previousAny = "2002,2003" }),
+        -- Redridge's: both needed.
+        ChainQuest(3001, "Blackrock Menace", 21, "A", { unlocks = "3003" }),
+        ChainQuest(3002, "Blackrock Blockade", 21, "A", { unlocks = "3003" }),
+        ChainQuest(3003, "Tharil'zun", 25, "A", { previous = "3001,3002" }),
+        -- Both needed, coming from different places: the walk stops on them.
+        ChainQuest(4001, "Alpha", 10, "A", { unlocks = "4003" }),
+        ChainQuest(4002, "Beta", 10, "A", { previousAny = "4005", unlocks = "4003" }),
+        ChainQuest(4003, "Gamma", 11, "A", { previous = "4001,4002" }),
+        ChainQuest(4005, "Zeta", 9, "A", { unlocks = "4002" }),
+        -- Durotar's: the warlocks' own Vile Familiars, and everyone else's.
+        ChainQuest(5001, "Vile Familiars", 4, "H", { unlocks = "5003", classes = "1247" }),
+        ChainQuest(5002, "Vile Familiars", 4, "H", { unlocks = "5003", classes = "256" }),
+        ChainQuest(5003, "Burning Blade Medallion", 5, "H", { previousAny = "5001,5002" }),
+        -- The same quest for each faction: one step.
+        ChainQuest(5004, "Myzrael's Allies", 40, "A", { unlocks = "5006" }),
+        ChainQuest(5005, "Myzrael's Allies", 40, "AH", { unlocks = "5006" }),
+        ChainQuest(5006, "Theldurin the Lost", 40, "AH", { previousAny = "5004,5005" }),
+        -- A fan-out: eight quests opened at once.
+        ChainQuest(6001, "The Great Outdoors", 6, "AH", { unlocks = "6002,6003,6004,6005,6006,6007,6008,6009" }),
+        ChainQuest(6002, "Camping 101: Alchemy", 6, "AH", { previousAny = "6001" }),
+        ChainQuest(6003, "Camping 101: Cooking", 6, "AH", { previousAny = "6001" }),
+        ChainQuest(6004, "Camping 101: Enchanting", 6, "AH", { previousAny = "6001" }),
+        ChainQuest(6005, "Camping 101: Fishing", 6, "AH", { previousAny = "6001" }),
+        ChainQuest(6006, "Camping 101: Herbalism", 6, "AH", { previousAny = "6001" }),
+        ChainQuest(6007, "Camping 101: Mining", 6, "AH", { previousAny = "6001" }),
+        ChainQuest(6008, "Camping 101: Skinning", 6, "AH", { previousAny = "6001" }),
+        ChainQuest(6009, "Camping 101: Tailoring", 6, "AH", { previousAny = "6001" }),
+        -- Bad data: two quests needing each other.
+        ChainQuest(7001, "Ouroboros", 10, "AH", { previousAny = "7002", unlocks = "7002" }),
+        ChainQuest(7002, "Ouroboros Again", 10, "AH", { previousAny = "7001", unlocks = "7001" }),
+        -- A quest each faction reaches its own way.
+        ChainQuest(8001, "Horde Start", 10, "H", { unlocks = "8002" }),
+        ChainQuest(8002, "Shared Middle", 11, "AH", { previousAny = "8001,8003" }),
+        ChainQuest(8003, "Alliance Start", 10, "A", { unlocks = "8002" }),
+    })
+    Encyclopedia(world).Sources:Changed()
+end
+
+local function OpenChains(world, faction, class)
+    UseChains(world)
+    world.player.faction = faction or "Alliance"
+    world.player.class = class or "WARRIOR"
+    world:Bind(KEY, BINDING)
+    world:PressKey(KEY)
+    for _ = 1, 20 do
+        world:NextFrame()
+    end
+end
+
+local function ChainPart(world, position, count)
+    return world.L["interface.encyclopedia.chainPart"]:format(position, count)
+end
+
+-- The title of a part of the chain ("before", "after", "leadsTo") with its count.
+local function ChainTitle(world, part, count)
+    local L = world.L
+    return L["interface.encyclopedia.sectionCount"]:format(L["interface.encyclopedia.chain." .. part], count)
+end
+
+test("our database reads what a quest opens and the classes it is for", function(world)
+    UseChains(world)
+    local sources = Encyclopedia(world).Sources
+    local crown = sources:Get("quest", 1004)
+    equal(crown.links.unlocks[1].id .. "," .. crown.links.unlocks[2].id, "1005,1010", "what it opens")
+    equal(sources:Get("quest", 5002).classMask, 256, "a warlock's quest")
+    equal(sources:Get("quest", 1004).classMask, nil, "every class's")
+end)
+
+test("a quest's page shows the quests before and after it, and where it sits", function(world)
+    OpenChains(world)
+    Encyclopedia(world):Open("quest", 1004)
+    equal(
+        ChainNames(world),
+        "before: Webwood Venom, Webwood Egg, Tenaron's Summons; after: Crown of the Earth",
+        "back through what each needs, forward along its next, the side quest left out"
+    )
+    local text = Details(world):GetText()
+    expect(text:find(ChainPart(world, 4, 5), 1, true), "4 of 5:\n" .. text)
+    expect(text:find(ChainTitle(world, "before", 3), 1, true), "before, counted:\n" .. text)
+    expect(text:find(ChainTitle(world, "after", 1), 1, true), "after, counted:\n" .. text)
+    expect(
+        text:find(ChainTitle(world, "before", 3), 1, true) < text:find(ChainTitle(world, "after", 1), 1, true),
+        "before first"
+    )
+    equal(Details(world):GetChainRows()[4].Value:GetText(), "9", "each its level")
+
+    -- From its first quest, the chain goes on through what each opens (no next).
+    Encyclopedia(world):Open("quest", 1001)
+    equal(
+        ChainNames(world),
+        "after: Webwood Egg, Tenaron's Summons, Crown of the Earth, Crown of the Earth",
+        "nothing before it"
+    )
+    expect(Details(world):GetText():find(ChainPart(world, 1, 5), 1, true), "1 of 5")
+end)
+
+test("a quest of the chain opens it, Back returning", function(world)
+    OpenChains(world)
+    Encyclopedia(world):Open("quest", 1004)
+    Details(world):GetChainRows()[1]:RunScript("OnClick", "LeftButton")
+    equal(Details(world):GetShown().id, 1001, "the first quest")
+    Details(world).BackButton:RunScript("OnClick", "LeftButton")
+    equal(Details(world):GetShown().id, 1004, "back")
+end)
+
+test("quests of which one is enough say so; the chain goes on past them", function(world)
+    OpenChains(world)
+    Encyclopedia(world):Open("quest", 2004)
+    equal(
+        ChainNames(world),
+        "before: A Lost Master, Escape Through Force~, Escape Through Stealth~",
+        "from the last: each escape a choice"
+    )
+    expect(Details(world):GetText():find(ChainPart(world, 3, 3), 1, true), "the two one step")
+
+    Encyclopedia(world):Open("quest", 2001)
+    equal(
+        ChainNames(world),
+        "after: Escape Through Force~, Escape Through Stealth~, Trek to Ashenvale",
+        "from the first"
+    )
+    Encyclopedia(world):Open("quest", 2003)
+    equal(ChainNames(world), "before: A Lost Master; after: Trek to Ashenvale", "from one of them: the other left out")
+    expect(Details(world):GetText():find(ChainPart(world, 2, 3), 1, true), "2 of 3")
+end)
+
+test("quests all needed are listed together; from different places, the walk stops on them", function(world)
+    OpenChains(world)
+    Encyclopedia(world):Open("quest", 3003)
+    equal(ChainNames(world), "before: Blackrock Blockade, Blackrock Menace", "both, by name, no choice")
+    Encyclopedia(world):Open("quest", 4003)
+    equal(ChainNames(world), "before: Alpha, Beta", "Zeta, before Beta alone, left out")
+end)
+
+test("a chain is walked for the player's faction and class, else for the quest's own", function(world)
+    OpenChains(world, "Horde", "WARRIOR")
+    Encyclopedia(world):Open("quest", 5003)
+    equal(ChainNames(world), "before: Vile Familiars", "one Vile Familiars")
+    equal(Details(world):GetChainRows()[1].entry.id, 5001, "everyone else's")
+    Encyclopedia(world):Open("quest", 5002)
+    equal(ChainNames(world), "after: Burning Blade Medallion", "a warlock's quest, walked for warlocks")
+    world.player.class = "WARLOCK"
+    Encyclopedia(world):Open("quest", 5003)
+    equal(Details(world):GetChainRows()[1].entry.id, 5002, "a warlock's own")
+
+    Encyclopedia(world):Open("quest", 8002)
+    equal(ChainNames(world), "before: Horde Start", "the Horde's way")
+    world.player.faction = "Alliance"
+    Encyclopedia(world):Open("quest", 8002)
+    equal(ChainNames(world), "before: Alliance Start", "the Alliance's way")
+    Encyclopedia(world):Open("quest", 8001)
+    equal(ChainNames(world), "after: Shared Middle", "a Horde quest, walked for the Horde")
+end)
+
+test("the same quest for each faction is one row, opening the one the player did", function(world)
+    OpenChains(world)
+    Encyclopedia(world):Open("quest", 5006)
+    equal(ChainNames(world), "before: Myzrael's Allies", "one row")
+    equal(Details(world):GetChainRows()[1].entry.id, 5004, "the lowest ID")
+    world:AcceptQuest({ questID = 5005, title = "Myzrael's Allies" })
+    world:TurnInQuest(5005)
+    world:NextFrame()
+    equal(Details(world):GetChainRows()[1].entry.id, 5005, "the one completed")
+    equal(QuestMark(Details(world):GetChainRows()[1]), "completed", "marked")
+end)
+
+test("what a quest opens at once is listed after it, five until the rest is asked for", function(world)
+    OpenChains(world)
+    Encyclopedia(world):Open("quest", 6001)
+    local text = Details(world):GetText()
+    expect(text:find(ChainTitle(world, "leadsTo", 8), 1, true), "continues with, counted:\n" .. text)
+    expect(not text:find(ChainPart(world, 1, 1), 1, true), "no fact: a step alone:\n" .. text)
+    equal(#Details(world):GetChainRows(), 5, "five")
+    local more = Details(world).ChainMoreButton
+    equal(more.Text:GetText(), world.L["interface.encyclopedia.more"]:format(3), "the rest counted")
+    more:RunScript("OnClick", "LeftButton")
+    equal(#Details(world):GetChainRows(), 8, "every one")
+    equal(Details(world).ChainMoreButton, nil, "nothing left to ask for")
+
+    Details(world):GetChainRows()[2]:RunScript("OnClick", "LeftButton")
+    Details(world).BackButton:RunScript("OnClick", "LeftButton")
+    equal(#Details(world):GetChainRows(), 5, "five again, on coming back")
+end)
+
+test("a quest without a chain shows none, and bad data can't loop", function(world)
+    OpenChains(world)
+    Encyclopedia(world):Open("quest", 7621)
+    expect(not Has(world, "interface.encyclopedia.facts.chain"), "no fact")
+    expect(not Has(world, "interface.encyclopedia.chain.before"), "nothing before")
+    expect(not Has(world, "interface.encyclopedia.chain.after"), "nothing after")
+    equal(#Details(world):GetChainRows(), 0, "no rows")
+
+    Encyclopedia(world):Open("quest", 7001)
+    equal(ChainNames(world), "before: Ouroboros Again", "each once")
+end)
+
+test("a chain's marks follow the player's progress", function(world)
+    OpenChains(world)
+    Encyclopedia(world):Open("quest", 1004)
+    equal(QuestMark(Details(world):GetChainRows()[3]), "new", "not started")
+    world:AcceptQuest({ questID = 1003, title = "Tenaron's Summons" })
+    world:NextFrame()
+    equal(QuestMark(Details(world):GetChainRows()[3]), "inLog", "accepted")
+    world:TurnInQuest(1003)
+    world:NextFrame()
+    equal(QuestMark(Details(world):GetChainRows()[3]), "completed", "turned in")
 end)

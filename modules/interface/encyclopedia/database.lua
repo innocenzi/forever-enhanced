@@ -34,7 +34,9 @@
 --            startedBy, endedBy, objectives, requiredItems, previous (quests,
 --            all of them needed), previousAny (quests, any one is enough),
 --            next (quest), rewards (items), zone, tags, dungeon, category
---            (SORTS), rewardSpells (spells learned)
+--            (SORTS), rewardSpells (spells learned), unlocks (the quests it
+--            opens: those listing it as previous or previousAny, and its
+--            next), classes (a mask, bit classID - 1; empty: every class)
 --   OBJECTS  id, name, zone, spawns, questStarts, questEnds, contains
 --            (items), dungeon, type, skill, focus (FOCI)
 --   FOCI     id, name (a crafting spot: "Anvil"), professions (the profession
@@ -334,6 +336,7 @@ function READERS.quest(fields, id)
         tags = Tags(fields[15]),
         dungeon = Number(fields[16]),
         category = Category(fields[17]),
+        classMask = Number(fields[20]),
         links = {
             startedBy = References(fields[6]),
             endedBy = References(fields[7]),
@@ -343,6 +346,8 @@ function READERS.quest(fields, id)
             ["next"] = Links("quest", fields[12]),
             rewards = Links("item", fields[13]),
             rewardSpells = Links("spell", fields[18]),
+            -- Read by quest chains (chain.lua), never drawn as a section.
+            unlocks = Links("quest", fields[19]),
         },
     }
 end

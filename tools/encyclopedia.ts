@@ -51,7 +51,8 @@
 // items teaching them (Forever's ItemEffect), the quests rewarding them (CMaNGOS's
 // quest_template), and a recipe's product and reagents. Items, NPCs and quests link back
 // (createdBy, teaches, reagentFor, rewardSpells); items also name the quests whose
-// objectives need them (requiredFor).
+// objectives need them (requiredFor), and quests the quests they open (unlocks: those
+// listing them as previous or previousAny, and their next), for quest chains.
 //
 // Wowhead's Forever pages, read beforehand into tools/.cache/wowhead (`bun run wowhead
 // fished`, with Wowhead's permission), give where items are fished on Forever itself: for an
@@ -233,6 +234,8 @@ type Quest = {
     requiredLevel?: number;
     level?: number;
     requiredRaces?: string;
+    /** The classes (bit classID - 1) it is for; 0 or none for every class. */
+    requiredClasses?: number;
     objectivesText?: string[];
     objectiveItems?: number[];
     preQuestGroup?: number[];
@@ -1167,6 +1170,25 @@ function questLines(
     const { zones, dropped } = ctx;
     const usedSorts = new Set<number>();
     const lines: string[] = [];
+    // The quests each one opens (unlocks): those listing it in previous or previousAny,
+    // and its own next.
+    const unlocks = new Map<number, Set<number>>();
+    const unlock = (earlier: number, later: number) => {
+        if (earlier !== later) {
+            unlocks.set(earlier, (unlocks.get(earlier) ?? new Set()).add(later));
+        }
+    };
+    for (const [id, quest] of entries(ctx.dump.quests)) {
+        if (!kept.quests.has(id)) {
+            continue;
+        }
+        for (const earlier of idList(kept.quests, [...(quest.preQuestGroup ?? []), ...(quest.preQuestSingle ?? [])])) {
+            unlock(earlier, id);
+        }
+        for (const later of idList(kept.quests, quest.nextQuestInChain)) {
+            unlock(id, later);
+        }
+    }
     for (const [id, quest] of entries(ctx.dump.quests)) {
         if (!kept.quests.has(id)) {
             continue;
@@ -1226,6 +1248,8 @@ function questLines(
                 number(zones.dungeonArea(area)),
                 number(category),
                 (spells.rewardSpellsOfQuest.get(id) ?? []).join(","),
+                [...(unlocks.get(id) ?? [])].sort((a, b) => a - b).join(","),
+                positive(quest.requiredClasses),
             ]),
         );
     }
