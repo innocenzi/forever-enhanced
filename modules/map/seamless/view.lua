@@ -437,7 +437,8 @@ local function GoToZone(zone, said)
 end
 
 -- A left click on an icon: the map pin (waypoint.lua), placing one in pin mode, or a quest's
--- marker (its link in chat, or the quest followed and its zone opened). Returns whether it was one.
+-- marker (its link in chat, or the quest followed and its zone opened), or a cluster of quests'
+-- (their zone opened, or zoomed in on until they part when in several). Returns whether it was one.
 local function ClickIcon()
     if Pins:IsWaypointUnderCursor() then
         Waypoint:Click()
@@ -445,6 +446,16 @@ local function ClickIcon()
     end
     if Waypoint:IsPinMode() then
         Waypoint:PlaceAt(CursorWorld())
+        return true
+    end
+    local cu, cv, factor, zone = Pins:ClusterUnderCursor()
+    if cu and not IsModifierKeyDown() then
+        -- (all in one zone: Blizzard's map handed back on it, which draws them apart, as a click there)
+        if zone then
+            GoToZone(zone)
+        else
+            GlideTo(cu, cv, view.zoom * factor)
+        end
         return true
     end
     local questID, qu, qv = Pins:QuestUnderCursor()

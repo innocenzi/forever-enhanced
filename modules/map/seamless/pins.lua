@@ -4,6 +4,9 @@
 -- as Blizzard's map draws them. On the view, not its canvas, so they keep their size as
 -- it zooms. They take no mouse input (a drag starting on one still pans): the view
 -- finds the one under the cursor for its tooltip and its clicks.
+-- Quest markers that would overlap share one (a cluster: its most important quest's marker
+-- on a pile, every quest's title in its tooltip); a click on it opens their zone, or zooms in
+-- until they part when they're in several (view.lua).
 -- While the view shows (Pins:Show, Pins:Hide), what they show is gathered on events (the
 -- quests, the map pin, the corpse) and on the view's tick (the group and friends, who
 -- move), and only placed again as the view moves.
@@ -21,7 +24,27 @@ local HOVER_RADIUS = 12
 -- How far past the view's edges (view pixels) icons are still placed: they slide out under its edge.
 local EDGE_MARGIN = 24
 -- Frame levels over the view's icon level, in Blizzard's order (its pin frame levels).
-local LEVELS = { quest = 0, followed = 1, waypoint = 2, friend = 3, member = 3, corpse = 4 }
+local LEVELS = { quest = 0, cluster = 0, followed = 1, waypoint = 2, friend = 3, member = 3, corpse = 4 }
+-- Quest markers whose middles are closer than this (view pixels) share one.
+local CLUSTER_DISTANCE = 18
+-- A click on a cluster zooms in until its nearest markers are this far apart (view pixels), by
+-- these factors at least and at most, its quests kept within this share of the view.
+local CLUSTER_SPREAD = 28
+local MIN_CLUSTER_ZOOM, MAX_CLUSTER_ZOOM = 1.5, 4
+local CLUSTER_ROOM = 0.8
+-- Which quest of a cluster draws it (lower first): by its marker's classification.
+local CLUSTER_RANKS = {
+    [Enum.QuestClassification.Legendary] = 1,
+    [Enum.QuestClassification.Campaign] = 2,
+    [Enum.QuestClassification.Important] = 3,
+    [Enum.QuestClassification.Meta] = 4,
+    [Enum.QuestClassification.Calling] = 5,
+    [Enum.QuestClassification.Recurring] = 6,
+}
+local OTHER_RANK = 7
+-- A cluster's marker sits on a pile of its background, this many deep at most, each this
+-- far further (view pixels, up and right), and this much darker.
+local PILE_DEPTH, PILE_OFFSET, PILE_SHADE = 2, 3, 0.75
 -- A group member's dot (Blizzard's raid blips, in their class's colour): in a raid, one's own
 -- subgroup dotted, the rest smaller (GroupMembersDataProvider's sizes). Friends as map.friends'.
 local MEMBER_ATLAS = "WhiteCircle-RaidBlips"
@@ -47,6 +70,11 @@ end
 -- `group` on the view's tick.
 local marks = {}
 local group, groupCount = {}, 0
+-- The quests of `marks` that may share a marker (all but the one followed), first those
+-- drawing a cluster, each with where it was last placed on the view (x, y); and the clusters
+-- in view, reused: { kind = "cluster", u, v, x, y, style, quests (the first `count`), count }.
+local clusterable = {}
+local clusters, clusterCount = {}, 0
 -- The icons in view, { frame (Blizzard's quest marker's textures: Quests:BuildMarker),
 -- entry, x, y (from the view's middle, view pixels, y down), style, level }.
 local icons, used = {}, 0
@@ -112,11 +140,29 @@ local STYLES = {
     friend = function(frame, entry)
         StyleDot(frame, MEMBER_ATLAS, FRIEND_SIZE, entry.color)
     end,
+    -- (its first quest's marker, on a pile of its background: one more for two quests, two for more)
+    cluster = function(frame, entry)
+        Quests:StyleMarker(frame, entry.quests[1].questID, false)
+        local atlas = frame.Background:GetAtlas()
+        for index, texture in ipairs(frame.Pile) do
+            texture:SetAtlas(atlas, true)
+            texture:SetShown(index < entry.count)
+        end
+    end,
 }
 
 -- Placing --------------------------------------------------------------------------------
 
--- Lights up the quest under the cursor and the one the quest log's hovered entry
+local function ClusterHas(cluster, questID)
+    for index = 1, cluster.count do
+        if cluster.quests[index].questID == questID then
+            return true
+        end
+    end
+    return false
+end
+
+-- Lights up the quest (or cluster) under the cursor and the one the quest log's hovered entry
 -- points at, and the map pin under the cursor.
 local function UpdateHighlights()
     for index = 1, used do
@@ -126,6 +172,9 @@ local function UpdateHighlights()
         -- (by what it is: the entry under the cursor may be gathered again since)
         if entry.kind == "quest" then
             lit = clicked and clicked.kind == "quest" and clicked.questID == entry.questID or entry.questID == logQuest
+        elseif entry.kind == "cluster" then
+            lit = clicked and clicked.kind == "cluster" and clicked.quests[1] == entry.quests[1]
+                or logQuest and ClusterHas(entry, logQuest)
         elseif entry.kind == "waypoint" then
             lit = clicked and clicked.kind == "waypoint"
         end
@@ -140,11 +189,23 @@ local function Put(entry, x, y)
         icon = { frame = CreateFrame("Frame", nil, parent) }
         icon.frame:SetSize(1, 1)
         Quests:BuildMarker(icon.frame)
+        -- (a cluster's pile, behind its marker, each further up and right, and darker)
+        icon.frame.Pile = {}
+        for index = 1, PILE_DEPTH do
+            local texture = icon.frame:CreateTexture(nil, "ARTWORK", nil, -index)
+            texture:SetPoint("CENTER", PILE_OFFSET * index, PILE_OFFSET * index)
+            texture:SetVertexColor(PILE_SHADE ^ index, PILE_SHADE ^ index, PILE_SHADE ^ index)
+            texture:Hide()
+            icon.frame.Pile[index] = texture
+        end
         icons[used] = icon
     end
     icon.entry, icon.x, icon.y = entry, x, y
     if icon.style ~= entry.style then
         icon.style = entry.style
+        for _, texture in ipairs(icon.frame.Pile) do
+            texture:Hide()
+        end
         STYLES[entry.kind](icon.frame, entry)
     end
     local level = baseLevel + LEVELS[entry.followed and "followed" or entry.kind]
@@ -161,9 +222,54 @@ local function PutAll(list, count)
     local View = Seamless.View
     for index = 1, count do
         local entry = list[index]
+        if not entry.clusterable then
+            local x, y = View:ToView(entry.u, entry.v, EDGE_MARGIN)
+            if x then
+                Put(entry, x, y)
+            end
+        end
+    end
+end
+
+-- Puts the quests that may share a marker, in order: each joins the nearest cluster closer
+-- than CLUSTER_DISTANCE, else starts one where it is. A cluster of one is its quest's marker.
+local function PutClusters()
+    local View = Seamless.View
+    clusterCount = 0
+    for _, entry in ipairs(clusterable) do
         local x, y = View:ToView(entry.u, entry.v, EDGE_MARGIN)
         if x then
-            Put(entry, x, y)
+            entry.x, entry.y = x, y
+            local nearest, nearestDistance = nil, CLUSTER_DISTANCE * CLUSTER_DISTANCE
+            for index = 1, clusterCount do
+                local cluster = clusters[index]
+                local distance = (cluster.x - x) ^ 2 + (cluster.y - y) ^ 2
+                if distance < nearestDistance then
+                    nearest, nearestDistance = cluster, distance
+                end
+            end
+            if nearest then
+                nearest.count = nearest.count + 1
+                nearest.quests[nearest.count] = entry
+            else
+                clusterCount = clusterCount + 1
+                local cluster = clusters[clusterCount]
+                if not cluster then
+                    cluster = { kind = "cluster", quests = {} }
+                    clusters[clusterCount] = cluster
+                end
+                cluster.u, cluster.v, cluster.x, cluster.y, cluster.count = entry.u, entry.v, x, y, 1
+                cluster.quests[1] = entry
+            end
+        end
+    end
+    for index = 1, clusterCount do
+        local cluster = clusters[index]
+        if cluster.count == 1 then
+            Put(cluster.quests[1], cluster.x, cluster.y)
+        else
+            cluster.style = ("cluster:%s:%d"):format(cluster.quests[1].style, math.min(cluster.count, PILE_DEPTH + 1))
+            Put(cluster, cluster.x, cluster.y)
         end
     end
 end
@@ -172,6 +278,7 @@ end
 function Pins:Place()
     used = 0
     if open then
+        PutClusters()
         PutAll(marks, #marks)
         PutAll(group, groupCount)
     end
@@ -190,6 +297,14 @@ local function AddMark(kind, u, v, style)
     return entry
 end
 
+-- The more important quest first, then by ID (the same one each time).
+local function ByClusterRank(a, b)
+    if a.rank ~= b.rank then
+        return a.rank < b.rank
+    end
+    return a.questID < b.questID
+end
+
 local function AddQuest(questID, followed, travel, u, v)
     local style = ("quest:%d:%s:%s:%s"):format(
         questID,
@@ -199,12 +314,18 @@ local function AddQuest(questID, followed, travel, u, v)
     )
     local entry = AddMark("quest", u, v, style)
     entry.questID, entry.followed, entry.travel = questID, followed, travel
+    if not followed then
+        entry.clusterable = true
+        entry.rank = CLUSTER_RANKS[C_QuestInfoSystem.GetQuestClassification(questID)] or OTHER_RANK
+        table.insert(clusterable, entry)
+    end
 end
 
 -- The quests (as Blizzard's map: its filter, and only the quests it would show), the map pin
 -- and the corpse.
 function Pins:Refresh()
     wipe(marks)
+    wipe(clusterable)
     if open then
         if Quests:AreShown() then
             local followed = C_SuperTrack.GetSuperTrackedQuestID()
@@ -233,6 +354,7 @@ function Pins:Refresh()
                     end
                 end
             end
+            table.sort(clusterable, ByClusterRank)
         end
         local waypoint = C_Map.GetUserWaypoint()
         if waypoint and Geometry:Rect(waypoint.uiMapID) then
@@ -422,6 +544,15 @@ local function ShowText(owner, text)
     GameTooltip:Show()
 end
 
+-- The quests of a cluster, in order.
+local function ClusterQuests(cluster)
+    local questIDs = {}
+    for index = 1, cluster.count do
+        questIDs[index] = cluster.quests[index].questID
+    end
+    return questIDs
+end
+
 -- The cursor at (x, y) on the view (nil: off it): the tooltip of the icon under it.
 function Pins:Hover(x, y)
     local icon = IconAt(x, y)
@@ -430,6 +561,8 @@ function Pins:Hover(x, y)
     if entry then
         if entry.kind == "quest" then
             key = "quest:" .. entry.questID
+        elseif entry.kind == "cluster" then
+            key = "cluster:" .. table.concat(ClusterQuests(entry), ",")
         elseif entry.kind == "member" or entry.kind == "friend" then
             names = GroupNames(x, y)
             key = names and "group:" .. names
@@ -451,6 +584,8 @@ function Pins:Hover(x, y)
     local shown = false
     if entry and entry.kind == "quest" then
         shown = Quests:ShowTooltip(icon.frame, entry.questID)
+    elseif entry and entry.kind == "cluster" then
+        shown = Quests:ShowClusterTooltip(icon.frame, ClusterQuests(entry))
     elseif entry and entry.kind == "waypoint" then
         -- (Blizzard's map pin's)
         GameTooltip:SetOwner(icon.frame, "ANCHOR_CURSOR_RIGHT", 5, 2)
@@ -477,6 +612,38 @@ function Pins:Hover(x, y)
         end
         tooltipOwner = nil
     end
+end
+
+-- The cluster of quests under the cursor, if any: the middle of its quests on the world, what
+-- to zoom the view by for them to part, still in view, and the zone they're all in, if one.
+function Pins:ClusterUnderCursor()
+    if not (clicked and clicked.kind == "cluster") then
+        return
+    end
+    local quests, count = clicked.quests, clicked.count
+    local left, right, top, bottom = math.huge, -math.huge, math.huge, -math.huge
+    local minX, maxX, minY, maxY = math.huge, -math.huge, math.huge, -math.huge
+    local nearest = math.huge
+    local zone = Geometry:ZoneAt(quests[1].u, quests[1].v)
+    for index = 1, count do
+        local quest = quests[index]
+        if zone and index > 1 and Geometry:ZoneAt(quest.u, quest.v) ~= zone then
+            zone = nil
+        end
+        left, right = math.min(left, quest.u), math.max(right, quest.u)
+        top, bottom = math.min(top, quest.v), math.max(bottom, quest.v)
+        minX, maxX = math.min(minX, quest.x), math.max(maxX, quest.x)
+        minY, maxY = math.min(minY, quest.y), math.max(maxY, quest.y)
+        for other = index + 1, count do
+            nearest = math.min(nearest, Distance(quest, quests[other].x, quests[other].y))
+        end
+    end
+    local factor = nearest > 0 and CLUSTER_SPREAD / math.sqrt(nearest) or MAX_CLUSTER_ZOOM
+    local extent = math.max(maxX - minX, maxY - minY) / 2
+    if extent > 0 then
+        factor = math.min(factor, CLUSTER_ROOM * math.min(parent:GetWidth(), parent:GetHeight()) / 2 / extent)
+    end
+    return (left + right) / 2, (top + bottom) / 2, math.max(MIN_CLUSTER_ZOOM, math.min(factor, MAX_CLUSTER_ZOOM)), zone
 end
 
 -- Whether the cursor is over the map pin's icon.
@@ -529,6 +696,7 @@ function Pins:Hide()
     open = false
     listener:Stop()
     wipe(marks)
+    wipe(clusterable)
     groupCount = 0
     self:Place()
     self:Hover(nil)

@@ -136,6 +136,29 @@ function Quests:GetLogHighlight()
     return POIButtonHighlightManager:GetQuestID()
 end
 
+-- The tooltip of a marker several quests share, at the cursor, for `owner`: how many, their
+-- titles (those loaded) and what a click does. Returns whether it showed.
+function Quests:ShowClusterTooltip(owner, questIDs)
+    local titles = {}
+    for _, questID in ipairs(questIDs) do
+        local title = C_QuestLog.GetTitleForQuestID(questID)
+        if title then
+            table.insert(titles, SetQuestTitleLevelAndDifficultyColor(questID, title))
+        end
+    end
+    if #titles == 0 then
+        return false
+    end
+    GameTooltip:SetOwner(owner, "ANCHOR_CURSOR_RIGHT", 5, 2)
+    GameTooltip:SetText(ns.L["map.seamless.cluster"]:format(#questIDs))
+    for _, title in ipairs(titles) do
+        GameTooltip:AddLine(title)
+    end
+    GameTooltip_AddColoredLine(GameTooltip, FLIGHT_MAP_CLICK_TO_ZOOM_IN, GREEN_FONT_COLOR)
+    GameTooltip:Show()
+    return true
+end
+
 -- Blizzard's quest tooltip (QuestPinMixin:OnMouseEnter's lines, without its highlight and
 -- events) at the cursor, for `owner`. Returns whether it showed (the quest's data loaded).
 function Quests:ShowTooltip(owner, questID)

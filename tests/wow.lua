@@ -5431,6 +5431,7 @@ GREEN_FONT_COLOR = CreateColor(0.1, 1, 0.1)
 MAP_PIN_SHARING = "Map Pin"
 MAP_PIN_SHARING_TOOLTIP = "<Shift Click to Share>"
 MAP_PIN_REMOVE = "<Ctrl Click to Remove>"
+FLIGHT_MAP_CLICK_TO_ZOOM_IN = "<Click to Zoom In>"
 CORPSE_RED = "|cffff2020Corpse|r"
 MAX_PARTY_MEMBERS = 4
 MAX_RAID_MEMBERS = 40

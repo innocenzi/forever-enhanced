@@ -929,6 +929,80 @@ test("keeps a hovered quest's marker lit as the view zooms and the log changes",
     expect(Marker(world, "UI-QuestPoi-QuestNumber").Highlight:IsShown(), "still lit as the log changes")
 end)
 
+-- Quests 1 to `count` of the log in Westfall, placed on Eastern Kingdoms' map: from (0.65, 0.6)
+-- on the world eastward, `apart` of the world's width apart.
+local function WestfallQuests(world, count, apart)
+    world.questLog = {}
+    for index = 1, count do
+        local x, y = Seamless().Geometry:FromWorld(10, 0.65 + (index - 1) * apart, 0.6)
+        world.questLog[index] = { questID = index, title = "Quest " .. index, onMap = { x = x, y = y, mapID = 10 } }
+    end
+end
+
+test("draws quest markers that would overlap as one, on a pile, its quests listed on hover", function(world)
+    -- (2 view pixels apart as the view opens)
+    WestfallQuests(world, 3, 0.001)
+    world.questLog[3].classification = Enum.QuestClassification.Campaign
+    Setup(world)
+    Open(world, 10)
+    equal(CountAtlas(world, "Quest-In-Progress-Icon-yellow"), 1, "one marker")
+    equal(CountAtlas(world, "UI-QuestPoiCampaign-QuestNumber"), 3, "the campaign quest's, on a pile of two more")
+    equal(CountAtlas(world, "UI-QuestPoi-QuestNumber"), 0, "not the others'")
+    PointAt(world, 0.652, 0.6)
+    world:NextFrame()
+    equal(world.tooltip, world.L["map.seamless.cluster"]:format(3), "how many")
+    equal(
+        table.concat(world.tooltipLines, ", "),
+        "Quest 3, Quest 1, Quest 2, " .. FLIGHT_MAP_CLICK_TO_ZOOM_IN,
+        "their titles, the one drawn first, and what a click does"
+    )
+    expect(Marker(world, "UI-QuestPoiCampaign-QuestNumber").Highlight:IsShown(), "lit on hover")
+    C_SuperTrack.SetSuperTrackedQuestID(1)
+    world:NextFrame()
+    equal(CountAtlas(world, "UI-QuestPoi-QuestNumber-SuperTracked"), 1, "the quest followed on its own")
+    equal(CountAtlas(world, "Quest-In-Progress-Icon-yellow"), 1, "the others still sharing one")
+    equal(CountAtlas(world, "UI-QuestPoiCampaign-QuestNumber"), 2, "on a pile of one more")
+end)
+
+test("a click on quests of one zone sharing a marker hands Blizzard's map back on their zone", function(world)
+    WestfallQuests(world, 3, 0.001)
+    Setup(world)
+    Open(world, 10)
+    equal(CountAtlas(world, "Quest-In-Progress-Icon-yellow"), 1, "sharing one")
+    PointAt(world, 0.65, 0.6)
+    world:NextFrame()
+    world:MapClick()
+    equal(world.openWorldMapCalls[1].mapID, 5, "Blizzard's map opened on Westfall")
+    equal(C_SuperTrack.GetSuperTrackedQuestID(), 0, "none followed")
+    world:RunFrames(2)
+    expect(not View(), "handed back")
+end)
+
+test("a click on quests of several zones sharing a marker zooms in until they part", function(world)
+    -- (on either side of Westfall and Elwynn Forest's border, 6 view pixels apart as the view
+    -- opens, a notch out of Eastern Kingdoms whole: 24 four times closer in)
+    WestfallQuests(world, 2, 0.003)
+    for _, quest in ipairs(world.questLog) do
+        local u = 0.6985 + (quest.questID - 1) * 0.003
+        quest.onMap.x, quest.onMap.y = Seamless().Geometry:FromWorld(10, u, 0.6)
+    end
+    Setup(world)
+    Open(world, 10)
+    equal(CountAtlas(world, "Quest-In-Progress-Icon-yellow"), 1, "sharing one")
+    PointAt(world, 0.6985, 0.6)
+    world:NextFrame()
+    world:MapClick()
+    world:RunFrames(1)
+    local u, v, shown = View()
+    Near(u, 0.7, "their middle in the middle")
+    Near(v, 0.6, "their middle in the middle")
+    Near(shown, 0.125, "four times closer")
+    equal(CountAtlas(world, "Quest-In-Progress-Icon-yellow"), 2, "parted")
+    equal(CountAtlas(world, "UI-QuestPoi-QuestNumber"), 2, "no pile left")
+    equal(C_SuperTrack.GetSuperTrackedQuestID(), 0, "none followed")
+    equal(#world.openWorldMapCalls, 0, "Blizzard's map left alone")
+end)
+
 test(
     "shows Blizzard's quest tooltip on a marker: the objectives left, or where to go for the quest followed",
     function(world)
