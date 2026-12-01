@@ -7,10 +7,6 @@ ns:RegisterLocale("enUS", {
     ["interface.palette.key.tooltip"] = "Sets the key that opens the palette, also found in Key Bindings. Right Click to clear it.",
     ["interface.palette.binding"] = "Command palette",
     ["interface.palette.placeholder"] = "Search",
-    -- The search box's empty text, with the prefixes of plugins left out of
-    -- every search: "Search, or start with ? for Encyclopedia, # for Options".
-    ["interface.palette.placeholder.prefixes"] = "Search, or start with %s",
-    ["interface.palette.placeholder.prefix"] = "%s for %s",
     ["interface.palette.noResults"] = "No results found",
     ["interface.palette.typeToSearch"] = "Type to search",
     ["interface.palette.loading"] = "Loading…",
@@ -171,8 +167,6 @@ ns:RegisterLocale("frFR", {
     ["interface.palette.key.tooltip"] = "Définit la touche qui ouvre la palette, aussi présente dans les Raccourcis. Clic droit pour l’effacer.",
     ["interface.palette.binding"] = "Palette de commandes",
     ["interface.palette.placeholder"] = "Recherche",
-    ["interface.palette.placeholder.prefixes"] = "Rechercher, ou commencer par %s",
-    ["interface.palette.placeholder.prefix"] = "%s pour %s",
     ["interface.palette.noResults"] = "Aucun résultat trouvé",
     ["interface.palette.typeToSearch"] = "Tapez pour chercher",
     ["interface.palette.loading"] = "Chargement…",

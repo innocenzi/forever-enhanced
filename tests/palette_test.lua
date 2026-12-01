@@ -447,19 +447,18 @@ test("each plugin is in every search, after its prefix only or off, with the pla
     equal(Picked(world, "/fps"), nil, "off")
 end)
 
-test("the empty text names the prefixes of plugins kept out of every search", function(world)
+test("while nothing is typed, the footer names the prefixes of plugins kept out of every search", function(world)
     Open(world)
-    local L = world.L
-    local placeholder = L["interface.palette.placeholder.prefixes"]:format(
-        L["interface.palette.placeholder.prefix"]:format("?", L["interface.encyclopedia.plugins.encyclopedia"])
-            .. ", "
-            .. L["interface.palette.placeholder.prefix"]:format("#", L["interface.palette.plugins.options"])
+    local L, footer = world.L, Palette(world).Footer
+    equal(
+        footer:GetPrefixes(),
+        "? " .. L["interface.encyclopedia.plugins.encyclopedia"] .. ", # " .. L["interface.palette.plugins.options"],
+        "the encyclopedia's and the options'"
     )
-    local found = false
-    for _, fontString in ipairs(world.fontStrings) do
-        found = found or (fontString:IsVisible() and fontString.text == placeholder)
-    end
-    expect(found, "the encyclopedia's and the options'")
+    equal((footer:GetTexts()), "", "instead of where the pick comes from")
+    world:Type("fps")
+    equal(footer:GetPrefixes(), "", "gone once something is typed")
+    equal((footer:GetTexts()), L["interface.palette.plugins.commands"], "where the pick comes from")
 end)
 
 test("the longest prefix wins", function(world)
@@ -1165,20 +1164,16 @@ test("an action a result has of its own leaves out the one another feature adds"
     equal(table.concat(titles, ", "), "Mine, Other", "the encyclopedia's own left out")
 end)
 
-test("the empty text follows a plugin's mode changed while the palette is open", function(world)
+test("the footer's prefixes follow a plugin's mode changed while the palette is open", function(world)
     Open(world)
     world:Setting("interface.palette.encyclopedia"):SetValue("root")
     world:Type("x")
     world:PressKey("BACKSPACE")
-    local L = world.L
-    local placeholder = L["interface.palette.placeholder.prefixes"]:format(
-        L["interface.palette.placeholder.prefix"]:format("#", L["interface.palette.plugins.options"])
+    equal(
+        Palette(world).Footer:GetPrefixes(),
+        "# " .. world.L["interface.palette.plugins.options"],
+        "the encyclopedia's prefix gone"
     )
-    local found = false
-    for _, fontString in ipairs(world.fontStrings) do
-        found = found or (fontString:IsVisible() and fontString.text == placeholder)
-    end
-    expect(found, "the encyclopedia's prefix gone")
 end)
 
 -- Details -------------------------------------------------------------------------

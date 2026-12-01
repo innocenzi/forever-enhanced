@@ -189,24 +189,39 @@ local function PaletteKeyText()
     return key and GetBindingText(key)
 end
 
--- The footer for the pick: its plugin, what Enter does, and the palette
--- key's actions (Escape back from them while they show).
+-- The prefixes of the plugins left out of every search, for the footer
+-- while nothing is typed: { { key, text } }, in the plugins' order.
+local function GetPrefixes()
+    local prefixes = {}
+    if input:GetText() ~= "" then
+        return prefixes
+    end
+    for _, plugin in ipairs(Palette.Search:GetPrefixOnlyPlugins()) do
+        table.insert(prefixes, { key = Palette:GetPluginPrefix(plugin), text = L[plugin.key] })
+    end
+    return prefixes
+end
+
+-- The footer for the pick: its plugin (the prefixes instead while nothing
+-- is typed), what Enter does, and the palette key's actions (Escape back
+-- from them while they show).
 local function DrawFooter(action, entry)
+    local prefixes = GetPrefixes()
     if not entry then
-        Palette.Footer:Set(nil)
+        Palette.Footer:Set(nil, nil, nil, nil, nil, prefixes)
         return
     end
     local from = L[entry.plugin.key]
     local enterText = action and ns:GetPaletteActionKind(action) and action.title or nil
     if Palette.Actions:IsShown() then
-        Palette.Footer:Set(from, enterText, KEY_ENTER, BACK, L["interface.palette.keys.escape"])
+        Palette.Footer:Set(from, enterText, KEY_ENTER, BACK, L["interface.palette.keys.escape"], prefixes)
         return
     end
     if entry.result.listsActions then
         enterText = L["interface.palette.footer.choose"]
     end
     local key = PaletteKeyText()
-    Palette.Footer:Set(from, enterText, KEY_ENTER, key and L["interface.palette.footer.actions"], key)
+    Palette.Footer:Set(from, enterText, KEY_ENTER, key and L["interface.palette.footer.actions"], key, prefixes)
 end
 
 -- Enter runs the picked action: the game's binding or click, from the key
@@ -461,20 +476,6 @@ local function Move(step)
     Window:Select(target)
 end
 
--- The empty text: what every search finds, and the prefixes of the plugins
--- the player keeps out of it ("Search, or start with ? for Encyclopedia").
-local function GetPlaceholder()
-    local prefixes = {}
-    for _, plugin in ipairs(Palette.Search:GetPrefixOnlyPlugins()) do
-        local prefix = Palette:GetPluginPrefix(plugin)
-        table.insert(prefixes, L["interface.palette.placeholder.prefix"]:format(prefix, L[plugin.key]))
-    end
-    if #prefixes == 0 then
-        return L["interface.palette.placeholder"]
-    end
-    return L["interface.palette.placeholder.prefixes"]:format(table.concat(prefixes, ", "))
-end
-
 -- The list for the typed text, its best result picked. `keepPicked`: the
 -- picked entry stays picked if still listed (what a plugin finds changed,
 -- or an action kept the palette open), and the list stays where it was.
@@ -486,8 +487,6 @@ local function Update(keepPicked)
     keptAction = keepPicked and keptAction
     Palette.Actions:Hide()
     items, emptyStatus, searchedPlugin = Palette.Search:Find(input:GetText())
-    -- A plugin's mode or prefix may have changed (from the Options plugin).
-    frame.Placeholder:SetText(GetPlaceholder())
     -- The plugin searched alone, named at the right of the typed text.
     scope:SetText(searchedPlugin and L[searchedPlugin.key] or "")
     scope:SetShown(searchedPlugin ~= nil)
@@ -719,6 +718,7 @@ local function Create()
     placeholder:SetPoint("RIGHT", input, "RIGHT", -TEXT_INSET, 0)
     placeholder:SetJustifyH("LEFT")
     placeholder:SetWordWrap(false)
+    placeholder:SetText(L["interface.palette.placeholder"])
     frame.Placeholder = placeholder
 
     -- Why nothing is listed, where the first row would be.

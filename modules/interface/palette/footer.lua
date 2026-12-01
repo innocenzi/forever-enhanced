@@ -2,8 +2,10 @@
 -- keys do on the pick, each dim word beside its key in white: what Enter
 -- does ("Show in bags Enter"), then the palette key's "Actions Ctrl-K"
 -- (Escape's "Back" while the actions show); on the left, where the pick
--- comes from (its plugin's title). A key turns gold a moment when the
--- player should press it (a click that can't run what Enter would).
+-- comes from (its plugin's title), or, while nothing is typed, the prefixes
+-- of the plugins searched only after theirs, each white before its plugin's
+-- dim title ("? Encyclopedia  # Options"). A key turns gold a moment when
+-- the player should press it (a click that can't run what Enter would).
 
 local _, ns = ...
 
@@ -25,6 +27,8 @@ local FLASH_SECONDS = 0.6
 
 local bar, context, enterLabel, enterKeyText, separator, moreLabel, moreKeyText
 local flashTimer
+-- The prefixes' texts, reused: { key, label } pairs.
+local prefixTexts = {}
 
 local function CreateLabel(font)
     local label = bar:CreateFontString(nil, "ARTWORK", font)
@@ -78,10 +82,35 @@ local function LayOut(regions)
     context:SetPoint("RIGHT", bar, "RIGHT", x, TEXT_Y)
 end
 
--- What the footer says: `from` (left: where the pick comes from), what Enter
--- does (`enterText`, beside `enterKey`), and the other key's (`moreText`
--- beside `moreKey`). A text left nil hides its part.
-function Footer:Set(from, enterText, enterKey, moreText, moreKey)
+-- The prefixes from the left: each key, then its plugin's title.
+local function LayOutPrefixes(prefixes)
+    local x = INSET
+    for index, prefix in ipairs(prefixes) do
+        local texts = prefixTexts[index]
+        if not texts then
+            texts = { key = CreateLabel("GameFontHighlightSmall"), label = CreateLabel("GameFontDisableSmall") }
+            prefixTexts[index] = texts
+        end
+        texts.key:SetText(prefix.key)
+        texts.label:SetText(prefix.text)
+        for _, widget in ipairs({ texts.key, texts.label }) do
+            widget:ClearAllPoints()
+            widget:SetPoint("LEFT", bar, "LEFT", x, TEXT_Y)
+            widget:Show()
+            x = x + widget:GetStringWidth() + (widget == texts.key and GAP or GROUP_GAP)
+        end
+    end
+    for index = #prefixes + 1, #prefixTexts do
+        prefixTexts[index].key:Hide()
+        prefixTexts[index].label:Hide()
+    end
+end
+
+-- What the footer says: `from` (left: where the pick comes from), or
+-- `prefixes` instead ({ { key, text } }: a prefix and its plugin's title),
+-- what Enter does (`enterText`, beside `enterKey`), and the other key's
+-- (`moreText` beside `moreKey`). A text left nil hides its part.
+function Footer:Set(from, enterText, enterKey, moreText, moreKey, prefixes)
     for _, widget in ipairs({ enterLabel, enterKeyText, separator, moreLabel, moreKeyText }) do
         widget:Hide()
     end
@@ -99,8 +128,10 @@ function Footer:Set(from, enterText, enterKey, moreText, moreKey)
         table.insert(regions, { enterKeyText, SetKey(enterKeyText, enterKey), GAP })
         table.insert(regions, { enterLabel, enterLabel:GetStringWidth(), GROUP_GAP })
     end
-    context:SetText(from or "")
+    prefixes = prefixes or {}
+    context:SetText(#prefixes == 0 and from or "")
     LayOut(regions)
+    LayOutPrefixes(prefixes)
 end
 
 -- Turns Enter's key gold a moment: what the player clicked runs from Enter.
@@ -127,7 +158,18 @@ function Footer:GetTexts()
         Shown(moreKeyText, moreKeyText:GetText())
 end
 
--- Whether Enter's key cap is lit (for tests).
+-- The prefixes shown, "? Encyclopedia, # Options" (for tests).
+function Footer:GetPrefixes()
+    local shown = {}
+    for _, texts in ipairs(prefixTexts) do
+        if texts.key:IsShown() then
+            table.insert(shown, texts.key:GetText() .. " " .. texts.label:GetText())
+        end
+    end
+    return table.concat(shown, ", ")
+end
+
+-- Whether Enter's key is lit (for tests).
 function Footer:IsEnterFlashing()
     return flashTimer ~= nil
 end
