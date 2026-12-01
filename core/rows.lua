@@ -276,7 +276,7 @@ end
 local function DrawIcon(row, data)
     local portrait = data.portrait ~= nil
     EntryRows:SetRound(row.Icon, data.round == true or portrait)
-    local marked = data.mark ~= nil
+    local marked = data.mark ~= nil or data.markTexture ~= nil
     if marked then
         row.Icon:SetTexture(nil)
     elseif portrait then
@@ -287,7 +287,7 @@ local function DrawIcon(row, data)
         row.Icon:SetTexture(data.icon)
     end
     row.Icon:SetDesaturated(data.disabled == true)
-    EntryRows:SetMark(row, data.mark, nil, data.markDesaturated)
+    EntryRows:SetMark(row, data.mark, data.markTexture, data.markDesaturated)
     EntryRows:ShowKnown(row, data.known == true)
     if data.borderColor then
         EntryRows:SetIconFrame(row, data.round == true or portrait, marked, EntryRows:RGB(data.borderColor))
@@ -298,11 +298,11 @@ end
 
 -- Draws `data` on a row of CreateEntryRow: { icon (a file ID or path) |
 -- atlas | portrait (a creature display ID), round (in the ring), mark (an
--- atlas instead, unframed; markDesaturated), borderColor (an item's
--- quality), known (the corner check), title, titleColor, subtitle,
--- subtitleColor, value, valueColor, note, noteColor, control = { type = "toggle",
--- checked, disabled }, disabled (texts grey) }. Colors: ColorMixin or
--- { r, g, b }.
+-- atlas) or markTexture instead of the icon, unframed (markDesaturated:
+-- grey), borderColor (an item's quality), known (the corner check), title,
+-- titleColor, subtitle, subtitleColor, value, valueColor, note, noteColor,
+-- control = { type = "toggle", checked, disabled }, disabled (texts grey) }.
+-- Colors: ColorMixin or { r, g, b }.
 function EntryRows:Draw(row, data)
     if row.Icon then
         DrawIcon(row, data)

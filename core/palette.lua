@@ -38,11 +38,14 @@
 -- the client's):
 --   titleColor, subtitle, subtitleColor   colors: ColorMixin or { r, g, b }
 --   icon (a file ID or path) | atlas | portrait (a creature display ID)
---   round (the icon in a ring), borderColor (an item's quality), mark
---                (an atlas drawn in place of the icon, unframed)
---   value, valueColor, note               the right-hand side
---   control = { type = "toggle", checked } | { type = "value", text }, with
---                disabled = true greying it (the Options plugin)
+--   round (the icon in a ring), borderColor (an item's quality), mark |
+--                markTexture (an atlas or a texture drawn in place of the
+--                icon, unframed; markDesaturated: grey), known (a check in
+--                the icon's corner)
+--   value, valueColor, note, noteColor    the right-hand side
+--   control = { type = "toggle", checked, disabled }: a checkbox in place
+--                of the value (the Options plugin); disabled = true: the
+--                row greyed, for what can't be used now
 --   score       an ns.SEARCH_MATCH value: sections of every search are
 --                ordered by their best
 --   subject = { kind, id, link }  what it is ("item", "quest"...), for the

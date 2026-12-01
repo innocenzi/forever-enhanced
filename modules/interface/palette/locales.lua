@@ -16,10 +16,17 @@ ns:RegisterLocale("enUS", {
     ["interface.palette.pluginPrefix.tooltip"] = "Typed first, lists only its results.",
     ["interface.palette.actions.run"] = "Run",
     ["interface.palette.actions.link"] = "Link in chat",
+    ["interface.palette.actions.questLog"] = "Show in quest log",
+    ["interface.palette.actions.track"] = "Track",
+    ["interface.palette.actions.untrack"] = "Untrack",
 
     ["interface.palette.plugins.commands"] = "Commands",
     ["interface.palette.plugins.commands.tooltip"] = "Finds windows, the interface's toggles and other features' windows.",
     ["interface.palette.plugins.commands.placeholder"] = "Search for a window or a toggle",
+    ["interface.palette.plugins.quests"] = "Quest log",
+    ["interface.palette.plugins.quests.tooltip"] = "Finds the quests in your quest log.",
+    ["interface.palette.plugins.quests.placeholder"] = "Search your quest log",
+    ["interface.palette.quests.complete"] = "Complete",
 
     -- A command's grey line: what it is.
     ["interface.palette.groups.window"] = "Window",
@@ -142,10 +149,17 @@ ns:RegisterLocale("frFR", {
     ["interface.palette.pluginPrefix.tooltip"] = "Tapé en premier, n’affiche que ses résultats.",
     ["interface.palette.actions.run"] = "Exécuter",
     ["interface.palette.actions.link"] = "Lier dans la discussion",
+    ["interface.palette.actions.questLog"] = "Afficher dans le journal de quêtes",
+    ["interface.palette.actions.track"] = "Suivre",
+    ["interface.palette.actions.untrack"] = "Ne plus suivre",
 
     ["interface.palette.plugins.commands"] = "Commandes",
     ["interface.palette.plugins.commands.tooltip"] = "Trouve les fenêtres, les éléments de l’interface et les fenêtres des autres fonctionnalités.",
     ["interface.palette.plugins.commands.placeholder"] = "Chercher une fenêtre ou un élément de l’interface",
+    ["interface.palette.plugins.quests"] = "Journal de quêtes",
+    ["interface.palette.plugins.quests.tooltip"] = "Trouve les quêtes de votre journal de quêtes.",
+    ["interface.palette.plugins.quests.placeholder"] = "Chercher dans votre journal de quêtes",
+    ["interface.palette.quests.complete"] = "Terminée",
 
     ["interface.palette.groups.window"] = "Fenêtre",
     ["interface.palette.groups.profession"] = "Métier",

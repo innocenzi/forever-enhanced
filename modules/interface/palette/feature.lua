@@ -25,6 +25,7 @@
 --   commands.lua  Blizzard's commands (ns:AddCommand)
 --   plugins/      the palette's own plugins:
 --     commands.lua  every command (ns:AddCommand): titles, search words, ranking
+--     quests.lua    the quest log's quests: shown in the log, tracked
 --   store.lua     recently run results
 --   search.lua    what the typed text lists: a plugin's alone after its
 --                 prefix, else every search's sections

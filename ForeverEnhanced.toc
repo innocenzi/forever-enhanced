@@ -210,6 +210,7 @@ modules\interface\palette\search.lua
 modules\interface\palette\window.lua
 modules\interface\palette\actions.lua
 modules\interface\palette\plugins\commands.lua
+modules\interface\palette\plugins\quests.lua
 modules\interface\encyclopedia\feature.lua
 modules\interface\encyclopedia\locales.lua
 modules\interface\encyclopedia\quests\locales.lua

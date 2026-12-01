@@ -776,3 +776,74 @@ test("Link in chat opens the chat box from Enter, then puts the link in it", fun
     equal(Ran(world), "OPENCHAT", "the game opened the chat box")
     equal(world.chatLinks[#world.chatLinks], "[Linen Cloth]", "the link in it")
 end)
+
+-- The quest log ---------------------------------------------------------------------
+
+local function UseQuests(world)
+    world:SetQuests({
+        { isHeader = true, title = "Elwynn Forest" },
+        { questID = 176, title = "Wanted: Hogger", level = 11 },
+        { questID = 60, title = "Kobold Candles", level = 8, isComplete = true },
+    })
+end
+
+test("the quest log plugin lists its quests after its prefix, and finds them in every search", function(world)
+    UseQuests(world)
+    Open(world)
+    world:Type("!")
+    equal(table.concat(Results(world), " "), "quests:176 quests:60", "every quest, in the log's order")
+    local row = Palette(world).Window:GetRows()[1]
+    equal(row.Subtitle:GetText(), "Elwynn Forest", "its zone")
+    equal(row.Value:GetText(), "11", "its level")
+    expect(row.Mark:IsShown() and row.Mark.desaturated, "a grey question mark: not complete")
+    local complete = Palette(world).Window:GetRows()[2]
+    equal(complete.Note:GetText(), world.L["interface.palette.quests.complete"], "complete")
+    expect(not complete.Mark.desaturated, "a gold question mark")
+
+    Reopen(world)
+    world:Type("hogger")
+    local keys = Results(world)
+    equal(keys[1], "quests:176", "in every search")
+end)
+
+test("Enter shows a tracked quest in the log through the tracker, from the key press", function(world)
+    UseQuests(world)
+    world:ShowTrackerBlock(176)
+    Open(world)
+    world:Type("!hogger")
+    Enter(world)
+    equal(#world.openedQuestDetails, 1, "its details opened")
+    equal(world.openedQuestDetails[1].questID, 176, "the quest's")
+    expect(world.openedQuestDetails[1].secure, "by Blizzard's code, untainted")
+    expect(not IsOpen(world), "closed")
+end)
+
+test("Enter opens the map of a quest the tracker doesn't show", function(world)
+    UseQuests(world)
+    world.questUiMapIDs[60] = 1
+    Open(world)
+    world:Type("!kobold")
+    Enter(world)
+    equal(world.openWorldMapCalls[1].mapID, 1, "its zone")
+    expect(world.openWorldMapCalls[1].hardware, "from the key press")
+end)
+
+test("a quest is tracked or untracked from its actions, the palette left open", function(world)
+    UseQuests(world)
+    Open(world)
+    world:Type("!hogger")
+    world:PressKey(KEY)
+    local titles = Palette(world).Actions:GetTitles()
+    equal(titles[1], world.L["interface.palette.actions.questLog"], "shown in the log first")
+    equal(titles[2], world.L["interface.palette.actions.track"], "then tracked")
+    expect(tContains(titles, world.L["interface.palette.actions.link"]), "linked in chat")
+    expect(tContains(titles, world.L["interface.encyclopedia.open"]), "opened in the encyclopedia")
+    world:PressKey("DOWN")
+    Enter(world)
+    expect(C_QuestLog.GetQuestWatchType(176) ~= nil, "tracked")
+    expect(IsOpen(world), "still open")
+    titles = Palette(world).Actions:GetTitles()
+    equal(titles[2], world.L["interface.palette.actions.untrack"], "now untracked from there")
+    Enter(world)
+    expect(C_QuestLog.GetQuestWatchType(176) == nil, "untracked")
+end)
