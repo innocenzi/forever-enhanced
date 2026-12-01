@@ -14,8 +14,8 @@
 -- ranks of Frostbolt read as one entry.
 --
 -- Nothing freezes a frame: the build (a coroutine) yields once it has used
--- its share of a frame (BUDGET_MS, measured with debugprofilestop), whatever
--- the sources do between names. A search runs its first share at once and,
+-- its share of a frame (ns:CreateFrameBudget, core/pacing.lua), whatever the
+-- sources do between names. A search runs its first share at once and,
 -- when it looks through too much for one frame (a single letter matches
 -- most of the index), goes on over the next frames: Search returns nil until
 -- it's done, then the OnSearched callbacks run (search again: it's cached).
@@ -30,10 +30,6 @@ local Encyclopedia = ns:GetFeature("interface", "encyclopedia")
 local Index = {}
 Encyclopedia.Index = Index
 
--- A frame's share for the build or a search, in milliseconds.
-local BUDGET_MS = 4
--- How many names, or slots, between two looks at the clock.
-local CHECK_EVERY = 64
 local MAX_RESULTS = 200
 -- How many finished searches are kept.
 local KEPT_SEARCHES = 8
@@ -110,15 +106,14 @@ local function Build()
         Encyclopedia.Sources:List(kind.id)
     end
     coroutine.yield()
-    local count, started = 0, debugprofilestop()
+    local budget = ns:CreateFrameBudget()
     -- Every name given, and every call only pacing the build (a source's
-    -- slow step): a look at the clock now and then, a yield past the share.
+    -- slow step): a yield past the frame's share.
     local function OnName(kind, ...)
         Add(kind, ...)
-        count = count + 1
-        if count % CHECK_EVERY == 0 and debugprofilestop() - started > BUDGET_MS then
+        if budget:Spent() then
             coroutine.yield()
-            started = debugprofilestop()
+            budget:Start()
         end
     end
     for _, kind in ipairs(Encyclopedia.Kinds:List()) do
@@ -245,7 +240,7 @@ local function Scan(search)
     local candidates, code, prepared = search.candidates, search.code, search.prepared
     local matching, byScore = search.matching, search.byScore
     local last = candidates and #candidates or #codes
-    local started = debugprofilestop()
+    local budget = ns:CreateFrameBudget()
     for position = search.position, last do
         local slot = candidates and candidates[position] or position
         if not code or codes[slot] == code then
@@ -260,7 +255,7 @@ local function Scan(search)
                 bucket[#bucket + 1] = slot
             end
         end
-        if position % CHECK_EVERY == 0 and debugprofilestop() - started > BUDGET_MS then
+        if budget:Spent() then
             search.position = position + 1
             return false
         end

@@ -3,8 +3,8 @@
 -- and kept until the part goes off (or our data changes).
 --
 -- Built over frames from a coroutine, as the search index is: it yields
--- once it has used its share of a frame (BUDGET_MS, measured with
--- debugprofilestop), most lines being cheap (a skipped item's), and the list
+-- once it has used its share of a frame (ns:CreateFrameBudget,
+-- core/pacing.lua), most lines being cheap (a skipped item's), and the list
 -- says it loads meanwhile. One pass over QUESTS, then one
 -- over the givers, NPCS, OBJECTS and ITEMS, splitting only the lines of
 -- quest givers, and on a French client one over NAMES for the names in its
@@ -38,10 +38,6 @@ Encyclopedia.QuestsTab = QuestsTab
 local Catalog = {}
 QuestsTab.Catalog = Catalog
 
--- A frame's share for the build, in milliseconds, and how many lines
--- between two looks at the clock.
-local BUDGET_MS = 4
-local CHECK_EVERY = 16
 local REFERENCES = { n = "npc", o = "object", i = "item" }
 local TABLES = { "QUESTS", "NPCS", "OBJECTS", "ITEMS", "NAMES", "SORTS" }
 
@@ -128,15 +124,14 @@ end
 
 -- Building ------------------------------------------------------------------------
 
--- Lines read since the build started, and when its frame's share began.
-local count, started = 0, 0
+-- The build's share of the frame it runs in.
+local budget
 
 -- After each line: past the frame's share, the rest waits for the next frame.
 local function Step()
-    count = count + 1
-    if count % CHECK_EVERY == 0 and debugprofilestop() - started > BUDGET_MS then
+    if budget:Spent() then
         coroutine.yield()
-        started = debugprofilestop()
+        budget:Start()
     end
 end
 
@@ -297,7 +292,7 @@ local function FileQuests(built)
 end
 
 local function Build(built)
-    started = debugprofilestop()
+    budget = ns:CreateFrameBudget()
     local data = Encyclopedia.Data
     ReadCategories(built)
     for line in (data.QUESTS or ""):gmatch("[^\n]+") do
@@ -354,7 +349,6 @@ end
 
 local function Start()
     state = "building"
-    count = 0
     catalog = {
         from = Sources(),
         quests = {},

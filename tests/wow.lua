@@ -3790,10 +3790,10 @@ end
 -- The client's high-resolution clock, in milliseconds, for work paced by
 -- time: here it moves world.profileTick ms each time it's read, so pacing is
 -- the same on every machine (a pass reading it N times "takes" N ticks).
--- Code reads it every few dozen steps: about what as many entries of the
--- encyclopedia's index cost in game.
+-- Frame budgets (ns:CreateFrameBudget) read it every 16 steps: about what
+-- as many entries of the encyclopedia's index cost in game.
 world.profileClock = 0
-world.profileTick = 0.2
+world.profileTick = 0.05
 function debugprofilestop()
     world.profileClock = world.profileClock + world.profileTick
     return world.profileClock

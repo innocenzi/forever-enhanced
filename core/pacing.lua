@@ -64,3 +64,33 @@ end
 function ns:IsMessageThrottled(result)
     return THROTTLED[result] == true
 end
+
+-- Work over frames ---------------------------------------------------------------
+-- Long work (reading tens of thousands of lines, searching as many entries)
+-- takes a share of each frame, measured with debugprofilestop, rather than a
+-- number of steps: steps differ in cost by orders of magnitude (a skipped
+-- line, a quest read whole). ns:CreateFrameBudget() returns a budget:
+-- budget:Start() as a frame's share begins, budget:Spent() after each step,
+-- true once the share is used (the clock read every few steps), when the
+-- work yields or stops until the next frame.
+
+local FRAME_SHARE_MS = 4
+local CHECK_EVERY = 16
+
+local BudgetMixin = {}
+BudgetMixin.__index = BudgetMixin
+
+function BudgetMixin:Start()
+    self.steps, self.started = 0, debugprofilestop()
+end
+
+function BudgetMixin:Spent()
+    self.steps = self.steps + 1
+    return self.steps % CHECK_EVERY == 0 and debugprofilestop() - self.started > FRAME_SHARE_MS
+end
+
+function ns:CreateFrameBudget()
+    local budget = setmetatable({}, BudgetMixin)
+    budget:Start()
+    return budget
+end
