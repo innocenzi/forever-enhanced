@@ -46,7 +46,9 @@
 --     showonmap.lua  Show on map: a quest's giver nearest the player
 --     questlog.lua   a quest in progress opened in the game's quest log,
 --                    through the tracker's own header
---   palette.lua   the command palette's search (part "palette")
+--   palette.lua   the command palette's Encyclopedia plugin, and Open in
+--                 encyclopedia among the actions of other plugins' items and
+--                 quests
 --   menus.lua     "Open in encyclopedia" in the item menu and quests' menus
 --                 (parts "itemMenu" and "questMenu")
 --   quests/       the Quests tab (part "quests"), a slice of its own:
@@ -77,7 +79,6 @@ local Encyclopedia = ns:RegisterFeature("interface", "encyclopedia", {
         { key = "questsKey", type = "binding", binding = QUESTS_BINDING, requires = { quests = true } },
         { key = "itemMenu", type = "toggle", default = true },
         { key = "questMenu", type = "toggle", default = true },
-        { key = "palette", type = "toggle", default = true, needs = "interface.palette" },
     },
 })
 
@@ -87,14 +88,7 @@ Encyclopedia.QUESTS_BINDING = QUESTS_BINDING
 -- (encyclopedia/*.lua), read by database.lua.
 Encyclopedia.Data = {}
 
--- The palette's search: Palette (palette.lua) runs while it is on.
-local PalettePart = {
-    Enable = function() end,
-    Disable = function() end,
-}
-
 local function SyncParts(feature)
-    feature:SyncPart("palette", PalettePart)
     feature:SyncPart("itemMenu", feature.ItemMenu)
     feature:SyncPart("questMenu", feature.QuestMenu)
     feature:SyncPart("quests", feature.QuestsTab)

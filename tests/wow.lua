@@ -183,6 +183,19 @@ function Mixin(object, ...)
     return object
 end
 
+-- TableUtil.lua's: a deep copy (`shallow`: one level).
+function CopyTable(settings, shallow)
+    local copy = {}
+    for key, value in pairs(settings) do
+        if type(value) == "table" and not shallow then
+            copy[key] = CopyTable(value)
+        else
+            copy[key] = value
+        end
+    end
+    return copy
+end
+
 function tContains(tbl, value)
     for _, candidate in ipairs(tbl) do
         if candidate == value then

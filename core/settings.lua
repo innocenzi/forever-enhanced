@@ -564,6 +564,13 @@ function RequirementMet(feature, entry)
     return key == nil or (feature.db[key] == value and RequirementMet(feature, FindEntry(feature, key)))
 end
 
+-- The locale key of the entry's strings (label, .tooltip, .<option>,
+-- .format): its `strings`, else <module>.<feature>.<key> (its path, which
+-- `needs` and Quick setup name it by either way).
+function SettingsPanel:GetLabelKey(feature, entry)
+    return entry.strings or feature:GetLocaleKey(entry.key)
+end
+
 -- Whether the entry's value is in effect: its feature on, its requirement met.
 function SettingsPanel:IsSettingInEffect(feature, entry)
     return feature.db.enabled == true and RequirementMet(feature, entry)
@@ -576,7 +583,7 @@ local function GetTooltip(entry, tooltip)
         return tooltip
     end
     local title = L[other:GetLocaleKey("title")]
-    local text = needed and L["core.needsSetting"]:format(L[other:GetLocaleKey(needed.key)], title)
+    local text = needed and L["core.needsSetting"]:format(L[SettingsPanel:GetLabelKey(other, needed)], title)
         or L["core.needs"]:format(title)
     return tooltip and tooltip .. "\n\n" .. text or text
 end
@@ -645,16 +652,16 @@ end
 
 local function AddSchemaEntry(category, feature, entry, parentInitializer)
     local control = assert(controls[entry.type], "unknown setting type: " .. tostring(entry.type))
-    local labelKey = feature:GetLocaleKey(entry.key)
+    local path = feature:GetLocaleKey(entry.key)
+    local labelKey = SettingsPanel:GetLabelKey(feature, entry)
     local setting
     if control.register then
-        setting = control.register(category, labelKey, entry, L[labelKey])
-        settingsByPath[labelKey] = setting
+        setting = control.register(category, path, entry, L[labelKey])
+        settingsByPath[path] = setting
     elseif control.mask then
-        setting = RegisterMaskSetting(category, labelKey, entry, feature.db, L[labelKey])
+        setting = RegisterMaskSetting(category, path, entry, feature.db, L[labelKey])
     else
-        setting =
-            RegisterSetting(category, labelKey, entry.key, feature.db, control.varType, L[labelKey], entry.default)
+        setting = RegisterSetting(category, path, entry.key, feature.db, control.varType, L[labelKey], entry.default)
     end
 
     local tooltip = GetTooltip(entry, OptionalText(labelKey .. ".tooltip"))

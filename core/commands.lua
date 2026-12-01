@@ -24,7 +24,11 @@
 -- (id: unique among them, the same from one session to the next), e.g. one
 -- per addon settings page.
 -- Its strings, under its key <module>.<feature>.commands.<id>, are the
--- palette's (titles and search words: interface/palette/search.lua).
+-- palette's (titles and search words: interface/palette/plugins/commands.lua).
+-- The palette's Commands plugin (a palette plugin, core/palette.lua) lists
+-- them, each with its icon (`icon`: a file ID or path; a spell command's is
+-- its spell's) and a grey line (`subtitle`: a locale key; by default the
+-- feature's title).
 
 local _, ns = ...
 
@@ -33,8 +37,8 @@ local keys = {}
 
 local ACTIONS = { "binding", "click", "spell", "run" }
 
--- command: { id, binding | click | spell | run, each, order, part,
--- IsAvailable }. id is unique within the feature; order (spaced by tens)
+-- command: { id, binding | click | spell | run, each, order, part, icon,
+-- subtitle, IsAvailable }. id is unique within the feature; order (spaced by tens)
 -- sorts the palette's empty list and breaks ties; part: the toggle key of the
 -- part the command belongs to; IsAvailable(): true while it's offered
 -- (unset: always), e.g. only in a guild.
@@ -58,6 +62,8 @@ function ns:AddCommand(feature, command)
         each = command.each,
         order = command.order or math.huge,
         part = command.part,
+        icon = command.icon,
+        subtitle = command.subtitle or feature:GetLocaleKey("title"),
         IsAvailable = command.IsAvailable,
     })
 end
@@ -83,6 +89,8 @@ local function OfferEach(command, offered)
                 command.run(value)
             end,
             order = command.order,
+            icon = command.icon,
+            subtitle = command.subtitle,
         })
     end
 end
@@ -113,11 +121,14 @@ local function Offer(command, offered)
         title = title,
         run = command.run,
         order = command.order,
+        icon = command.icon or (spellID and C_Spell.GetSpellTexture(spellID)),
+        subtitle = command.subtitle,
     })
 end
 
 -- The commands offered right now, each a record: { key, strings, binding |
--- click | spellID | run, title, order } (key: <module>.<feature>.commands.<id>,
+-- click | spellID | run, title, order, icon, subtitle } (key:
+-- <module>.<feature>.commands.<id>,
 -- plus .<id> of each value for a command with each; strings: the key of its
 -- strings, the command's; title: the game's name for a spell command, if its
 -- function gave one, or each value's).
@@ -127,138 +138,4 @@ function ns:GetCommands()
         Offer(command, offered)
     end
     return offered
-end
-
--- Command providers: commands found from the typed text rather than listed
--- ahead (the encyclopedia's entries), offered only while their feature (or
--- part) is active, and only when the text starts with the provider's prefix
--- ("?vancleef"): the palette then lists what it finds, in its order, instead
--- of commands. A provider is { id, prefix, part, Prepare, Search }:
---   Prepare()     readies what Search needs, the first time the text starts
---                 with the prefix after the palette opened (the encyclopedia
---                 builds its index).
---   Search(text)  the commands matching `text` (folded, the prefix left out,
---                 never ""), best first, each { id, title, label, run }
---                 (label, in the player's language, shown where a key would
---                 be; run(), our own code, as a run command's), or nil while
---                 it isn't ready (its data loading).
--- Its strings, under its key <module>.<feature>.providers.<id>: .placeholder,
--- the palette's empty text while it is active (saying the prefix).
--- ns:RefreshCommandProviders() tells the palette when what Search finds
--- changed (its data loaded).
-
-local providers = {}
-local refreshCallbacks = {}
--- The providers prepared since the palette opened.
-local prepared = {}
--- What Collect returns for a provider that isn't ready.
-local LOADING = {}
-
--- Whether one prefix starts the other: the palette couldn't tell their text apart.
-local function Overlap(a, b)
-    return a:sub(1, #b) == b or b:sub(1, #a) == a
-end
-
-function ns:AddCommandProvider(feature, provider)
-    assert(provider.id and provider.prefix and provider.Search, "a command provider needs an id, a prefix and Search")
-    assert(provider.prefix ~= "", "a command provider's prefix can't be empty: it would hide every command")
-    local key = feature:GetLocaleKey("providers." .. provider.id)
-    assert(not keys[key], "command provider already registered: " .. key)
-    for _, other in ipairs(providers) do
-        assert(not Overlap(provider.prefix, other.prefix), "prefix taken by " .. other.key .. ": " .. provider.prefix)
-    end
-    keys[key] = true
-    table.insert(providers, {
-        feature = feature,
-        key = key,
-        prefix = provider.prefix,
-        part = provider.part,
-        Prepare = provider.Prepare,
-        Search = provider.Search,
-    })
-end
-
-local function IsProviderActive(provider)
-    return provider.feature:IsHandlerActive(provider.part)
-end
-
--- The palette opened: each provider is prepared again once its prefix is typed.
-function ns:ResetCommandProviders()
-    wipe(prepared)
-end
-
--- The active provider whose prefix starts the typed `text`, and the text
--- after it; nil when none (the palette lists commands).
-local function FindProvider(text)
-    for _, provider in ipairs(providers) do
-        if IsProviderActive(provider) and text:sub(1, #provider.prefix) == provider.prefix then
-            return provider, text:sub(#provider.prefix + 1)
-        end
-    end
-end
-
--- What the provider finds for `query`, as records { key, title, label, run }
--- (key: the provider's, then .<id>), or LOADING.
-local function Collect(provider, query)
-    local results = provider.Search(query)
-    if results == nil then
-        return LOADING
-    end
-    local found = {}
-    for _, result in ipairs(results) do
-        assert(result.id and result.title and result.run, "a provider's result needs an id, a title and run")
-        table.insert(found, {
-            key = provider.key .. "." .. result.id,
-            title = result.title,
-            label = result.label,
-            run = result.run,
-        })
-    end
-    return found
-end
-
--- What the provider whose prefix starts the typed `text` finds for the rest:
--- its records ({ key, title, label, run }), and why there are none, if so:
--- "prompt" for the prefix alone, "loading" while it isn't ready. Nil when no
--- active provider's prefix starts the text (the palette lists commands).
-function ns:SearchCommandProviders(text)
-    local provider, rest = FindProvider(text)
-    if not provider then
-        return nil
-    end
-    if provider.Prepare and not prepared[provider] then
-        prepared[provider] = true
-        -- An error is reported, and Search still runs.
-        securecallfunction(provider.Prepare)
-    end
-    local query = ns:FoldSearchText(rest)
-    if query == "" then
-        return {}, "prompt"
-    end
-    -- An error (a malformed result too) is reported, and finds nothing.
-    local found = securecallfunction(Collect, provider, query)
-    if found == LOADING then
-        return {}, "loading"
-    end
-    return found or {}
-end
-
--- The palette's empty text: the first active provider's (saying its prefix), or nil.
-function ns:GetCommandProviderPlaceholder()
-    for _, provider in ipairs(providers) do
-        if IsProviderActive(provider) then
-            return ns.L[provider.key .. ".placeholder"]
-        end
-    end
-end
-
--- callback(): what providers find may have changed.
-function ns:OnCommandProvidersChanged(callback)
-    table.insert(refreshCallbacks, callback)
-end
-
-function ns:RefreshCommandProviders()
-    for _, callback in ipairs(refreshCallbacks) do
-        securecallfunction(callback)
-    end
 end

@@ -1467,7 +1467,7 @@ test("the palette finds entries after ?, commands only without it, and Enter ope
     world:Type("staff of")
     local keys = palette.Window:GetResults()
     for _, key in ipairs(keys) do
-        expect(not key:find("providers", 1, true), "no entry among commands: " .. key)
+        expect(not key:find("^encyclopedia:"), "no entry among commands: " .. key)
     end
     for _ = 1, #"staff of" do
         world:PressKey("BACKSPACE")
@@ -1480,7 +1480,7 @@ test("the palette finds entries after ?, commands only without it, and Enter ope
     end
     local picked
     keys, picked = palette.Window:GetResults()
-    equal(picked, "interface.encyclopedia.providers.entries.item.2042", "the staff")
+    equal(picked, "encyclopedia:item.2042", "the staff")
     equal(#keys, 1, "one entry")
     world:PressKey("ENTER")
     world:NextFrame()
@@ -1497,7 +1497,7 @@ test("the palette finds spells, named with their kind", function(world)
         world:NextFrame()
     end
     local keys, picked = world.ns:GetFeature("interface", "palette").Window:GetResults()
-    equal(picked, "interface.encyclopedia.providers.entries.spell.116", "the spell, every rank in one entry")
+    equal(picked, "encyclopedia:spell.116", "the spell, every rank in one entry")
     equal(#keys, 3, "the mage's, the water elemental's, then the book")
     world:PressKey("ENTER")
     world:NextFrame()
@@ -1535,9 +1535,9 @@ test("a spell opens on the rank the player's level allows, its ranks listed on i
     equal(#Details(world):GetRankRows(), 2, "its ranks from a trainer's link too")
 end)
 
-test("the palette part can be turned off", function(world)
+test("the palette's plugin can be turned off", function(world)
     UseData(world)
-    world:Setting("interface.encyclopedia.palette"):SetValue(false)
+    world:Setting("interface.palette.encyclopedia"):SetValue(false)
     world:Bind("CTRL-K", "FOREVERENHANCED_PALETTE")
     world:PressKey("CTRL-K")
     for _ = 1, 20 do
@@ -1546,7 +1546,7 @@ test("the palette part can be turned off", function(world)
     world:Type("?staff of")
     local keys = world.ns:GetFeature("interface", "palette").Window:GetResults()
     for _, key in ipairs(keys) do
-        expect(not key:find("providers", 1, true), "no entries: " .. key)
+        expect(not key:find("^encyclopedia:"), "no entries: " .. key)
     end
     expect(not Encyclopedia(world).Index:IsBuilding() and not Encyclopedia(world).Index:IsReady(), "no index built")
 end)
@@ -2047,7 +2047,7 @@ test("the other faction's quests come after the player's, bearing their faction'
     end
 end)
 
-test("the palette names a quest of the other faction after its crest", function(world)
+test("the palette marks a quest of the other faction with its crest", function(world)
     UseFactionQuests(world)
     world.player.faction = "Alliance"
     world:Bind("CTRL-K", "FOREVERENHANCED_PALETTE")
@@ -2061,19 +2061,16 @@ test("the palette names a quest of the other faction after its crest", function(
     local keys = world.ns:GetFeature("interface", "palette").Window:GetResults()
     equal(
         table.concat(keys, " "),
-        "interface.encyclopedia.providers.entries.quest.155 interface.encyclopedia.providers.entries.quest.166"
-            .. " interface.encyclopedia.providers.entries.quest.9166",
+        "encyclopedia:quest.155 encyclopedia:quest.166" .. " encyclopedia:quest.9166",
         "the Alliance's first"
     )
-    local quest = world.L["interface.encyclopedia.kinds.quest"]
-    local labels = {}
-    for _, fontString in ipairs(world.fontStrings) do
-        if fontString:IsVisible() and fontString.text then
-            labels[fontString.text] = (labels[fontString.text] or 0) + 1
+    local crests = {}
+    for _, row in ipairs(world.ns:GetFeature("interface", "palette").Window:GetRows()) do
+        if row.Crest:IsShown() then
+            table.insert(crests, row.entry.key .. " " .. row.Crest.atlas)
         end
     end
-    equal(labels["|A:" .. CRESTS.H .. ":14:14|a " .. quest], 1, "the Horde's after its crest")
-    equal(labels[quest], 2, "the others by their kind alone")
+    equal(table.concat(crests, ", "), "encyclopedia:quest.9166 " .. CRESTS.H, "the Horde's crest in place of its level")
 end)
 
 -- Quest chains ------------------------------------------------------------------

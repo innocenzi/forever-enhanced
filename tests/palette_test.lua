@@ -1,7 +1,8 @@
--- Command palette: its key opens a search over commands, typing filters,
--- Up and Down pick, and Enter runs the picked one: a key binding or a
--- button click through an override of Enter, which the palette lets through
--- to the bindings (the game runs it from the key press), or our own code.
+-- Command palette: its key opens a search over what plugins find (commands
+-- first), typing filters, Up and Down pick, and Enter runs the picked one: a
+-- key binding or a button click through an override of Enter, which the
+-- palette lets through to the bindings (the game runs it from the key
+-- press), or our own code.
 
 local KEY = "CTRL-K"
 local BINDING = "FOREVERENHANCED_PALETTE"
@@ -10,8 +11,14 @@ local function Palette(world)
     return world.ns:GetFeature("interface", "palette")
 end
 
+-- The keys listed and the picked one's; commands by their own key
+-- (results of other plugins: "<plugin>:<id>").
 local function Results(world)
-    return Palette(world).Window:GetResults()
+    local keys, picked = Palette(world).Window:GetResults()
+    for index, key in ipairs(keys) do
+        keys[index] = key:gsub("^commands:", "")
+    end
+    return keys, picked and (picked:gsub("^commands:", ""))
 end
 
 local function IsOpen(world)
@@ -186,9 +193,9 @@ test("the recently run commands come first", function(world)
 end)
 
 test("search ranks the title's start, then words, then text, then letters", function(world)
-    local Search = Palette(world).Search
+    local Commands, ns = Palette(world).Commands, world.ns
     local function Score(title, text, alias)
-        return Search:Score({ title = title, aliases = { alias } }, text)
+        return Commands:Score(ns:FoldSearchText(text), title, { alias and ns:FoldSearchText(alias) })
     end
     expect(Score("World Map", "wor") > Score("World Map", "map wor"), "start over words")
     expect(Score("World Map", "map wor") > Score("Open the map", "he ma"), "words over text")
@@ -202,9 +209,9 @@ test("search ranks the title's start, then words, then text, then letters", func
 end)
 
 test("letters in order count only from a word's start", function(world)
-    local Search = Palette(world).Search
-    equal(Search:Score({ title = "Afficher le compteur d’images par seconde" }, "map"), 0, "no word starts with m")
-    expect(Search:Score({ title = "World Map" }, "wmp") > 0, "from the first word")
+    local Commands = Palette(world).Commands
+    equal(Commands:Score("map", "Afficher le compteur d’images par seconde", {}), 0, "no word starts with m")
+    expect(Commands:Score("wmp", "World Map", {}) > 0, "from the first word")
 end)
 
 -- Running commands ---------------------------------------------------------------------
@@ -297,95 +304,181 @@ test("runs our own code from Enter, and a click of a named button", function(wor
     expect(not IsOpen(world), "closed")
 end)
 
-test("lists what a command provider finds instead of commands when its prefix starts the text", function(world)
-    local palette = Palette(world)
+-- Plugins ---------------------------------------------------------------------------------
+
+-- A plugin of tests, registered after load (its options at their defaults):
+-- `results(query)` gives what it finds.
+local function AddTestPlugin(world, plugin)
+    plugin.id = plugin.id or "test"
+    plugin.prefix = plugin.prefix or "$"
+    return world.ns:AddPalettePlugin(Palette(world), plugin)
+end
+
+-- What the empty list says: "prompt", "loading", "none", or nil while
+-- something is listed.
+local function EmptyText(world)
+    local texts = {
+        [world.L["interface.palette.typeToSearch"]] = "prompt",
+        [world.L["interface.palette.loading"]] = "loading",
+        [world.L["interface.palette.noResults"]] = "none",
+    }
+    for _, fontString in ipairs(world.fontStrings) do
+        if fontString:IsVisible() and texts[fontString.text] then
+            return texts[fontString.text]
+        end
+    end
+end
+
+-- The items listed: labels as "[text]", results by key.
+local function Items(world)
+    local listed = {}
+    for _, item in ipairs(Palette(world).Window:GetItems()) do
+        table.insert(listed, item.label and "[" .. item.text .. "]" or item.key)
+    end
+    return table.concat(listed, " ")
+end
+
+test("lists a plugin's results alone after its prefix, prepared once, loading until ready", function(world)
     local prepared, searched, ran = 0, {}, nil
     local ready = false
-    world.ns:AddCommandProvider(palette, {
-        id = "test",
-        prefix = "!",
+    AddTestPlugin(world, {
+        root = false,
         Prepare = function()
             prepared = prepared + 1
         end,
-        Search = function(text)
-            table.insert(searched, text)
+        Search = function(query)
+            table.insert(searched, query)
             if not ready then
                 return nil
+            end
+            if query == "" then
+                return {}
             end
             return {
                 {
                     id = "hogger",
                     title = "Hogger",
-                    label = "NPC",
-                    run = function()
-                        ran = "hogger"
-                        expect(world.hardware > 0, "from the key press")
-                    end,
+                    run = nil,
+                    actions = {
+                        {
+                            id = "open",
+                            title = "Open",
+                            run = function()
+                                ran = "hogger"
+                                expect(world.hardware > 0, "from the key press")
+                            end,
+                        },
+                    },
                 },
             }
         end,
     })
-    world.ns:AddCommand(palette, { id = "hoggerCommand", run = function() end })
-    -- The empty list's row: what it says.
-    local function EmptyText()
-        for _, fontString in ipairs(world.fontStrings) do
-            if fontString:IsShown() and fontString.text == world.L["interface.palette.typeToSearch"] then
-                return "prompt"
-            elseif fontString:IsShown() and fontString.text == world.L["interface.palette.loading"] then
-                return "loading"
-            end
-        end
-    end
+    world.ns:AddCommand(Palette(world), { id = "hoggerCommand", run = function() end })
 
     Open(world)
-    equal(prepared, 0, "not readied before its prefix is typed")
-    local placeholder
-    for _, fontString in ipairs(world.fontStrings) do
-        if fontString.text == world.L["interface.encyclopedia.providers.entries.placeholder"] then
-            placeholder = fontString
-        end
-    end
-    expect(placeholder, "the empty text says the first active provider's prefix")
     world:Type("Hog")
-    equal(#searched, 0, "commands only without the prefix")
-    local keys = Results(world)
-    equal(#keys, 1, "the command")
-    equal(keys[1], "interface.palette.commands.hoggerCommand", "the command")
+    equal(prepared, 0, "not readied while kept out of every search")
+    equal(#searched, 0, "not searched without its prefix")
+    equal(table.concat(Results(world), " "), "interface.palette.commands.hoggerCommand", "commands only")
 
     Reopen(world)
-    world:Type("!")
+    world:Type("$")
     equal(prepared, 1, "readied once its prefix is typed")
-    equal(#searched, 0, "nothing searched for the prefix alone")
-    equal(EmptyText(), "prompt", "asks for more")
+    equal(searched[#searched], "", "searched for nothing")
+    equal(EmptyText(world), "loading", "says it's loading")
+    ready = true
+    world.ns:RefreshPalettePlugins()
+    equal(EmptyText(world), "prompt", "asks for more")
     world:Type("Hog")
     equal(prepared, 1, "readied once")
     equal(searched[#searched], "hog", "the rest searched, folded")
-    equal(#Results(world), 0, "nothing found while loading, and no commands")
-    equal(EmptyText(), "loading", "says it's loading")
-    ready = true
-    world.ns:RefreshCommandProviders()
-    keys = Results(world)
-    equal(#keys, 1, "only what the provider found")
-    equal(keys[1], "interface.palette.providers.test.hogger", "the provider's")
+    local keys = Results(world)
+    equal(table.concat(keys, " "), "test:hogger", "only what the plugin found")
     Enter(world)
-    equal(ran, "hogger", "ran")
+    equal(ran, "hogger", "its first action ran")
     expect(not IsOpen(world), "closed")
-    expect(not Listed(world, "interface.palette.providers.test.hogger"), "not remembered")
 end)
 
-test("command providers can't share a prefix or take an empty one", function(world)
-    local palette = Palette(world)
-    local function Add(id, prefix)
-        return pcall(world.ns.AddCommandProvider, world.ns, palette, {
-            id = id,
-            prefix = prefix,
-            Search = function() end,
-        })
+test("every search lists each plugin in a section of its own, the best match first", function(world)
+    AddTestPlugin(world, {
+        rootLimit = 2,
+        Search = function(query)
+            if query ~= "fps" then
+                return {}
+            end
+            local found = {}
+            for index = 1, 3 do
+                table.insert(found, { id = "r" .. index, title = "Result " .. index, score = 10 })
+            end
+            return found
+        end,
+    })
+    Open(world)
+    world:Type("fps")
+    local test, commands = "interface.palette.plugins.test", world.L["interface.palette.plugins.commands"]
+    local expected = "[" .. test .. "] test:r1 test:r2 [" .. commands .. "] commands:interface.palette.commands.fps"
+    equal(Items(world):sub(1, #expected), expected, "the better section first, cut to its limit, each labeled")
+    local _, picked = Results(world)
+    equal(picked, "test:r1", "the first result picked, past its label")
+    world:PressKey("DOWN")
+    world:PressKey("DOWN")
+    _, picked = Results(world)
+    equal(picked, "interface.palette.commands.fps", "Down skips the labels")
+
+    Reopen(world)
+    world:Type("spellb")
+    equal(Items(world), "commands:interface.palette.commands.spellbook", "a section alone isn't labeled")
+end)
+
+test("each plugin is on or off, in every search or not, with the player's prefix", function(world)
+    Open(world)
+    equal(Picked(world, ">fps"), "interface.palette.commands.fps", "after its prefix")
+    Reopen(world)
+    world:Setting("interface.palette.commandsPrefix"):SetValue("/")
+    equal(Picked(world, "/fps"), "interface.palette.commands.fps", "after the player's prefix")
+    Reopen(world)
+    world:Setting("interface.palette.commandsRoot"):SetValue(false)
+    equal(Picked(world, "fps"), nil, "kept out of every search")
+    Reopen(world)
+    equal(Picked(world, "/fps"), "interface.palette.commands.fps", "still after its prefix")
+    Reopen(world)
+    world:Setting("interface.palette.commands"):SetValue(false)
+    equal(Picked(world, "/fps"), nil, "off")
+end)
+
+test("the empty text names the prefixes of plugins kept out of every search", function(world)
+    Open(world)
+    local placeholder = world.L["interface.palette.placeholder"]
+        .. " "
+        .. PARENS_TEMPLATE:format("? " .. world.L["interface.encyclopedia.plugins.encyclopedia"])
+    local found = false
+    for _, fontString in ipairs(world.fontStrings) do
+        found = found or (fontString:IsVisible() and fontString.text == placeholder)
     end
-    expect(not Add("empty", ""), "an empty prefix")
-    expect(not Add("overlap", "?x"), "a prefix the encyclopedia's starts")
-    expect(Add("other", "!"), "its own prefix")
-    expect(not Add("other", "#"), "an ID taken")
+    expect(found, "the encyclopedia's")
+end)
+
+test("the longest prefix wins", function(world)
+    AddTestPlugin(world, {
+        prefix = ">>",
+        Search = function(query)
+            return { { id = query, title = query } }
+        end,
+    })
+    Open(world)
+    world:Type(">>fps")
+    equal(table.concat(Results(world), " "), "test:fps", "the longer prefix's")
+end)
+
+test("a plugin needs an id of its own, Search and a prefix", function(world)
+    local ns, palette = world.ns, Palette(world)
+    local function Add(plugin)
+        return pcall(ns.AddPalettePlugin, ns, palette, plugin)
+    end
+    expect(not Add({ id = "none", prefix = "$" }), "no Search")
+    expect(not Add({ id = "blank", prefix = " ", Search = print }), "a blank prefix")
+    expect(not Add({ id = "commands", prefix = "$", Search = print }), "an id taken")
+    expect(Add({ id = "mine", prefix = "$", Search = print }), "its own")
 end)
 
 test("opens the game's options and the addon list", function(world)
@@ -421,9 +514,9 @@ test("opens each addon's page of Options, named after the addon", function(world
     expect(not Listed(world, "interface.palette.commands.addonSettings.Controls"), "not the game's pages")
 
     local title
-    for _, entry in ipairs(Palette(world).Search:GetEntries()) do
-        if entry.key == QUESTIE then
-            title = entry.title
+    for _, result in ipairs(Palette(world).Commands:Search("", {})) do
+        if result.id == QUESTIE then
+            title = result.title
         end
     end
     equal(title, world.L["interface.palette.commands.addonSettings.format"]:format("Questie"), "without its colors")
@@ -467,9 +560,9 @@ test("opens Fishing's window, named like its tab, without fishing", function(wor
     world.professions[4] = { skillLine = 356, spell = 1300000, spellName = "Appât appâteur", crafting = true }
     local fishing = GetProfessionInfo(4)
     local title
-    for _, entry in ipairs(Palette(world).Search:GetEntries()) do
-        if entry.key == "interface.palette.commands.fishing" then
-            title = entry.title
+    for _, result in ipairs(Palette(world).Commands:Search("", {})) do
+        if result.id == "interface.palette.commands.fishing" then
+            title = result.title
         end
     end
     equal(title, fishing, "the profession's name, not its spell's")
@@ -521,4 +614,26 @@ test("a command needs exactly one action, and an id of its own", function(world)
     expect(not pcall(ns.AddCommand, ns, palette, { id = "none" }), "no action")
     expect(not pcall(ns.AddCommand, ns, palette, { id = "both", spell = 2550, run = print }), "two actions")
     expect(not pcall(ns.AddCommand, ns, palette, { id = "fps", binding = "TOGGLEFPS" }), "taken id")
+end)
+
+test("the encyclopedia's search turned off in its options stays off as a plugin", function(world)
+    local palette = world.env.ForeverEnhancedDB.modules.interface.features.palette
+    equal(palette.encyclopedia, false, "the plugin off")
+    equal(world.env.ForeverEnhancedDB.modules.interface.features.encyclopedia.palette, nil, "its toggle gone")
+end, {
+    savedVariables = function()
+        return { modules = { interface = { features = { encyclopedia = { enabled = true, palette = false } } } } }
+    end,
+})
+
+test("each plugin's options are on the palette's page, labeled with its title", function(world)
+    equal(world:Setting("interface.palette.encyclopedia"):GetValue(), true, "on")
+    equal(world:Setting("interface.palette.encyclopediaRoot"):GetValue(), false, "after its prefix only")
+    equal(world:Setting("interface.palette.encyclopediaPrefix"):GetValue(), "?", "its prefix")
+    equal(world:Setting("interface.palette.commandsRoot"):GetValue(), true, "commands in every search")
+    equal(
+        world:Setting("interface.palette.encyclopedia").name,
+        world.L["interface.encyclopedia.plugins.encyclopedia"],
+        "its title"
+    )
 end)

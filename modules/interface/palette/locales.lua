@@ -2,14 +2,29 @@ local _, ns = ...
 
 ns:RegisterLocale("enUS", {
     ["interface.palette.title"] = "Command palette",
-    ["interface.palette.description"] = "Adds a key that opens a search box: type the name of a window, or of part of the interface such as the minimap, then press Enter to open or toggle it.",
+    ["interface.palette.description"] = "Adds a key that opens a search box over windows, the interface's toggles and more: press Enter to open what you picked, or the key again for what else you can do with it.",
     ["interface.palette.key"] = "Palette key",
     ["interface.palette.key.tooltip"] = "Sets the key that opens the palette, also found in Key Bindings. Right Click to clear it.",
     ["interface.palette.binding"] = "Command palette",
-    ["interface.palette.placeholder"] = "Type a command",
+    ["interface.palette.placeholder"] = "Search",
     ["interface.palette.noResults"] = "No results found",
     ["interface.palette.typeToSearch"] = "Type to search",
     ["interface.palette.loading"] = "Loading…",
+    ["interface.palette.pluginRoot"] = "In every search",
+    ["interface.palette.pluginRoot.tooltip"] = "Lists its results whatever you type. When disabled, only after its prefix.",
+    ["interface.palette.pluginPrefix"] = "Prefix",
+    ["interface.palette.pluginPrefix.tooltip"] = "Typed first, lists only its results.",
+    ["interface.palette.actions.run"] = "Run",
+
+    ["interface.palette.plugins.commands"] = "Commands",
+    ["interface.palette.plugins.commands.tooltip"] = "Finds windows, the interface's toggles and other features' windows.",
+    ["interface.palette.plugins.commands.placeholder"] = "Search for a window or a toggle",
+
+    -- A command's grey line: what it is.
+    ["interface.palette.groups.window"] = "Window",
+    ["interface.palette.groups.profession"] = "Profession",
+    ["interface.palette.groups.options"] = "Options",
+    ["interface.palette.groups.interface"] = "Interface",
 
     -- The game menu's windows without a binding, and each addon's page of Options
     -- (%s: its name): shown, in both languages.
@@ -112,14 +127,28 @@ ns:RegisterLocale("enUS", {
 
 ns:RegisterLocale("frFR", {
     ["interface.palette.title"] = "Palette de commandes",
-    ["interface.palette.description"] = "Ajoute une touche qui ouvre une zone de recherche : tapez le nom d’une fenêtre, ou d’un élément de l’interface comme la minicarte, puis appuyez sur Entrée pour l’ouvrir ou l’afficher.",
+    ["interface.palette.description"] = "Ajoute une touche qui ouvre une zone de recherche sur les fenêtres, les éléments de l’interface et plus encore : appuyez sur Entrée pour ouvrir votre choix, ou à nouveau sur la touche pour ce que vous pouvez en faire d’autre.",
     ["interface.palette.key"] = "Touche de la palette",
     ["interface.palette.key.tooltip"] = "Définit la touche qui ouvre la palette, aussi présente dans les Raccourcis. Clic droit pour l’effacer.",
     ["interface.palette.binding"] = "Palette de commandes",
-    ["interface.palette.placeholder"] = "Tapez une commande",
+    ["interface.palette.placeholder"] = "Rechercher",
     ["interface.palette.noResults"] = "Aucun résultat trouvé",
     ["interface.palette.typeToSearch"] = "Tapez pour chercher",
     ["interface.palette.loading"] = "Chargement…",
+    ["interface.palette.pluginRoot"] = "Dans toutes les recherches",
+    ["interface.palette.pluginRoot.tooltip"] = "Affiche ses résultats quoi que vous tapiez. Si cette option est désactivée, seulement après son préfixe.",
+    ["interface.palette.pluginPrefix"] = "Préfixe",
+    ["interface.palette.pluginPrefix.tooltip"] = "Tapé en premier, n’affiche que ses résultats.",
+    ["interface.palette.actions.run"] = "Exécuter",
+
+    ["interface.palette.plugins.commands"] = "Commandes",
+    ["interface.palette.plugins.commands.tooltip"] = "Trouve les fenêtres, les éléments de l’interface et les fenêtres des autres fonctionnalités.",
+    ["interface.palette.plugins.commands.placeholder"] = "Chercher une fenêtre ou un élément de l’interface",
+
+    ["interface.palette.groups.window"] = "Fenêtre",
+    ["interface.palette.groups.profession"] = "Métier",
+    ["interface.palette.groups.options"] = "Options",
+    ["interface.palette.groups.interface"] = "Interface",
 
     ["interface.palette.commands.settings"] = "Options",
     ["interface.palette.commands.addonSettings.format"] = "Options de l’add-on %s",

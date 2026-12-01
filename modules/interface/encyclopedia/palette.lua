@@ -1,51 +1,65 @@
--- Search in the command palette (part "palette"): text starting with "?"
--- ("?vancleef") lists the encyclopedia's best entries for the rest instead of
--- commands, each named with its kind (a quest of the other faction only
--- after its crest); Enter opens the window on it. Without
--- it the palette lists commands only, its empty text saying the prefix. The
--- search index starts building once "?" is typed, the palette saying it's
+-- The command palette's Encyclopedia plugin (core/palette.lua): the
+-- encyclopedia's best entries for the typed text, drawn as the Encyclopedia
+-- tab lists them (icon, name in its color, grey line, level); Enter opens the
+-- window on one. After its prefix ("?" by default) only; in every search
+-- too if the player wants. The search index starts building the first time
+-- the plugin searches after the palette opened, the palette saying it's
 -- loading until it's built.
+--
+-- Other plugins' items and quests (bag items, the quest log's quests) get
+-- Open in encyclopedia among their actions.
 
 local _, ns = ...
 
 local Encyclopedia = ns:GetFeature("interface", "encyclopedia")
 
-local PREFIX = "?"
 local MAX_ENTRIES = 30
--- A faction's crest before a quest's kind, in pixels.
-local CREST_SIZE = 14
 
-ns:AddCommandProvider(Encyclopedia, {
-    id = "entries",
-    prefix = PREFIX,
-    part = "palette",
+local function OpenAction(kind, id, ids)
+    return {
+        id = "open",
+        title = ns.L["interface.encyclopedia.open"],
+        run = function()
+            Encyclopedia:Open(kind, id, ids)
+        end,
+    }
+end
+
+local function Result(entry, record)
+    return {
+        id = entry.kind .. "." .. entry.id,
+        title = record.name,
+        score = entry.score,
+        subject = { kind = entry.kind, id = entry.id },
+        actions = { OpenAction(entry.kind, entry.id, entry.ids) },
+        Draw = function(row)
+            Encyclopedia.SearchTab:DrawRow(row, entry)
+        end,
+        OnEnter = function(row)
+            Encyclopedia.Describe:SetEntryTooltip(row, entry.kind, entry.id)
+        end,
+    }
+end
+
+ns:AddPalettePlugin(Encyclopedia, {
+    id = "encyclopedia",
+    order = 20,
+    prefix = "?",
+    root = false,
     Prepare = function()
         Encyclopedia.Index:Build()
     end,
-    Search = function(text)
+    Search = function(query)
         if not Encyclopedia.Index:IsReady() then
             return nil
         end
         local found = {}
-        local entries = Encyclopedia.Index:Search(text)
+        local entries = Encyclopedia.Index:Search(query)
         for index = 1, math.min(#entries, MAX_ENTRIES) do
             local entry = entries[index]
             local record = Encyclopedia.Sources:Get(entry.kind, entry.id)
             if record and record.name then
-                local label = Encyclopedia.Kinds:GetName(entry.kind)
-                -- A quest of the other faction only bears its crest.
-                local other = Encyclopedia.Describe:GetOtherFaction(record)
-                if other then
-                    label = Encyclopedia.Describe:GetFactionMarkup(other, CREST_SIZE) .. " " .. label
-                end
-                table.insert(found, {
-                    id = entry.kind .. "." .. entry.id,
-                    title = record.name,
-                    label = label,
-                    run = function()
-                        Encyclopedia:Open(entry.kind, entry.id, entry.ids)
-                    end,
-                })
+                table.insert(found, Result(entry, record))
             end
         end
         return found
@@ -53,7 +67,21 @@ ns:AddCommandProvider(Encyclopedia, {
 })
 
 Encyclopedia.Index:OnReady(function()
-    if Encyclopedia:IsPartActive("palette") then
-        ns:RefreshCommandProviders()
+    if Encyclopedia:IsActive() then
+        ns:RefreshPalettePlugins()
     end
 end)
+
+-- Open in encyclopedia, among the actions of other plugins' items and quests.
+ns:AddPaletteAction(Encyclopedia, {
+    id = "open",
+    order = 30,
+    text = "interface.encyclopedia.open",
+    kinds = { item = true, quest = true },
+    IsShown = function(subject)
+        return subject.plugin ~= "encyclopedia" and type(subject.id) == "number"
+    end,
+    run = function(subject)
+        Encyclopedia:Open(subject.kind, subject.id)
+    end,
+})

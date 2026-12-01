@@ -93,7 +93,7 @@ local function ResolveDefault(featureDb, feature, entry)
     if entry.default ~= nil and not entry.localeDefault then
         return
     end
-    local key = feature:GetLocaleKey(entry.key .. ".default")
+    local key = (entry.strings or feature:GetLocaleKey(entry.key)) .. ".default"
     entry.default = assert(rawget(ns.L, key), "missing default: " .. key)
     entry.localeDefault = true
     if ns:IsLocaleString(key, featureDb[entry.key]) then
@@ -274,6 +274,17 @@ local function Migrate(savedModules, stores)
             bank.enabled = false
         end
         bank.savedBank = nil
+    end
+
+    -- The encyclopedia's search in the command palette became one of the
+    -- palette's plugins, turned on and off in the palette's options.
+    local interface = SavedFeatures(savedModules, "interface")
+    local encyclopedia = interface and interface.encyclopedia
+    if type(encyclopedia) == "table" and encyclopedia.palette ~= nil then
+        if encyclopedia.palette == false then
+            GetOrCreateTable(interface, "palette").encyclopedia = false
+        end
+        encyclopedia.palette = nil
     end
 end
 

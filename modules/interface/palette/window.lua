@@ -1,18 +1,20 @@
--- The palette: the typed text over the matching commands, the picked one
--- highlighted, each with the key bound to it.
+-- The palette: the typed text over what it lists (search.lua), the picked
+-- result highlighted. Each result is a row like the encyclopedia's: its icon,
+-- its title and a grey line under it, a value (a command's key) or a toggle
+-- on the right; every search's sections are labeled with their plugin's
+-- title.
 --
 -- The text is an edit box with the keyboard focus while the palette shows:
 -- it types, repeats held keys, selects, cuts and pastes on its own, and
 -- every key stays its own except Enter, which passes through to the bindings
 -- (SetPropagateKeyboardInput from OnKeyDown; measured: the bindings run it
 -- after OnEnterPressed). An override binding of Enter, kept on the picked
--- command, makes the game run it from that key press: a binding command, a
--- click of a named button, or a click of our secure button casting a spell
--- (its attribute set as the command is picked). A command running our own
--- code (`run`) is
--- called from the key press instead, the palette closed first. Text starting
--- with a command provider's prefix lists what it finds instead of commands
--- (core/commands.lua). Otherwise the
+-- action (a result's first, or the one picked among its actions), makes the
+-- game run it from that key press: a binding command, a click of a named
+-- button, or a click of our secure button casting a spell, using an item or
+-- clicking a frame (its attributes set as the action is picked). An action
+-- running our own code (`run`) is called from the key press instead, the
+-- palette closed first (or redrawn, for one keeping it open). Otherwise the
 -- palette closes on the next frame, and its overrides go once Enter is
 -- released (buttons may click on the release): measured, the release of a
 -- key let through goes to the bindings too, never to the edit box, and
@@ -20,145 +22,342 @@
 -- the bindings. The edit box losing the focus (a click elsewhere) closes the
 -- palette.
 --
--- Override bindings and key passthrough can't change in combat: combat
--- closes the palette as it starts (PLAYER_REGEN_DISABLED comes just before
--- the lockdown).
+-- Override bindings, key passthrough and secure attributes can't change in
+-- combat: combat closes the palette as it starts (PLAYER_REGEN_DISABLED
+-- comes just before the lockdown).
 
 local _, ns = ...
 local L = ns.L
 
 local Palette = ns:GetFeature("interface", "palette")
+local EntryRows = ns.EntryRows
 
 local Window = {}
 Palette.Window = Window
 
-local WIDTH = 420
+local WIDTH = 460
 local INPUT_HEIGHT = 28
 -- Between the typed text and the rows.
 local INPUT_GAP = 4
 -- From the left of the rows to the text, typed or listed.
 local TEXT_INSET = 8
-local ROW_HEIGHT = 22
-local MAX_ROWS = 8
+local ROW_HEIGHT = 36
+local ROW_ICON_SIZE = 24
+local ROW_ICON_X = 6
+local LABEL_HEIGHT = 18
+-- The rows' room: eight results.
+local LIST_HEIGHT = ROW_HEIGHT * 8
 local PADDING = 8
 local MAX_LETTERS = 60
 local ENTER_KEYS = { ENTER = true, NUMPADENTER = true }
 local RELEASE_TIMEOUT = 1
--- The secure button casting spell commands (click bindings need a global name).
-local SPELL_BUTTON = "ForeverEnhancedPaletteSpellButton"
+-- The secure button running spell, item and click actions (click bindings
+-- need a global name).
+local SECURE_BUTTON = "ForeverEnhancedPaletteSecureButton"
+-- The secure button's attributes for each action kind.
+local SECURE_TYPES = {
+    spell = { type = "spell", attribute = "spell" },
+    item = { type = "item", attribute = "item" },
+    clickButton = { type = "click", attribute = "clickbutton" },
+}
 
-local frame, input, spellButton
-local rows = {}
--- The commands offered as the palette opened, as Search entries: { key,
--- title, aliases, order, command }.
-local entries = {}
-local results = {}
-local selected = 1
+local frame, input, secureButton, status
+local resultRows, labelRows = {}, {}
+-- The list: entries { key, plugin, result } and labels { label = true, text }.
+local items = {}
+local selected = nil
 local offset = 0
--- Why a provider listed nothing ("prompt": its prefix alone; "loading"), and
--- what the empty list says then.
-local emptyStatus
-local EMPTY_TEXTS = { prompt = "interface.palette.typeToSearch", loading = "interface.palette.loading" }
+-- Why nothing is listed ("prompt": a prefix alone; "loading"), and the
+-- plugin searched alone, if any.
+local emptyStatus, searchedPlugin
 -- Set from the key press that opened the palette until the next frame: the
 -- character that key typed isn't ours.
 local justOpened = false
--- Enter ran a binding or click command: the palette closes on the next frame.
+-- Enter ran a binding or secure action: the palette closes on the next frame.
 local closing = false
 -- After that, the Enter key whose release the overrides wait for, and until when.
 local releaseKey
 local releaseDeadline = 0
 local releaseWatcher
+-- Each entry's actions, resolved once per list.
+local actionsCache = setmetatable({}, { __mode = "k" })
 
 local listener
 
--- The key bound to the command, as the Key Bindings show it, or "".
-local function GetKeyText(command)
-    local binding = command.binding or (command.click and "CLICK " .. command.click .. ":LeftButton")
-    local key = binding and GetBindingKey(binding)
-    return key and GetBindingText(key, 1) or ""
+local function HeightOf(item)
+    return item.label and LABEL_HEIGHT or ROW_HEIGHT
 end
 
 local function GetSelected()
-    return results[selected]
+    return selected and items[selected]
 end
 
--- Enter runs the picked command: the game's binding or click, from the key press.
-local function SyncOverride()
-    ClearOverrideBindings(frame)
+-- The entry's actions: its result's own, then those other features add for
+-- its subject (ns:GetPaletteActions).
+function Window:GetActions(entry)
+    if actionsCache[entry] then
+        return actionsCache[entry]
+    end
+    local result = entry.result
+    local found = {}
+    local own = result.actions
+    if not own and result.GetActions then
+        -- An error is reported, and leaves it without actions of its own.
+        own = securecallfunction(result.GetActions, result)
+    end
+    for _, action in ipairs(own or {}) do
+        table.insert(found, action)
+    end
+    if result.subject then
+        local subject = CopyTable(result.subject)
+        subject.plugin = entry.plugin.id
+        for _, action in ipairs(ns:GetPaletteActions(subject)) do
+            table.insert(found, action)
+        end
+    end
+    actionsCache[entry] = found
+    return found
+end
+
+-- The action Enter runs now: the one picked among the actions while they
+-- show, else the picked result's first.
+local function GetEnterAction()
+    if Palette.Actions and Palette.Actions:IsShown() then
+        return Palette.Actions:GetSelected()
+    end
     local entry = GetSelected()
-    local command = entry and entry.command
-    if not command or command.run then
+    return entry and Window:GetActions(entry)[1], entry
+end
+
+-- Enter runs the picked action: the game's binding or click, from the key press.
+function Window:SyncOverride()
+    ClearOverrideBindings(frame)
+    local action = GetEnterAction()
+    if not action or action.run then
         return
     end
-    local click = command.click
-    if command.spellID then
-        spellButton:SetAttribute("spell", command.spellID)
-        click = SPELL_BUTTON
+    local click = action.click
+    for kind, secure in pairs(SECURE_TYPES) do
+        if action[kind] ~= nil then
+            secureButton:SetAttribute("type", secure.type)
+            secureButton:SetAttribute(secure.attribute, action[kind])
+            click = SECURE_BUTTON
+        end
     end
     for key in pairs(ENTER_KEYS) do
-        if command.binding then
-            SetOverrideBinding(frame, true, key, command.binding)
-        else
+        if action.binding then
+            SetOverrideBinding(frame, true, key, action.binding)
+        elseif click then
             SetOverrideBindingClick(frame, true, key, click, "LeftButton")
         end
     end
 end
 
-local function Draw()
-    local shown = math.max(1, math.min(#results, MAX_ROWS))
-    for index, row in ipairs(rows) do
-        local entry = results[offset + index]
-        row:SetShown(index <= shown)
-        row:EnableMouse(entry ~= nil)
-        if entry then
-            row.Title:SetText(entry.title)
-            row.Title:SetTextColor(1, 1, 1)
-            row.Key:SetText(entry.command.label or GetKeyText(entry.command))
-        else
-            row.Title:SetText(L[EMPTY_TEXTS[emptyStatus] or "interface.palette.noResults"])
-            row.Title:SetTextColor(0.5, 0.5, 0.5)
-            row.Key:SetText("")
-        end
-        row.Selected:SetShown(entry ~= nil and offset + index == selected)
+-- Rows ------------------------------------------------------------------------------
+
+local function OnRowEnter(row)
+    local entry = row.entry
+    if not entry then
+        return
     end
-    frame:SetHeight(INPUT_HEIGHT + INPUT_GAP + shown * ROW_HEIGHT + PADDING * 2)
+    -- While the actions show, the mouse leaves the pick alone.
+    if not (Palette.Actions and Palette.Actions:IsShown()) then
+        Window:Select(row.index)
+    end
+    if entry.result.OnEnter then
+        securecallfunction(entry.result.OnEnter, row)
+    end
+end
+
+local function OnRowClick(row, mouseButton)
+    if not row.entry then
+        return
+    end
+    Window:Select(row.index)
+    -- Right Click: its actions (Enter runs one: a click can't reach the bindings).
+    if mouseButton == "RightButton" and Palette.Actions then
+        Palette.Actions:Toggle()
+    end
+end
+
+local function CreateResultRow()
+    local row = EntryRows:CreateEntryRow(frame, ROW_ICON_SIZE, ROW_ICON_X)
+    row:SetHeight(ROW_HEIGHT)
+    EntryRows:AddSelectedTexture(row)
+    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    row:SetScript("OnEnter", OnRowEnter)
+    row:SetScript("OnLeave", GameTooltip_Hide)
+    row:SetScript("OnClick", OnRowClick)
+    return row
+end
+
+local function CreateLabelRow()
+    local row = CreateFrame("Frame", nil, frame)
+    row:SetHeight(LABEL_HEIGHT)
+    row.Text = row:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    row.Text:SetPoint("LEFT", row, "LEFT", TEXT_INSET, 0)
+    row.Text:SetPoint("RIGHT", row, "RIGHT", -TEXT_INSET, 0)
+    row.Text:SetJustifyH("LEFT")
+    return row
+end
+
+local function Place(row, y)
+    local top = PADDING + INPUT_HEIGHT + INPUT_GAP + y
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, -top)
+    row:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PADDING, -top)
+    row:Show()
+end
+
+local function DrawEntry(row, entry)
+    local result = entry.result
+    if result.Draw then
+        -- An error is reported, and leaves the row as it was.
+        securecallfunction(result.Draw, row)
+    else
+        EntryRows:Draw(row, result)
+    end
+end
+
+-- The empty list's text.
+local function GetEmptyText()
+    if emptyStatus == "loading" then
+        return L["interface.palette.loading"]
+    elseif emptyStatus == "prompt" then
+        return rawget(L, searchedPlugin.key .. ".placeholder") or L["interface.palette.typeToSearch"]
+    end
+    return L["interface.palette.noResults"]
+end
+
+local function Draw()
+    local y, results, labels = 0, 0, 0
+    local index = offset + 1
+    while items[index] do
+        local item = items[index]
+        if y + HeightOf(item) > LIST_HEIGHT then
+            break
+        end
+        local row
+        if item.label then
+            labels = labels + 1
+            labelRows[labels] = labelRows[labels] or CreateLabelRow()
+            row = labelRows[labels]
+            row.Text:SetText(item.text)
+        else
+            results = results + 1
+            resultRows[results] = resultRows[results] or CreateResultRow()
+            row = resultRows[results]
+            row.entry, row.index = item, index
+            DrawEntry(row, item)
+            row.Selected:SetShown(index == selected)
+        end
+        Place(row, y)
+        y = y + HeightOf(item)
+        index = index + 1
+    end
+    for unused = results + 1, #resultRows do
+        resultRows[unused].entry = nil
+        resultRows[unused]:Hide()
+    end
+    for unused = labels + 1, #labelRows do
+        labelRows[unused]:Hide()
+    end
+    status:SetShown(#items == 0)
+    if #items == 0 then
+        status:SetText(GetEmptyText())
+        y = ROW_HEIGHT
+    end
+    frame:SetHeight(INPUT_HEIGHT + INPUT_GAP + y + PADDING * 2)
     frame.Placeholder:SetShown(input:GetText() == "")
 end
 
-local function Select(index)
-    if #results == 0 then
-        return
+-- Picking ------------------------------------------------------------------------------
+
+-- The first entry from `index` on, going `step` (1 or -1); nil past the ends.
+local function NextEntry(index, step)
+    while items[index] do
+        if not items[index].label then
+            return index
+        end
+        index = index + step
     end
-    selected = (index - 1) % #results + 1
-    if selected <= offset then
-        offset = selected - 1
-    elseif selected > offset + MAX_ROWS then
-        offset = selected - MAX_ROWS
-    end
-    Draw()
-    SyncOverride()
 end
 
--- Ranks the commands for the typed text, the best one picked; text starting
--- with a provider's prefix lists what it finds instead, in its order.
--- `keepPicked`: the picked entry stays picked if still listed (what a
--- provider finds changed, not the text).
+-- Keeps the item at `index` among the rows shown, with its section's label
+-- when it's the section's first entry.
+local function ScrollTo(index)
+    local top = index
+    if items[index - 1] and items[index - 1].label then
+        top = index - 1
+    end
+    if top <= offset then
+        offset = top - 1
+        return
+    end
+    local used = 0
+    for shown = offset + 1, index do
+        used = used + HeightOf(items[shown])
+    end
+    while used > LIST_HEIGHT do
+        offset = offset + 1
+        used = used - HeightOf(items[offset])
+    end
+end
+
+function Window:Select(index)
+    if not index or not items[index] or items[index].label then
+        return
+    end
+    selected = index
+    ScrollTo(index)
+    Draw()
+    self:SyncOverride()
+end
+
+-- Up (-1) and Down (1), wrapping around.
+local function Move(step)
+    if not selected then
+        return
+    end
+    local target = NextEntry(selected + step, step)
+    if not target then
+        target = step > 0 and NextEntry(1, 1) or NextEntry(#items, -1)
+    end
+    Window:Select(target)
+end
+
+-- The list for the typed text, its best result picked. `keepPicked`: the
+-- picked entry stays picked if still listed (what a plugin finds changed,
+-- or an action kept the palette open), and the list stays where it was.
 local function Update(keepPicked)
-    local text = input:GetText()
     local picked = keepPicked and GetSelected()
-    local provided, status = Palette.Search:GetProvidedEntries(text)
-    results = provided or Palette.Search:Rank(entries, text, Palette.Store:GetLastRun())
-    emptyStatus = status
-    selected, offset = 1, 0
-    for index, entry in ipairs(picked and results or {}) do
-        if entry.key == picked.key then
-            selected = index
-            offset = math.max(0, index - MAX_ROWS)
+    local keptOffset = offset
+    if Palette.Actions then
+        Palette.Actions:Hide()
+    end
+    items, emptyStatus, searchedPlugin = Palette.Search:Find(input:GetText())
+    selected, offset = NextEntry(1, 1), 0
+    for index, item in ipairs(picked and items or {}) do
+        if item.key == picked.key then
+            selected, offset = index, math.min(keptOffset, index - 1)
         end
     end
+    if selected then
+        ScrollTo(selected)
+    end
     Draw()
-    SyncOverride()
+    Window:SyncOverride()
 end
+
+-- Redraws the list from the plugins, keeping the pick (an action kept the
+-- palette open).
+function Window:Refresh()
+    if self:IsShown() and not closing then
+        Update(true)
+    end
+end
+
+-- Keys --------------------------------------------------------------------------------
 
 -- The key as bindings name it, with the modifiers held ("CTRL-K").
 local function WithModifiers(key)
@@ -182,7 +381,7 @@ local function HasModifier()
     return IsAltKeyDown() or IsControlKeyDown() or IsShiftKeyDown()
 end
 
--- The overrides go once the Enter key that ran the command is up (or after
+-- The overrides go once the Enter key that ran the action is up (or after
 -- RELEASE_TIMEOUT, a release missed).
 local function WatchRelease()
     if IsKeyDown(releaseKey) and GetTime() < releaseDeadline then
@@ -191,7 +390,7 @@ local function WatchRelease()
     Window:Close()
 end
 
--- After Enter ran a binding or click command: the palette goes, the
+-- After Enter ran a binding or secure action: the palette goes, the
 -- overrides stay until the key is up.
 local function HideForRelease()
     if not closing then
@@ -202,20 +401,24 @@ local function HideForRelease()
     releaseWatcher:Show()
 end
 
--- Enter: the game runs a binding or click command once the key passes
--- through, our own code runs from here.
+-- Enter: the game runs a binding or secure action once the key passes
+-- through, our own code runs from here. Returns whether the key passes.
 local function Run(key)
-    local entry = GetSelected()
-    if not entry then
+    local action, entry = GetEnterAction()
+    entry = entry or GetSelected()
+    if not action or not entry then
         return false
     end
-    -- What providers found isn't listed without text: only commands are remembered.
-    if not entry.provided then
-        Palette.Store:Remember(entry.key)
-    end
-    if entry.command.run then
+    Palette.Store:Remember(entry.plugin.id, tostring(entry.result.id))
+    if action.run then
+        if action.keepOpen then
+            -- An error is reported, and the palette stays.
+            securecallfunction(action.run)
+            Window:Refresh()
+            return false
+        end
         Window:Close()
-        securecallfunction(entry.command.run)
+        securecallfunction(action.run)
         return false
     end
     closing = true
@@ -228,16 +431,22 @@ end
 -- Held keys come again as they repeat.
 local function OnKeyDown(self, key)
     local passThrough = false
+    local actions = Palette.Actions
     if closing then
         passThrough = false
     elseif ENTER_KEYS[key] and not HasModifier() then
         passThrough = Run(key)
     elseif IsPaletteKey(key) then
-        Window:Close()
+        -- Again: the picked result's actions, else the palette closes.
+        if not (actions and actions:Toggle()) then
+            Window:Close()
+        end
+    elseif actions and actions:IsShown() and actions:OnKeyDown(key) then
+        passThrough = false
     elseif key == "UP" or (key == "TAB" and IsShiftKeyDown()) then
-        Select(selected - 1)
+        Move(-1)
     elseif key == "DOWN" or key == "TAB" then
-        Select(selected + 1)
+        Move(1)
     end
     self:SetPropagateKeyboardInput(passThrough)
 end
@@ -252,6 +461,15 @@ local function OnTextChanged(self, userInput)
     Update()
 end
 
+local function OnEscapePressed()
+    if Palette.Actions and Palette.Actions:IsShown() then
+        Palette.Actions:Hide()
+        Window:SyncOverride()
+        return
+    end
+    Window:Close()
+end
+
 local function OnFocusLost()
     if Window:IsShown() and not closing then
         Window:Close()
@@ -259,41 +477,20 @@ local function OnFocusLost()
 end
 
 local function OnMouseWheel(_, delta)
-    Select(selected - delta)
+    Move(-delta)
 end
 
-local function CreateRow(index)
-    local row = CreateFrame("Button", nil, frame)
-    local top = PADDING + INPUT_HEIGHT + INPUT_GAP + (index - 1) * ROW_HEIGHT
-    row:SetHeight(ROW_HEIGHT)
-    row:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, -top)
-    row:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PADDING, -top)
-    row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-
-    local selectedTexture = row:CreateTexture(nil, "BACKGROUND")
-    selectedTexture:SetAllPoints()
-    selectedTexture:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-    selectedTexture:SetBlendMode("ADD")
-    row.Selected = selectedTexture
-
-    local title = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    title:SetPoint("LEFT", row, "LEFT", TEXT_INSET, 0)
-    title:SetJustifyH("LEFT")
-    row.Title = title
-
-    local key = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    key:SetPoint("RIGHT", row, "RIGHT", -8, 0)
-    key:SetJustifyH("RIGHT")
-    row.Key = key
-    title:SetPoint("RIGHT", key, "LEFT", -8, 0)
-
-    -- Pointing at a row picks it; Enter runs it (a click can't reach the bindings).
-    local function Pick()
-        Select(offset + index)
+-- The empty text: what every search finds, and the prefixes of the plugins
+-- the player keeps out of it ("Search (? Encyclopedia)").
+local function GetPlaceholder()
+    local prefixes = {}
+    for _, plugin in ipairs(Palette.Search:GetPrefixOnlyPlugins()) do
+        table.insert(prefixes, Palette:GetPluginPrefix(plugin) .. " " .. L[plugin.key])
     end
-    row:SetScript("OnEnter", Pick)
-    row:SetScript("OnClick", Pick)
-    return row
+    if #prefixes == 0 then
+        return L["interface.palette.placeholder"]
+    end
+    return L["interface.palette.placeholder"] .. " " .. PARENS_TEMPLATE:format(table.concat(prefixes, ", "))
 end
 
 local function Create()
@@ -307,6 +504,7 @@ local function Create()
     frame:EnableMouse(true)
     frame:EnableMouseWheel(true)
     frame:SetScript("OnMouseWheel", OnMouseWheel)
+    Window.frame = frame
 
     -- The typed text, in the rows' font, centered in its band and lined up
     -- with the rows' titles.
@@ -320,44 +518,73 @@ local function Create()
     input:SetMaxLetters(MAX_LETTERS)
     input:SetScript("OnKeyDown", OnKeyDown)
     input:SetScript("OnTextChanged", OnTextChanged)
-    input:SetScript("OnEscapePressed", function()
-        Window:Close()
-    end)
+    input:SetScript("OnEscapePressed", OnEscapePressed)
     input:SetScript("OnEditFocusLost", OnFocusLost)
 
     local placeholder = input:CreateFontString(nil, "OVERLAY", "GameFontDisable")
     placeholder:SetPoint("LEFT", input, "LEFT", TEXT_INSET + 2, 0)
-    placeholder:SetText(L["interface.palette.placeholder"])
+    placeholder:SetPoint("RIGHT", input, "RIGHT", -TEXT_INSET, 0)
+    placeholder:SetJustifyH("LEFT")
+    placeholder:SetWordWrap(false)
     frame.Placeholder = placeholder
 
-    for index = 1, MAX_ROWS do
-        rows[index] = CreateRow(index)
-    end
+    -- Why nothing is listed, where the first row would be.
+    status = frame:CreateFontString(nil, "ARTWORK", "GameFontDisable")
+    status:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING + TEXT_INSET, -(PADDING + INPUT_HEIGHT + INPUT_GAP))
+    status:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PADDING, -(PADDING + INPUT_HEIGHT + INPUT_GAP))
+    status:SetHeight(ROW_HEIGHT)
+    status:SetJustifyH("LEFT")
 
     releaseWatcher = CreateFrame("Frame", nil, UIParent)
     releaseWatcher:Hide()
     releaseWatcher:SetScript("OnUpdate", WatchRelease)
 
     -- Built out of combat, as the palette only opens then; never shown: a
-    -- click binding needs no visible button. Casts on Enter going down.
-    spellButton = CreateFrame("Button", SPELL_BUTTON, UIParent, "SecureActionButtonTemplate")
-    spellButton:RegisterForClicks("LeftButtonDown")
-    spellButton:SetAttribute("useOnKeyDown", true)
-    spellButton:SetAttribute("type", "spell")
+    -- click binding needs no visible button. Acts on Enter going down.
+    secureButton = CreateFrame("Button", SECURE_BUTTON, UIParent, "SecureActionButtonTemplate")
+    secureButton:RegisterForClicks("LeftButtonDown")
+    secureButton:SetAttribute("useOnKeyDown", true)
 end
 
 function Window:IsShown()
     return frame ~= nil and frame:IsShown()
 end
 
--- The keys of the commands listed, best first, and the picked one's (for tests).
+-- The keys of the results listed ("<plugin>:<id>"), best first, and the
+-- picked one's (for tests).
 function Window:GetResults()
     local keys = {}
-    for _, entry in ipairs(results) do
-        table.insert(keys, entry.key)
+    for _, item in ipairs(items) do
+        if not item.label then
+            table.insert(keys, item.key)
+        end
     end
     local picked = GetSelected()
     return keys, picked and picked.key
+end
+
+-- The items listed: entries and labels (for tests).
+function Window:GetItems()
+    return items
+end
+
+-- The result rows shown, top to bottom (row.entry; for tests).
+function Window:GetRows()
+    local shown = {}
+    for _, row in ipairs(resultRows) do
+        if row:IsShown() and row.entry then
+            table.insert(shown, row)
+        end
+    end
+    table.sort(shown, function(a, b)
+        return a.index < b.index
+    end)
+    return shown
+end
+
+-- The picked entry (actions.lua).
+function Window:GetSelected()
+    return GetSelected()
 end
 
 function Window:Open()
@@ -370,10 +597,8 @@ function Window:Open()
     self:Close() -- overrides still waiting for a release
     closing = false
     input:SetText("")
-    entries = Palette.Search:GetEntries()
-    ns:ResetCommandProviders()
-    -- Saying a provider's prefix while one is active ("? to search the encyclopedia").
-    frame.Placeholder:SetText(ns:GetCommandProviderPlaceholder() or L["interface.palette.placeholder"])
+    Palette.Search:Reset()
+    frame.Placeholder:SetText(GetPlaceholder())
     Update()
     frame:Show()
     input:SetFocus()
@@ -392,10 +617,13 @@ function Window:Close()
     end
     listener:Stop()
     releaseWatcher:Hide()
+    if Palette.Actions then
+        Palette.Actions:Hide()
+    end
     ClearOverrideBindings(frame)
     frame:Hide()
     input:ClearFocus()
-    entries, results = {}, {}
+    items, selected = {}, nil
 end
 
 function Window:Toggle()
@@ -406,11 +634,9 @@ function Window:Toggle()
     end
 end
 
--- What providers find changed (their data loaded): the list follows.
-ns:OnCommandProvidersChanged(function()
-    if Window:IsShown() and not closing then
-        Update(true)
-    end
+-- What plugins find changed (their data loaded): the list follows.
+ns:OnPalettePluginsChanged(function()
+    Window:Refresh()
 end)
 
 listener = ns:CreateEventListener({

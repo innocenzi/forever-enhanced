@@ -1674,11 +1674,12 @@ test("the palette's Zone quests opens the window on the tab, the keyboard left t
     UseData(world)
     local palette = world.ns:GetFeature("interface", "palette")
     local COMMAND = "interface.encyclopedia.commands.quests"
+    local KEY = "commands:" .. COMMAND
     world:Bind("CTRL-K", "FOREVERENHANCED_PALETTE")
     world:PressKey("CTRL-K")
     world:Type(world.L[COMMAND])
     local _, picked = palette.Window:GetResults()
-    equal(picked, COMMAND, "found")
+    equal(picked, KEY, "found")
     world:PressKey("ENTER")
     world:NextFrame()
     expect(Window(world):IsShown(), "opened")
@@ -1707,6 +1708,6 @@ test("the palette's Zone quests opens the window on the tab, the keyboard left t
     world:PressKey("CTRL-K")
     world:Type(world.L[COMMAND])
     for _, key in ipairs((palette.Window:GetResults())) do
-        expect(key ~= COMMAND, "gone while the tab is off")
+        expect(key ~= KEY, "gone while the tab is off")
     end
 end)

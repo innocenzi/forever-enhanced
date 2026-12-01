@@ -47,6 +47,13 @@ local ROW_GAP = 8
 local ROW_LEFT_INSET, ROW_RIGHT_INSET = 6, 4
 -- Two lines sit this far above and below the row's middle.
 local LINE_OFFSET = 1
+-- A toggle drawn in place of the value: Blizzard's checkbox.
+local TOGGLE_SIZE = 24
+local TOGGLE_BOX = "Interface\\Buttons\\UI-CheckBox-Up"
+local TOGGLE_CHECK = "Interface\\Buttons\\UI-CheckBox-Check"
+local TOGGLE_CHECK_DISABLED = "Interface\\Buttons\\UI-CheckBox-Check-Disabled"
+-- A row's texts when what it stands for can't be used now.
+local DISABLED_COLOR = GRAY_FONT_COLOR
 
 -- r, g, b of a color: a ColorMixin, or a plain { r, g, b } (the quest
 -- difficulty colors, the tooltip data's); white for none.
@@ -226,6 +233,9 @@ end
 -- value's column as wide as its widest text (or the crest, when shown).
 function EntryRows:LayOutEntryRow(row)
     local crestWidth = row.Crest:IsShown() and row.crestWidth or 0
+    if row.Toggle and row.Toggle:IsShown() then
+        crestWidth = TOGGLE_SIZE
+    end
     local valueWidth = math.max(row.valueWidth, crestWidth, row.Value:GetStringWidth(), row.Note:GetStringWidth())
     local valueLeft = -(ROW_RIGHT_INSET + valueWidth)
     AnchorLines(row, row.Value, row.Note, row, "RIGHT", valueLeft, -ROW_RIGHT_INSET)
@@ -240,4 +250,74 @@ function EntryRows:LayOutEntryRow(row)
     else
         AnchorLines(row, row.Name, row.Subtitle, row, "LEFT", ROW_LEFT_INSET, nameRight)
     end
+end
+
+-- Drawing from data ----------------------------------------------------------------
+
+-- The toggle in place of a row's value: a checkbox, created on first use.
+local function SetToggle(row, control)
+    local shown = control ~= nil and control.type == "toggle"
+    if shown and not row.Toggle then
+        row.Toggle = row:CreateTexture(nil, "ARTWORK")
+        row.Toggle:SetSize(TOGGLE_SIZE, TOGGLE_SIZE)
+        row.Toggle:SetPoint("RIGHT", row, "RIGHT", -ROW_RIGHT_INSET, 0)
+        row.Toggle:SetTexture(TOGGLE_BOX)
+        row.ToggleCheck = row:CreateTexture(nil, "OVERLAY")
+        row.ToggleCheck:SetAllPoints(row.Toggle)
+    end
+    if row.Toggle then
+        row.Toggle:SetShown(shown)
+        row.Toggle:SetDesaturated(shown and control.disabled == true)
+        row.ToggleCheck:SetShown(shown and control.checked == true)
+        row.ToggleCheck:SetTexture(shown and control.disabled and TOGGLE_CHECK_DISABLED or TOGGLE_CHECK)
+    end
+end
+
+local function DrawIcon(row, data)
+    local portrait = data.portrait ~= nil
+    EntryRows:SetRound(row.Icon, data.round == true or portrait)
+    local marked = data.mark ~= nil
+    if marked then
+        row.Icon:SetTexture(nil)
+    elseif portrait then
+        SetPortraitTextureFromCreatureDisplayID(row.Icon, data.portrait)
+    elseif data.atlas then
+        row.Icon:SetAtlas(data.atlas)
+    else
+        row.Icon:SetTexture(data.icon)
+    end
+    row.Icon:SetDesaturated(data.disabled == true)
+    EntryRows:SetMark(row, data.mark, nil, data.markDesaturated)
+    EntryRows:ShowKnown(row, data.known == true)
+    if data.borderColor then
+        EntryRows:SetIconFrame(row, data.round == true or portrait, marked, EntryRows:RGB(data.borderColor))
+    else
+        EntryRows:SetIconFrame(row, data.round == true or portrait, marked)
+    end
+end
+
+-- Draws `data` on a row of CreateEntryRow: { icon (a file ID or path) |
+-- atlas | portrait (a creature display ID), round (in the ring), mark (an
+-- atlas instead, unframed; markDesaturated), borderColor (an item's
+-- quality), known (the corner check), title, titleColor, subtitle,
+-- subtitleColor, value, valueColor, note, noteColor, control = { type = "toggle",
+-- checked, disabled }, disabled (texts grey) }. Colors: ColorMixin or
+-- { r, g, b }.
+function EntryRows:Draw(row, data)
+    if row.Icon then
+        DrawIcon(row, data)
+    end
+    local disabled = data.disabled == true
+    row.Name:SetText(data.title or "")
+    row.Name:SetTextColor(self:RGB(disabled and DISABLED_COLOR or data.titleColor))
+    row.Subtitle:SetText(data.subtitle or "")
+    row.Subtitle:SetTextColor(self:RGB(disabled and DISABLED_COLOR or data.subtitleColor or self.SUBTITLE_COLOR))
+    self:SetCrest(row, nil)
+    SetToggle(row, data.control)
+    local toggle = data.control and data.control.type == "toggle"
+    row.Value:SetText(not toggle and data.value or "")
+    row.Value:SetTextColor(self:RGB(disabled and DISABLED_COLOR or data.valueColor))
+    row.Note:SetText(not toggle and data.note or "")
+    row.Note:SetTextColor(self:RGB(disabled and DISABLED_COLOR or data.noteColor or NORMAL_FONT_COLOR))
+    self:LayOutEntryRow(row)
 end

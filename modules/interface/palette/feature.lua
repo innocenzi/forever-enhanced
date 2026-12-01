@@ -1,37 +1,140 @@
--- Command palette: a key the player binds opens a search box over commands
--- (Blizzard's windows, the interface's toggles, other features' windows);
--- typing filters them, Up and Down pick one, Enter runs it.
+-- Command palette: a key the player binds opens a search box over what
+-- plugins find (core/palette.lua): commands (Blizzard's windows, the
+-- interface's toggles, other features' windows), the encyclopedia, the quest
+-- log, options, bag items. Typing filters them, Up and Down pick one, Enter
+-- runs it, and the palette key again lists what else can be done with it
+-- (its actions).
+--
+-- Each plugin is on or off in the palette's options, in every search (its
+-- results in a section of their own) or not, and lists its results alone
+-- after its prefix (">map", "?vancleef"): the options are built from the
+-- plugins registered (`settings` as a function, core/addon.lua), each
+-- plugin's toggle labeled with its title.
 --
 -- Our code never opens Blizzard's windows (they would run tainted): while the
--- palette is open, an override binding maps Enter to the picked command's key
+-- palette is open, an override binding maps Enter to the picked action's key
 -- binding, and the palette lets Enter through to the bindings, so the game
 -- runs it from the key press. The palette takes every other key. Override
 -- bindings and key passthrough can't change in combat: the palette doesn't
 -- open then, and closes as combat starts.
 --
--- Commands come from every feature through ns:AddCommand (core/commands.lua).
---
 -- Files of this slice:
---   feature.lua   registration, schema and lifecycle (this file)
+--   feature.lua   registration, schema (built from the plugins), lifecycle,
+--                 each plugin's options (this file)
 --   locales.lua   strings
---   commands.lua  Blizzard's commands
---   search.lua    titles and search words, matching and ranking
---   store.lua     recently run commands
+--   commands.lua  Blizzard's commands (ns:AddCommand)
+--   plugins/      the palette's own plugins:
+--     commands.lua  every command (ns:AddCommand): titles, search words, ranking
+--   store.lua     recently run results
+--   search.lua    what the typed text lists: a plugin's alone after its
+--                 prefix, else every search's sections
 --   window.lua    the palette: text, results, keys, the Enter override
 
 local _, ns = ...
 
 local BINDING = "FOREVERENHANCED_PALETTE"
 
-local Palette = ns:RegisterFeature("interface", "palette", {
+local Palette
+
+-- "enter" -> "Enter": a plugin's own setting's key in the palette's schema
+-- (<id><Key>).
+local function PluginKey(plugin, key)
+    return plugin.id .. key:sub(1, 1):upper() .. key:sub(2)
+end
+
+-- The feature (and part) a plugin needs, as `needs` names it; nil for ours.
+local function PluginNeeds(plugin)
+    if plugin.feature == Palette then
+        return nil
+    end
+    local path = plugin.feature:GetLocaleKey()
+    return plugin.part and path .. "." .. plugin.part or path
+end
+
+-- A plugin's own setting, from the palette's (registered after the options
+-- were built, as in tests: its default).
+local function GetPluginSetting(plugin, key)
+    local value = Palette.db[PluginKey(plugin, key)]
+    if value == nil then
+        return plugin.settingsByKey[key].default
+    end
+    return value
+end
+
+-- The palette's key, then for each plugin its toggle (labeled with its
+-- title), whether it is in every search, its prefix, and its own settings.
+local function BuildSettings()
+    local settings = {
+        { key = "key", type = "binding", binding = BINDING },
+    }
+    for _, plugin in ns:EnumeratePalettePlugins() do
+        local requires = { [plugin.id] = true }
+        table.insert(settings, {
+            key = plugin.id,
+            type = "toggle",
+            default = true,
+            strings = plugin.key,
+            needs = PluginNeeds(plugin),
+        })
+        table.insert(settings, {
+            key = plugin.id .. "Root",
+            type = "toggle",
+            default = plugin.root,
+            strings = "interface.palette.pluginRoot",
+            requires = requires,
+        })
+        table.insert(settings, {
+            key = plugin.id .. "Prefix",
+            type = "text",
+            default = plugin.prefix,
+            strings = "interface.palette.pluginPrefix",
+            requires = requires,
+        })
+        for _, entry in ipairs(plugin.settings) do
+            local copy = CopyTable(entry)
+            copy.key = PluginKey(plugin, entry.key)
+            copy.strings = plugin.key .. "." .. entry.key
+            copy.requires = requires
+            table.insert(settings, copy)
+        end
+        plugin.getSetting = GetPluginSetting
+    end
+    return settings
+end
+
+Palette = ns:RegisterFeature("interface", "palette", {
     page = "interface",
     order = 3,
-    settings = {
-        { key = "key", type = "binding", binding = BINDING },
-    },
+    settings = BuildSettings,
 })
 
 Palette.BINDING = BINDING
+
+-- Whether the player has the plugin on (and it is active).
+function Palette:IsPluginOn(plugin)
+    if not ns:IsPalettePluginActive(plugin) then
+        return false
+    end
+    return self.db[plugin.id] ~= false
+end
+
+-- Whether the plugin's results are in every search (else only after its prefix).
+function Palette:IsPluginInRoot(plugin)
+    local root = self.db[plugin.id .. "Root"]
+    if root == nil then
+        return plugin.root
+    end
+    return root
+end
+
+-- The prefix listing only the plugin's results, the player's or its default.
+function Palette:GetPluginPrefix(plugin)
+    local prefix = self.db[plugin.id .. "Prefix"]
+    if type(prefix) ~= "string" or not prefix:find("%S") then
+        return plugin.prefix
+    end
+    return strtrim(prefix)
+end
 
 -- The key binding's action (Bindings.xml).
 function Palette:OnBinding()

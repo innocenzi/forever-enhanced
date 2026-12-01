@@ -123,6 +123,9 @@ end
 -- { page (an id of ns.PAGES), order (its place on that page, unique there),
 --   enabledByDefault (true when omitted), settings = { schema entries },
 --   action = key (a button beside the feature's checkbox, see OnAction) }.
+-- `settings` may be a function returning the entries instead, called once
+-- every file has loaded (ns:ResolveSettings), for a schema made from what
+-- other features register (the palette's plugins).
 function ns:RegisterFeature(moduleId, id, definition)
     local module = assert(modules[moduleId], "unknown module: " .. moduleId)
     local name = moduleId .. "." .. id
@@ -138,6 +141,10 @@ function ns:RegisterFeature(moduleId, id, definition)
     feature.module = module
     feature.page = page
     feature.enabledByDefault = feature.enabledByDefault ~= false
+    if type(feature.settings) == "function" then
+        feature.BuildSettings = feature.settings
+        feature.settings = {}
+    end
     feature.settings = feature.settings or {}
     feature.active = false
     feature.activeParts = {}
@@ -160,6 +167,17 @@ end
 
 function ns:EnumeratePages()
     return ipairs(sortedPages)
+end
+
+-- Builds the schemas given as functions, before the saved variables apply.
+function ns:ResolveSettings()
+    for _, module in ipairs(sortedModules) do
+        for _, feature in ipairs(module.sortedFeatures) do
+            if feature.BuildSettings then
+                feature.settings = feature:BuildSettings()
+            end
+        end
+    end
 end
 
 local function ShouldBeActive(feature)
@@ -237,6 +255,7 @@ local bootListener = ns:CreateEventListener({
             return
         end
         listener:Unregister("ADDON_LOADED")
+        ns:ResolveSettings()
         ns.Database:Initialize()
         ns.SettingsPanel:Build()
     end,

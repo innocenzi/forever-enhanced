@@ -172,8 +172,9 @@ local function CompareSlots(a, b)
 end
 
 -- The entries matching `text` (of `kind` only, if given), best first:
--- { { kind, id, ids }, ... } (at most MAX_RESULTS; ids: every ID of a
--- grouped name, nil for one), and how many match in all.
+-- { { kind, id, ids, score }, ... } (at most MAX_RESULTS; ids: every ID of
+-- a grouped name, nil for one; score: how well it matches, ns:ScoreSearch),
+-- and how many match in all.
 function Index:Search(text, kind)
     local query = ns:FoldSearchText(text)
     if query == "" then
@@ -232,10 +233,12 @@ function Index:Search(text, kind)
             if #results == MAX_RESULTS then
                 return results, #matching
             end
-            table.insert(
-                results,
-                { kind = Encyclopedia.Kinds:FromCode(codes[slot]).id, id = ids[slot], ids = groups[slot] }
-            )
+            table.insert(results, {
+                kind = Encyclopedia.Kinds:FromCode(codes[slot]).id,
+                id = ids[slot],
+                ids = groups[slot],
+                score = score,
+            })
         end
     end
     return results, #matching

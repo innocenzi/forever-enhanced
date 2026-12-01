@@ -240,6 +240,12 @@ function SearchTab:Create(pane)
     self.List = list
 end
 
+-- Draws a search result ({ kind, id, ids }) on an EntryRows row, as the tab
+-- lists it (the command palette's Encyclopedia plugin).
+function SearchTab:DrawRow(row, entry)
+    DrawRow(row, entry)
+end
+
 function SearchTab:OnShow()
     Encyclopedia.Index:Build()
     filterDropdown:ValidateResetState()

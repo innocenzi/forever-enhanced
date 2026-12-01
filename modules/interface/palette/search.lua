@@ -1,19 +1,15 @@
--- What the palette lists for each command (ns:AddCommand, core/commands.lua),
--- matching typed text against it, and its order.
+-- What the typed text lists: when it starts with the prefix of a plugin the
+-- player has on, that plugin's results alone, all of them, in its order (the
+-- longest prefix wins, then the plugins' order: the player's prefixes may
+-- share a start); otherwise every search, the results of each plugin in it
+-- in a section of their own, at most its rootLimit while text is typed,
+-- sections ordered by their best match (a result's score), then by the
+-- plugins' order. A section is labeled with its plugin's title when there
+-- are several.
 --
--- A command's title is the game's own name, in the client's language, for a
--- binding (its name in the Key Bindings) and a spell (the one its function
--- gave, a profession's, else the spell's), the one an `each` value gave,
--- its key's string otherwise (<module>.<feature>.commands.<id>). Its
--- aliases, found in every language: its English name, the enUS string of its
--- key (for a command the game names, written in enUS only: never shown), and
--- the space-separated words of <...>.commands.<id>.keywords, in English and
--- in the player's language (an `each` value's: its command's).
---
--- Text is matched by ns:ScoreSearch (core/search.lua): folded, from a prefix
--- down to letters in order. Aliases (the English name, keywords) count too,
--- just below the title, letters in order aside. Ties go to the most recently
--- run, then to the commands' order.
+-- A plugin is prepared the first time it searches after the palette opened
+-- (with text, in every search: its data may be costly); one not ready yet
+-- says the list is loading after its prefix, and is left out of every search.
 
 local _, ns = ...
 
@@ -22,102 +18,146 @@ local Palette = ns:GetFeature("interface", "palette")
 local Search = {}
 Palette.Search = Search
 
-local function GetTitle(command)
-    if command.binding then
-        return GetBindingName(command.binding)
-    elseif command.spellID then
-        return command.title or C_Spell.GetSpellName(command.spellID) or ns.L[command.key]
-    end
-    return command.title or ns.L[command.key]
+-- The plugins prepared since the palette opened.
+local prepared = {}
+
+-- The palette opened: each plugin is prepared again when it first searches.
+function Search:Reset()
+    wipe(prepared)
 end
 
-local function GetAliases(command)
-    local candidates = {
-        ns:GetLocaleString("enUS", command.strings),
-        ns:GetLocaleString("enUS", command.strings .. ".keywords"),
-        rawget(ns.L, command.strings .. ".keywords"),
-    }
-    local aliases, seen = {}, {}
-    for index = 1, 3 do
-        local alias = candidates[index]
-        if alias and not seen[alias] then
-            seen[alias] = true
-            table.insert(aliases, alias)
-        end
+local function Prepare(plugin)
+    if plugin.Prepare and not prepared[plugin] then
+        prepared[plugin] = true
+        -- An error is reported, and Search still runs.
+        securecallfunction(plugin.Prepare)
     end
-    return aliases
 end
 
--- The commands offered right now (ns:GetCommands), as entries: { key, title,
--- aliases, order, command }.
-function Search:GetEntries()
-    local entries = {}
-    for _, command in ipairs(ns:GetCommands()) do
-        table.insert(entries, {
-            key = command.key,
-            title = GetTitle(command),
-            aliases = GetAliases(command),
-            order = command.order,
-            command = command,
-        })
-    end
-    return entries
-end
-
--- What the command provider whose prefix starts `text` finds for the rest
--- ("?vancleef"), as entries in its order, and why there are none, if so
--- ("prompt", "loading": ns:SearchCommandProviders); nil when no prefix starts
--- it (the palette lists commands).
-function Search:GetProvidedEntries(text)
-    local found, status = ns:SearchCommandProviders(text)
-    if not found then
+-- The plugin's results for folded `query`, or nil while it isn't ready (or
+-- on an error, reported).
+local function Collect(plugin, query, root)
+    local context = { root = root, lastRun = Palette.Store:GetLastRun(plugin.id) }
+    local results = securecallfunction(plugin.Search, query, context)
+    if type(results) ~= "table" then
         return nil
     end
-    local entries = {}
-    for _, command in ipairs(found) do
-        table.insert(entries, { key = command.key, title = command.title, provided = true, command = command })
+    local valid = {}
+    for _, result in ipairs(results) do
+        if result.id ~= nil and result.title then
+            table.insert(valid, result)
+        end
     end
-    return entries, status
+    return valid
 end
 
--- How well typed `text` matches the entry ({ title, aliases }): 0 for no match.
-function Search:Score(entry, text)
+-- An entry of the list: { key, plugin, result }.
+local function Entry(plugin, result)
+    return { key = plugin.id .. ":" .. tostring(result.id), plugin = plugin, result = result }
+end
+
+-- The plugin the player has on whose prefix starts `text`, and the text
+-- after it; nil when none.
+function Search:FindPrefixPlugin(text)
+    local found, foundPrefix
+    for _, plugin in ns:EnumeratePalettePlugins() do
+        if Palette:IsPluginOn(plugin) then
+            local prefix = Palette:GetPluginPrefix(plugin)
+            if text:sub(1, #prefix) == prefix and (not found or #prefix > #foundPrefix) then
+                found, foundPrefix = plugin, prefix
+            end
+        end
+    end
+    if found then
+        return found, text:sub(#foundPrefix + 1)
+    end
+end
+
+-- The plugins in every search, in order.
+local function RootPlugins()
+    local found = {}
+    for _, plugin in ns:EnumeratePalettePlugins() do
+        if Palette:IsPluginOn(plugin) and Palette:IsPluginInRoot(plugin) then
+            table.insert(found, plugin)
+        end
+    end
+    return found
+end
+
+-- The plugins the player has on but only after their prefix, in order.
+function Search:GetPrefixOnlyPlugins()
+    local found = {}
+    for _, plugin in ns:EnumeratePalettePlugins() do
+        if Palette:IsPluginOn(plugin) and not Palette:IsPluginInRoot(plugin) then
+            table.insert(found, plugin)
+        end
+    end
+    return found
+end
+
+local function SearchPlugin(plugin, rest)
+    Prepare(plugin)
+    local query = ns:FoldSearchText(rest)
+    local results = Collect(plugin, query, false)
+    if not results then
+        return {}, "loading", plugin
+    end
+    local items = {}
+    for _, result in ipairs(results) do
+        table.insert(items, Entry(plugin, result))
+    end
+    if #items == 0 and query == "" then
+        return items, "prompt", plugin
+    end
+    return items, nil, plugin
+end
+
+local function SearchRoot(text)
     local query = ns:FoldSearchText(text)
-    if query == "" then
-        return 0
+    local sections = {}
+    for _, plugin in ipairs(RootPlugins()) do
+        if query ~= "" then
+            Prepare(plugin)
+        end
+        local results = (query ~= "" or prepared[plugin] or not plugin.Prepare) and Collect(plugin, query, true)
+        if results and #results > 0 then
+            local limit = query == "" and #results or math.min(#results, plugin.rootLimit)
+            local section = { plugin = plugin, best = results[1].score or 0, entries = {} }
+            for index = 1, limit do
+                table.insert(section.entries, Entry(plugin, results[index]))
+            end
+            table.insert(sections, section)
+        end
     end
-    local aliases = {}
-    for index, alias in ipairs(entry.aliases or {}) do
-        aliases[index] = ns:FoldSearchText(alias)
+    table.sort(sections, function(a, b)
+        if a.best ~= b.best then
+            return a.best > b.best
+        end
+        if a.plugin.order ~= b.plugin.order then
+            return a.plugin.order < b.plugin.order
+        end
+        return a.plugin.id < b.plugin.id
+    end)
+    local items = {}
+    for _, section in ipairs(sections) do
+        if #sections > 1 then
+            table.insert(items, { label = true, text = ns.L[section.plugin.key] })
+        end
+        for _, entry in ipairs(section.entries) do
+            table.insert(items, entry)
+        end
     end
-    return ns:ScoreSearchWithAliases(query, ns:FoldSearchText(entry.title), aliases, true)
+    return items
 end
 
--- The entries ({ key, title, aliases, order }) matching `text`, best first;
--- lastRun[key]: how recently each was run (higher: more recently). With no
--- text: all of them, the recently run first.
-function Search:Rank(entries, text, lastRun)
-    local empty = ns:FoldSearchText(text) == ""
-    local ranked, scores = {}, {}
-    for _, entry in ipairs(entries) do
-        local score = empty and 0 or self:Score(entry, text)
-        if empty or score > 0 then
-            scores[entry] = score
-            table.insert(ranked, entry)
-        end
+-- What `text` lists: items (entries { key, plugin, result } and section
+-- labels { label = true, text }), why there are no entries if so ("prompt":
+-- a prefix alone; "loading"), and the plugin searched alone after its
+-- prefix, if any.
+function Search:Find(text)
+    local plugin, rest = self:FindPrefixPlugin(text)
+    if plugin then
+        return SearchPlugin(plugin, rest)
     end
-    table.sort(ranked, function(a, b)
-        if scores[a] ~= scores[b] then
-            return scores[a] > scores[b]
-        end
-        local aRun, bRun = lastRun[a.key] or 0, lastRun[b.key] or 0
-        if aRun ~= bRun then
-            return aRun > bRun
-        end
-        if a.order ~= b.order then
-            return a.order < b.order
-        end
-        return a.key < b.key
-    end)
-    return ranked
+    return SearchRoot(text)
 end
