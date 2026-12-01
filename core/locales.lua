@@ -66,6 +66,7 @@ ns:RegisterLocale("enUS", {
     ["core.pages.professions"] = "Professions",
     ["core.pages.combat"] = "Combat",
     ["core.pages.interface"] = "Interface",
+    ["core.pages.palette"] = "Command palette",
 })
 
 ns:RegisterLocale("frFR", {
@@ -134,4 +135,5 @@ ns:RegisterLocale("frFR", {
     ["core.pages.professions"] = "Métiers",
     ["core.pages.combat"] = "Combat",
     ["core.pages.interface"] = "Interface",
+    ["core.pages.palette"] = "Palette de commandes",
 })

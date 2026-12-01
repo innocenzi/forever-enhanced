@@ -19,4 +19,5 @@ ns.PAGES = {
     "professions",
     "combat",
     "interface",
+    "palette",
 }

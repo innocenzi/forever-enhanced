@@ -20,8 +20,9 @@
 --   <module>.<feature>.<key> is also an action's button text
 --
 -- An entry with `requires = { key = value }` sits under that earlier entry,
--- indented one step further, and is greyed out unless it has that value (and
--- that entry is editable).
+-- indented one step further, and is greyed out unless it has that value (or
+-- one of them, for a list of values: `{ key = { a, b } }`, a dropdown's) and
+-- that entry is editable.
 --
 -- An entry with `needs = "<module>.<feature>"` or `"<module>.<feature>.<key>"`
 -- only works while that other feature is on (and that toggle of it checked,
@@ -386,7 +387,7 @@ local controls = {
             local function GetOptions()
                 local container = Settings.CreateControlTextContainer()
                 for _, option in ipairs(entry.options) do
-                    container:Add(option, L[labelKey .. "." .. option])
+                    container:Add(option, L[(entry.optionStrings or labelKey) .. "." .. option])
                 end
                 return container:GetData()
             end
@@ -418,7 +419,7 @@ local controls = {
             local function GetOptions()
                 local container = Settings.CreateControlTextContainer()
                 for index, option in ipairs(entry.options) do
-                    local optionKey = labelKey .. "." .. option
+                    local optionKey = (entry.optionStrings or labelKey) .. "." .. option
                     local data = container:AddCheckbox(index, L[optionKey], OptionalText(optionKey .. ".tooltip"))
                     data.displayCheckboxTooltip = true
                 end
@@ -506,7 +507,8 @@ local function RegisterMaskSetting(category, path, entry, featureDb, label)
     return setting
 end
 
--- The `requires = { key = value }` pair of an entry, or nil.
+-- The `requires = { key = value }` pair of an entry (value: one value or a
+-- list of them), or nil.
 local function GetRequirement(entry)
     if not entry.requires then
         return nil
@@ -563,12 +565,23 @@ function RequirementMet(feature, entry)
         return false
     end
     local key, value = GetRequirement(entry)
-    return key == nil or (feature.db[key] == value and RequirementMet(feature, FindEntry(feature, key)))
+    return key == nil
+        or (SettingsPanel:IsRequiredValue(value, feature.db[key]) and RequirementMet(feature, FindEntry(feature, key)))
+end
+
+-- Whether `current` is what a `requires` asks for: `value`, or one of a list.
+function SettingsPanel:IsRequiredValue(value, current)
+    if type(value) == "table" then
+        return tContains(value, current)
+    end
+    return current == value
 end
 
 -- The locale key of the entry's strings (label, .tooltip, .<option>,
 -- .format): its `strings`, else <module>.<feature>.<key> (its path, which
--- `needs` and Quick setup name it by either way).
+-- `needs` and Quick setup name it by either way). `optionStrings` replaces it
+-- for the options alone (<optionStrings>.<option>, .tooltip), for options
+-- several entries share.
 function SettingsPanel:GetLabelKey(feature, entry)
     return entry.strings or feature:GetLocaleKey(entry.key)
 end

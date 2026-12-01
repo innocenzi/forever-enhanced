@@ -5,11 +5,12 @@
 -- runs it, and the palette key again lists what else can be done with it
 -- (its actions).
 --
--- Each plugin is on or off in the palette's options, in every search (its
--- results in a section of their own) or not, and lists its results alone
--- after its prefix (">map", "?vancleef"): the options are built from the
--- plugins registered (`settings` as a function, core/addon.lua), each
--- plugin's toggle labeled with its title.
+-- The palette has an Options page of its own: its key, then for each plugin
+-- a dropdown labeled with its title (in every search, its results in a
+-- section of their own; after its prefix only, ">map", "?vancleef"; off),
+-- with its prefix and its own settings nested under it, greyed while it's
+-- off. They are built from the plugins registered (`settings` as a
+-- function, core/addon.lua).
 --
 -- Our code never opens Blizzard's windows (they would run tainted): while the
 -- palette is open, an override binding maps Enter to the picked action's key
@@ -66,27 +67,28 @@ local function GetPluginSetting(plugin, key)
     return value
 end
 
--- The palette's key, then for each plugin its toggle (labeled with its
--- title), whether it is in every search, its prefix, and its own settings.
+-- What the player does with a plugin: its results in every search, only
+-- after its prefix, or never.
+local MODES = { "root", "prefix", "off" }
+-- The modes it is searched in, for the settings nested under its dropdown.
+local SEARCHED = { "root", "prefix" }
+
+-- The palette's key, then for each plugin its mode (a dropdown labeled with
+-- its title), its prefix and its own settings, nested under it.
 local function BuildSettings()
     local settings = {
         { key = "key", type = "binding", binding = BINDING },
     }
     for _, plugin in ns:EnumeratePalettePlugins() do
-        local requires = { [plugin.id] = true }
+        local requires = { [plugin.id] = SEARCHED }
         table.insert(settings, {
             key = plugin.id,
-            type = "toggle",
-            default = true,
+            type = "dropdown",
+            default = plugin.root and "root" or "prefix",
+            options = MODES,
             strings = plugin.key,
+            optionStrings = "interface.palette.pluginMode",
             needs = PluginNeeds(plugin),
-        })
-        table.insert(settings, {
-            key = plugin.id .. "Root",
-            type = "toggle",
-            default = plugin.root,
-            strings = "interface.palette.pluginRoot",
-            requires = requires,
         })
         table.insert(settings, {
             key = plugin.id .. "Prefix",
@@ -108,28 +110,27 @@ local function BuildSettings()
 end
 
 Palette = ns:RegisterFeature("interface", "palette", {
-    page = "interface",
-    order = 3,
+    page = "palette",
+    order = 1,
     settings = BuildSettings,
 })
 
 Palette.BINDING = BINDING
 
+-- What the player does with the plugin: "root", "prefix" or "off" (one
+-- registered after the options were built, as in tests: its default).
+local function GetMode(plugin)
+    return Palette.db[plugin.id] or (plugin.root and "root" or "prefix")
+end
+
 -- Whether the player has the plugin on (and it is active).
 function Palette:IsPluginOn(plugin)
-    if not ns:IsPalettePluginActive(plugin) then
-        return false
-    end
-    return self.db[plugin.id] ~= false
+    return ns:IsPalettePluginActive(plugin) and GetMode(plugin) ~= "off"
 end
 
 -- Whether the plugin's results are in every search (else only after its prefix).
 function Palette:IsPluginInRoot(plugin)
-    local root = self.db[plugin.id .. "Root"]
-    if root == nil then
-        return plugin.root
-    end
-    return root
+    return GetMode(plugin) == "root"
 end
 
 -- The prefix listing only the plugin's results, the player's or its default.

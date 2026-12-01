@@ -50,7 +50,7 @@ end
 
 -- An option's label in a dropdown or a list of choices.
 local function OptionText(setting, option)
-    return L[GetLabelKey(setting) .. "." .. option]
+    return L[(setting.entry.optionStrings or GetLabelKey(setting)) .. "." .. option]
 end
 
 -- The value shown on the right, for what isn't a toggle.

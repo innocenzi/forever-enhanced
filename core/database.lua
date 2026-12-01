@@ -282,7 +282,7 @@ local function Migrate(savedModules, stores)
     local encyclopedia = interface and interface.encyclopedia
     if type(encyclopedia) == "table" and encyclopedia.palette ~= nil then
         if encyclopedia.palette == false then
-            GetOrCreateTable(interface, "palette").encyclopedia = false
+            GetOrCreateTable(interface, "palette").encyclopedia = "off"
         end
         encyclopedia.palette = nil
     end

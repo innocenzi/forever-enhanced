@@ -430,19 +430,19 @@ test("every search lists each plugin in a section of its own, the best match fir
     equal(Items(world), "commands:interface.palette.commands.spellbook", "a section alone isn't labeled")
 end)
 
-test("each plugin is on or off, in every search or not, with the player's prefix", function(world)
+test("each plugin is in every search, after its prefix only or off, with the player's prefix", function(world)
     Open(world)
     equal(Picked(world, ">fps"), "interface.palette.commands.fps", "after its prefix")
     Reopen(world)
     world:Setting("interface.palette.commandsPrefix"):SetValue("/")
     equal(Picked(world, "/fps"), "interface.palette.commands.fps", "after the player's prefix")
     Reopen(world)
-    world:Setting("interface.palette.commandsRoot"):SetValue(false)
+    world:Setting("interface.palette.commands"):SetValue("prefix")
     equal(Picked(world, "fps"), nil, "kept out of every search")
     Reopen(world)
     equal(Picked(world, "/fps"), "interface.palette.commands.fps", "still after its prefix")
     Reopen(world)
-    world:Setting("interface.palette.commands"):SetValue(false)
+    world:Setting("interface.palette.commands"):SetValue("off")
     equal(Picked(world, "/fps"), nil, "off")
 end)
 
@@ -623,7 +623,7 @@ end)
 
 test("the encyclopedia's search turned off in its options stays off as a plugin", function(world)
     local palette = world.env.ForeverEnhancedDB.modules.interface.features.palette
-    equal(palette.encyclopedia, false, "the plugin off")
+    equal(palette.encyclopedia, "off", "the plugin off")
     equal(world.env.ForeverEnhancedDB.modules.interface.features.encyclopedia.palette, nil, "its toggle gone")
 end, {
     savedVariables = function()
@@ -631,11 +631,11 @@ end, {
     end,
 })
 
-test("each plugin's options are on the palette's page, labeled with its title", function(world)
-    equal(world:Setting("interface.palette.encyclopedia"):GetValue(), true, "on")
-    equal(world:Setting("interface.palette.encyclopediaRoot"):GetValue(), false, "after its prefix only")
+test("each plugin's options are on the palette's own page, labeled with its title", function(world)
+    equal(Palette(world).page.id, "palette", "its own page")
+    equal(world:Setting("interface.palette.encyclopedia"):GetValue(), "prefix", "after its prefix only")
     equal(world:Setting("interface.palette.encyclopediaPrefix"):GetValue(), "?", "its prefix")
-    equal(world:Setting("interface.palette.commandsRoot"):GetValue(), true, "commands in every search")
+    equal(world:Setting("interface.palette.commands"):GetValue(), "root", "commands in every search")
     equal(
         world:Setting("interface.palette.encyclopedia").name,
         world.L["interface.encyclopedia.plugins.encyclopedia"],
@@ -933,14 +933,14 @@ end)
 
 test("an option that can't be changed now is grey, and Enter opens its page of Options", function(world)
     local path = "interface.palette.encyclopediaPrefix"
-    world:Setting("interface.palette.encyclopedia"):SetValue(false)
+    world:Setting("interface.palette.encyclopedia"):SetValue("off")
     local label = world.L["interface.palette.pluginPrefix"]
     expect(PickOption(world, label, path), "found")
     local row = PickedRow(world)
     local color = row.Name.textColor
     equal(color.r .. " " .. color.g .. " " .. color.b, "0.5 0.5 0.5", "grey")
     Enter(world)
-    equal(world.openedSettings, world.L["core.pages.interface"], "Options on its page")
+    equal(world.openedSettings, world.L["core.pages.palette"], "Options on its page")
     expect(not IsOpen(world), "closed")
 end)
 
@@ -1019,4 +1019,18 @@ test("Enter uses a bag item or links it, as the player chose", function(world)
     expect(tContains(titles, world.L["interface.palette.actions.showInBags"]), "shown in the bags")
     expect(tContains(titles, world.L["interface.palette.actions.use"]), "used")
     expect(tContains(titles, world.L["interface.encyclopedia.open"]), "opened in the encyclopedia")
+end)
+
+test("a plugin's prefix can be changed while it's searched, in every search or after it", function(world)
+    local panel, palette = world.ns.SettingsPanel, Palette(world)
+    local prefix
+    for _, entry in ipairs(palette.settings) do
+        if entry.key == "encyclopediaPrefix" then
+            prefix = entry
+        end
+    end
+    for mode, editable in pairs({ root = true, prefix = true, off = false }) do
+        world:Setting("interface.palette.encyclopedia"):SetValue(mode)
+        equal(panel:IsSettingInEffect(palette, prefix), editable, mode)
+    end
 end)

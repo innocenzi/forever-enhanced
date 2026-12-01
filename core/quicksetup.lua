@@ -232,7 +232,10 @@ local function SetRequirements(feature, entry)
     end
     local key, value = next(entry.requires)
     SetRequirements(feature, FindEntry(feature, key))
-    ns.SettingsPanel:SetValue(feature:GetLocaleKey(key), value)
+    -- A list of values: the first, unless one of them is set already.
+    if not ns.SettingsPanel:IsRequiredValue(value, feature.db[key]) then
+        ns.SettingsPanel:SetValue(feature:GetLocaleKey(key), type(value) == "table" and value[1] or value)
+    end
 end
 
 -- Settings first, then the toggles: a feature turned on reads its final values

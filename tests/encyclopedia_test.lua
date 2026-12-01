@@ -1537,7 +1537,7 @@ end)
 
 test("the palette's plugin can be turned off", function(world)
     UseData(world)
-    world:Setting("interface.palette.encyclopedia"):SetValue(false)
+    world:Setting("interface.palette.encyclopedia"):SetValue("off")
     world:Bind("CTRL-K", "FOREVERENHANCED_PALETTE")
     world:PressKey("CTRL-K")
     for _ = 1, 20 do
