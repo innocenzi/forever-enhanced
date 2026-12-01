@@ -1,5 +1,45 @@
 # Changelog
 
+## 2.0.0 - 2026-12-01
+
+
+### Features
+- **interface:** show the player's quests, learned spells and items owned in the encyclopedia
+- **interface:** list the other faction's quests after the player's, naming their faction
+- **interface:** mark the other faction's quests with its crest instead of its name
+- **interface:** show the other faction's crest in place of its quests' level
+- **interface:** show the recipes and quests needing an item on its encyclopedia page
+- **map:** show overlapping quests on the seamless map as one marker, opening their zone on click
+- **interface:** show the quests before and after a quest in the encyclopedia
+- **interface:** add a Quests tab to the encyclopedia, listing each zone's quests
+- **interface:** search the command palette through plugins, each on or off, in every search or after its prefix
+- **interface:** list a palette result's actions with the palette key, Link in chat among them
+- **interface:** find the quest log's quests in the command palette, shown in the log or tracked from there
+- **interface:** change the addon's options from the command palette
+- **interface:** find bag items in the command palette, shown in the bags, used or linked from Enter
+- **interface:** give the command palette an options page of its own, one dropdown per plugin
+- **interface:** show the command palette's keys in a footer, the plugin searched, where the list is scrolled, and a page at a time
+- **interface:** run palette results with a click, always list actions with the palette key, and redraw the footer as key caps
+- **interface:** find the quest log's quests by their text, and show the palette's keys plainly in its footer
+- **interface:** list the palette's prefixes in its footer while nothing is typed, the search box saying just Search
+- **interface:** list every option and the entries viewed lately after their prefix alone, and drop the palette's empty footer
+- **interface:** find the game's own options in the command palette, opening Options on them
+
+
+### Fixes
+- **interface:** show what a recipe makes as its icon in the encyclopedia
+- **interface:** word the command palette's actions and options like the game
+- **interface:** keep the command palette's rows, picks and actions consistent, and never use a bag item a window would take
+- **interface:** word the command palette's options page and search hint plainly
+- **interface:** lower the palette footer's text one more pixel
+- **interface:** center the palette footer's text between its two tries
+- **interface:** keep the palette's pick on the keyboard when the mouse rests over its rows
+
+
+### Performance
+- **interface:** search the encyclopedia and build its index without freezing frames
+- **interface:** load the encyclopedia's Quests tab in a third of a second instead of several
+
 ## 1.11.1 - 2026-11-29
 
 
