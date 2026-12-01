@@ -276,7 +276,7 @@ test("a zone lists the quests filed there and those given there, a category ques
     equal(Row(world, 1003).Note:GetText(), Yards(world, "1,240"), "large distances grouped")
     equal(Row(world, 1005).Subtitle:GetText(), "Wanted Poster", "an object starting it")
     local subtitle = Row(world, 1001).Subtitle.textColor
-    equal(subtitle.r, (Encyclopedia(world).Describe.SUBTITLE_COLOR:GetRGB()), "grey")
+    equal(subtitle.r, (world.ns.EntryRows.SUBTITLE_COLOR:GetRGB()), "grey")
     for _, item in ipairs(Tab(world):GetItems()) do
         expect(item.id ~= 1013 and item.id ~= 1023, "not another zone's")
     end

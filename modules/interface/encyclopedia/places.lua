@@ -201,9 +201,9 @@ end
 
 -- A row without an icon, its count on the right small and grey.
 local function CreateRow(parent)
-    local row = Describe:CreateEntryRow(parent)
+    local row = ns.EntryRows:CreateEntryRow(parent)
     row.Value:SetFontObject("GameFontHighlightSmall")
-    row.Value:SetTextColor(Describe.SUBTITLE_COLOR:GetRGB())
+    row.Value:SetTextColor(ns.EntryRows.SUBTITLE_COLOR:GetRGB())
     row:SetScript("OnClick", OnRowClick)
     row:SetScript("OnEnter", OnRowEnter)
     row:SetScript("OnLeave", GameTooltip_Hide)
@@ -221,7 +221,7 @@ local function DrawRow(layout, mapID, mapName, name, value)
     row.Subtitle:SetText("")
     row.Value:SetText(value)
     row.Note:SetText("")
-    Describe:LayOutEntryRow(row)
+    ns.EntryRows:LayOutEntryRow(row)
     table.insert(drawnRows, row)
 end
 
@@ -390,7 +390,7 @@ local PIN_ICON_SIZE = 22
 function PinMixin:OnLoad()
     self:UseFrameLevelType("PIN_FRAME_LEVEL_GROUP_MEMBER")
     self:SetScalingLimits(1, 1.0, 1.2)
-    Describe:CreateFramedIcon(self, PIN_ICON_SIZE)
+    ns.EntryRows:CreateFramedIcon(self, PIN_ICON_SIZE)
     -- A quest's mark stands alone, as the game's quest givers on its map:
     -- the size of the icon it takes the place of.
     self.markSize = PIN_ICON_SIZE

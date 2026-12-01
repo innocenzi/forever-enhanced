@@ -7,7 +7,7 @@
 -- the list holds the entries last shown in the tab (Recently viewed, saved
 -- per character, of the kind filtered), else asks for a name.
 --
--- A result row (Describe:CreateEntryRow): the entry's icon (its shape says
+-- A result row (ns.EntryRows:CreateEntryRow): the entry's icon (its shape says
 -- the kind: an NPC's round portrait, an item's square icon), its name, a grey
 -- line saying what or where it is, and on the right an NPC's or a quest's
 -- level colored by difficulty, an NPC's rank under it; a quest of the other
@@ -82,7 +82,7 @@ local function DrawRow(row, entry)
     end
     Describe:DrawEntryRow(row, entry.kind, record, level, color, rank, subtitle)
     if record and entry.kind == "spell" then
-        Describe:ShowKnown(row, Encyclopedia.Progress:IsAnyRankKnown(record))
+        ns.EntryRows:ShowKnown(row, Encyclopedia.Progress:IsAnyRankKnown(record))
     end
 end
 

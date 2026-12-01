@@ -12,7 +12,7 @@ local Encyclopedia = ns:GetFeature("interface", "encyclopedia")
 local Describe = {}
 Encyclopedia.Describe = Describe
 
-local PORTRAIT_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+local EntryRows = ns.EntryRows
 
 -- Names and colors ---------------------------------------------------------------
 
@@ -31,17 +31,6 @@ function Describe:GetColor(record)
         return NORMAL_FONT_COLOR:GetRGB()
     end
     return HIGHLIGHT_FONT_COLOR:GetRGB()
-end
-
--- r, g, b of a color: a ColorMixin, or a plain { r, g, b } (the quest
--- difficulty colors, the tooltip data's); white for none.
-function Describe:RGB(color)
-    if not color then
-        return 1, 1, 1
-    elseif color.GetRGB then
-        return color:GetRGB()
-    end
-    return color.r or 1, color.g or 1, color.b or 1
 end
 
 -- Icons ------------------------------------------------------------------------------
@@ -65,20 +54,12 @@ local SERVICES = {
 -- A quest's mark, as the map shows quests to pick up: drawn at its own
 -- proportions, unframed, never stretched to a square.
 local QUEST_MARK = "QuestNormal"
--- Its height, as a share of the icon's.
-local MARK_SCALE = 0.62
 local OTHER_OBJECT_ICON = "Interface\\Icons\\INV_Misc_Gear_01"
 -- The player's progress (available.lua, progress.lua), drawn as the game
 -- does: a quest in the log is the gossip window's question mark, grey while
 -- not yet complete (gold once it is), a completed quest a check mark, as
 -- tall as the quest's mark; a known spell has a check in its icon's corner.
 local QUEST_IN_LOG_MARK = "Interface\\GossipFrame\\ActiveQuestIcon"
-local CHECK_MARK = "Interface\\RaidFrame\\ReadyCheck-Ready"
--- The known spell's check, as a share of the icon's size, and how far past
--- its corner it sits.
-local KNOWN_SCALE, KNOWN_OVERHANG = 0.5, 3
--- A check after a text (a spell's rank known), as tall as the text.
-Describe.CHECK_TEXT = ("|T%s:0|t"):format(CHECK_MARK)
 
 local function ObjectIcon(record)
     if record.skill and SKILL_ICONS[record.skill.skill] then
@@ -102,27 +83,6 @@ local function ObjectIcon(record)
     return OTHER_OBJECT_ICON
 end
 
--- Round (an NPC's portrait, as Blizzard draws faces) or square. The texture
--- keeps its round mask (RoundMask, created on first use) and whether it is
--- applied (isRound).
-local function SetRound(texture, round)
-    local mask = texture.RoundMask
-    if round and not mask then
-        mask = texture:GetParent():CreateMaskTexture()
-        mask:SetTexture(PORTRAIT_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-        mask:SetAllPoints(texture)
-        texture.RoundMask = mask
-    end
-    if mask and round ~= (texture.isRound == true) then
-        if round then
-            texture:AddMaskTexture(mask)
-        else
-            texture:RemoveMaskTexture(mask)
-        end
-        texture.isRound = round
-    end
-end
-
 -- Draws the entry's icon on `texture`: an NPC's round portrait (from its
 -- display ID, as the client renders a face), an object's by what it is, an
 -- item's own, else its kind's.
@@ -130,7 +90,7 @@ end
 -- draws it).
 function Describe:SetIcon(texture, kind, record)
     local portrait = record and record.displayID
-    SetRound(texture, portrait ~= nil)
+    EntryRows:SetRound(texture, portrait ~= nil)
     local icon
     if kind == "quest" then
         icon = QUEST_MARK
@@ -151,47 +111,7 @@ function Describe:SetIcon(texture, kind, record)
     return false
 end
 
--- Framed icons -------------------------------------------------------------------------
--- An icon with its frame, as the game draws them: a portrait in the
--- Adventure Guide's gold ring (its map pins' 36 px portrait in a 50 px ring),
--- an item in its quality's border, any other icon in a grey border.
-
-local RING = "Interface\\EncounterJournal\\UI-EncounterJournalTextures"
-local RING_COORDS = { 0.84960938, 0.97070313, 0.42871094, 0.48828125 }
-local RING_SCALE = 50 / 36
-local BORDER = "Interface\\Common\\WhiteIconFrame"
-local BORDER_GREY = 0.45
-
--- Adds an icon of `size` to `frame`, centered on its LEFT at `x` (or on its
--- CENTER when x is nil): frame.Icon, frame.Ring, frame.Border, frame.Mark
--- (a quest's mark, in the icon's middle), frame.Known (a known spell's
--- check, in its corner).
-function Describe:CreateFramedIcon(frame, size, x)
-    local icon = frame:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(size, size)
-    if x then
-        icon:SetPoint("LEFT", x, 0)
-    else
-        icon:SetPoint("CENTER")
-    end
-    local ring = frame:CreateTexture(nil, "OVERLAY")
-    ring:SetTexture(RING)
-    ring:SetTexCoord(unpack(RING_COORDS))
-    ring:SetSize(size * RING_SCALE, size * RING_SCALE)
-    ring:SetPoint("CENTER", icon)
-    local border = frame:CreateTexture(nil, "OVERLAY")
-    border:SetTexture(BORDER)
-    border:SetAllPoints(icon)
-    local mark = frame:CreateTexture(nil, "ARTWORK")
-    mark:SetPoint("CENTER", icon)
-    frame.markSize = size * MARK_SCALE
-    local known = frame:CreateTexture(nil, "OVERLAY", nil, 1)
-    known:SetTexture(CHECK_MARK)
-    known:SetSize(size * KNOWN_SCALE, size * KNOWN_SCALE)
-    known:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", KNOWN_OVERHANG, -KNOWN_OVERHANG)
-    known:Hide()
-    frame.Icon, frame.Ring, frame.Border, frame.Mark, frame.Known = icon, ring, border, mark, known
-end
+-- Framed icons (EntryRows:CreateFramedIcon) -----------------------------------------
 
 -- A quest's mark by the player's progress: "!" to pick it up, at the atlas's
 -- own proportions (as the game draws it beside a quest's name), grey while
@@ -201,73 +121,41 @@ end
 -- `status`: the quest's (Available's), when the caller already knows it
 -- (a list's pass), else read now.
 local function DrawQuestMark(frame, record, status)
-    local mark, size = frame.Mark, frame.markSize
     status = status or record and Encyclopedia.Available:GetQuestStatus(record)
-    if status == "inLog" or status == "completed" then
-        mark:SetTexture(status == "inLog" and QUEST_IN_LOG_MARK or CHECK_MARK)
-        mark:SetDesaturated(status == "inLog" and not C_QuestLog.IsComplete(record.id))
-        mark:SetSize(size, size)
-        return
-    end
-    mark:SetAtlas(QUEST_MARK)
-    mark:SetDesaturated(status == "notYet" or status == "never")
-    local info = C_Texture.GetAtlasInfo(QUEST_MARK)
-    local scale = info and size / math.max(info.width, info.height, 1)
-    if scale then
-        mark:SetSize(info.width * scale, info.height * scale)
+    if status == "inLog" then
+        EntryRows:SetMark(frame, nil, QUEST_IN_LOG_MARK, not C_QuestLog.IsComplete(record.id))
+    elseif status == "completed" then
+        EntryRows:SetMark(frame, nil, EntryRows.CHECK_MARK, false)
     else
-        mark:SetSize(size, size)
+        EntryRows:SetMark(frame, QUEST_MARK, nil, status == "notYet" or status == "never")
     end
 end
 
--- Shows or hides the known spell's check on a frame of CreateFramedIcon.
-function Describe:ShowKnown(frame, known)
-    frame.Known:SetShown(known)
-end
-
--- Draws the entry's icon on a frame of CreateFramedIcon, framed. `round`:
--- every icon in the ring (map pins, as the game's own). `status`: a quest's
--- (Available's), when already known, else read for its mark.
+-- Draws the entry's icon on a frame of EntryRows:CreateFramedIcon, framed.
+-- `round`: every icon in the ring (map pins, as the game's own). `status`: a
+-- quest's (Available's), when already known, else read for its mark.
 function Describe:DrawFramedIcon(frame, kind, record, round, status)
     local mark = self:SetIcon(frame.Icon, kind, record)
-    frame.Mark:SetShown(mark)
     if mark then
         local quest = kind == "quest" and record or nil
         DrawQuestMark(frame, quest, quest and status)
+    else
+        EntryRows:SetMark(frame, nil, nil)
     end
-    self:ShowKnown(frame, kind == "spell" and record ~= nil and Encyclopedia.Progress:IsSpellKnown(record.id))
+    EntryRows:ShowKnown(frame, kind == "spell" and record ~= nil and Encyclopedia.Progress:IsSpellKnown(record.id))
     local portrait = round or (record and record.displayID ~= nil)
     if round then
-        SetRound(frame.Icon, true)
+        EntryRows:SetRound(frame.Icon, true)
     end
-    frame.Ring:SetShown(portrait)
-    frame.Border:SetShown(not portrait and not mark)
     if record and record.quality then
-        frame.Border:SetVertexColor(self:GetColor(record))
+        EntryRows:SetIconFrame(frame, portrait, mark, self:GetColor(record))
     else
-        frame.Border:SetVertexColor(BORDER_GREY, BORDER_GREY, BORDER_GREY)
+        EntryRows:SetIconFrame(frame, portrait, mark)
     end
 end
 
--- Rows ----------------------------------------------------------------------------------
--- A row of a list (the results, a section's links, the places): a framed
--- icon (or none), the name and a grey line under it, and on the right a value
--- with a note under it (an NPC's level, his rank). Lit like the friends list's
--- rows under the mouse. Two lines sit close together, centered on the row; a
--- line alone, centered. Both sides of a line are anchored by the same edge,
--- else they pull it apart.
+-- Rows (EntryRows:CreateEntryRow) ---------------------------------------------------
 
--- What lights a row (or a button like one, Back) under the mouse.
-Describe.HIGHLIGHT_TEXTURE = "Interface\\FriendsFrame\\UI-FriendsFrame-HighlightBar"
--- The row picked (the results' entry shown, a spell's rank shown), lit like
--- the friends list's: blue, light enough to read the grey line through.
-local SELECTED_TEXTURE = "Interface\\FriendsFrame\\UI-FriendsFrame-HighlightBar-Blue"
--- The grey line under a name, readable on a highlighted row too.
-Describe.SUBTITLE_COLOR = CreateColor(0.72, 0.72, 0.72)
--- From the icon to the texts, and from the texts to the value.
-local ROW_GAP = 8
--- From the row's edge to its texts: on the left without an icon, on the right.
-local ROW_LEFT_INSET, ROW_RIGHT_INSET = 6, 4
 -- A faction's crest, as Forever's unit frames draw a player's: a quest of the
 -- other faction only bears it in place of its value (its level), centered on
 -- the row.
@@ -276,89 +164,13 @@ local FACTION_CRESTS = {
     H = "UI-HUD-UnitFrame-SmallCircle-Horde",
 }
 local CREST_SIZE = 22
--- Two lines sit this far above and below the row's middle.
-local LINE_OFFSET = 1
 
-local function RowText(row, font, justify)
-    local text = row:CreateFontString(nil, "ARTWORK", font)
-    text:SetJustifyH(justify)
-    text:SetWordWrap(false)
-    return text
-end
-
--- A row in `parent`: row.Name, row.Subtitle, row.Value and row.Note,
--- row.Crest (a faction's, hidden), and with an `iconSize`, a framed icon
--- centered on its left at `iconX`.
--- `valueWidth`: the least width of the value's column, for names to end in
--- line in a list whose values vary (levels).
-function Describe:CreateEntryRow(parent, iconSize, iconX, valueWidth)
-    local row = CreateFrame("Button", nil, parent)
-    row:SetHighlightTexture(self.HIGHLIGHT_TEXTURE, "ADD")
-    if iconSize then
-        self:CreateFramedIcon(row, iconSize, iconX)
-    end
-    row.Name = RowText(row, "GameFontHighlight", "LEFT")
-    row.Subtitle = RowText(row, "GameFontHighlightSmall", "LEFT")
-    row.Subtitle:SetTextColor(self.SUBTITLE_COLOR:GetRGB())
-    row.Value = RowText(row, "GameFontHighlight", "RIGHT")
-    row.Note = RowText(row, "GameFontNormalSmall", "RIGHT")
-    row.Crest = row:CreateTexture(nil, "ARTWORK")
-    row.Crest:SetSize(CREST_SIZE, CREST_SIZE)
-    row.Crest:Hide()
-    row.valueWidth = valueWidth or 0
-    return row
-end
-
--- Adds row.Selected to a row of CreateEntryRow: the mark of the row picked,
--- shown by its list.
-function Describe:AddSelectedTexture(row)
-    row.Selected = row:CreateTexture(nil, "BACKGROUND")
-    row.Selected:SetAllPoints()
-    row.Selected:SetTexture(SELECTED_TEXTURE)
-    row.Selected:SetBlendMode("ADD")
-end
-
--- `upper` and `lower` from `leftTo`'s `leftPoint` (at leftX) to the row's
--- RIGHT (at rightX): two lines, or `upper` alone when `lower` is empty.
-local function AnchorLines(row, upper, lower, leftTo, leftPoint, leftX, rightX)
-    upper:ClearAllPoints()
-    lower:ClearAllPoints()
-    if (lower:GetText() or "") ~= "" then
-        upper:SetPoint("BOTTOMLEFT", leftTo, leftPoint, leftX, LINE_OFFSET)
-        upper:SetPoint("BOTTOMRIGHT", row, "RIGHT", rightX, LINE_OFFSET)
-        lower:SetPoint("TOPLEFT", leftTo, leftPoint, leftX, -LINE_OFFSET)
-        lower:SetPoint("TOPRIGHT", row, "RIGHT", rightX, -LINE_OFFSET)
-    else
-        upper:SetPoint("LEFT", leftTo, leftPoint, leftX, 0)
-        upper:SetPoint("RIGHT", row, "RIGHT", rightX, 0)
-    end
-end
-
--- Lays out the texts of a row of CreateEntryRow, once they are set.
-function Describe:LayOutEntryRow(row)
-    local crestWidth = row.Crest:IsShown() and CREST_SIZE or 0
-    local valueWidth = math.max(row.valueWidth, crestWidth, row.Value:GetStringWidth(), row.Note:GetStringWidth())
-    local valueLeft = -(ROW_RIGHT_INSET + valueWidth)
-    AnchorLines(row, row.Value, row.Note, row, "RIGHT", valueLeft, -ROW_RIGHT_INSET)
-    if crestWidth > 0 then
-        -- Its right edge where the levels' is.
-        row.Crest:ClearAllPoints()
-        row.Crest:SetPoint("RIGHT", row, "RIGHT", -ROW_RIGHT_INSET, 0)
-    end
-    local nameRight = valueWidth > 0 and valueLeft - ROW_GAP or -ROW_RIGHT_INSET
-    if row.Icon then
-        AnchorLines(row, row.Name, row.Subtitle, row.Icon, "RIGHT", ROW_GAP, nameRight)
-    else
-        AnchorLines(row, row.Name, row.Subtitle, row, "LEFT", ROW_LEFT_INSET, nameRight)
-    end
-end
-
--- Draws an entry on a row of CreateEntryRow with an icon: its framed icon,
--- its name in its color, its grey line (`subtitle`, else GetSubtitle's), and
--- on the right `value` (in `valueColor`, see RGB) with `note` under it; a
--- quest of the other faction only, its crest instead (its level matters
--- little to a player who can't take it). `status`: a quest's, when already
--- known (DrawFramedIcon).
+-- Draws an entry on a row of EntryRows:CreateEntryRow with an icon: its
+-- framed icon, its name in its color, its grey line (`subtitle`, else
+-- GetSubtitle's), and on the right `value` (in `valueColor`, see
+-- EntryRows:RGB) with `note` under it; a quest of the other faction only,
+-- its crest instead (its level matters little to a player who can't take
+-- it). `status`: a quest's, when already known (DrawFramedIcon).
 function Describe:DrawEntryRow(row, kind, record, value, valueColor, note, subtitle, status)
     self:DrawFramedIcon(row, kind, record, nil, status)
     row.Name:SetText(self:GetName(record))
@@ -366,14 +178,13 @@ function Describe:DrawEntryRow(row, kind, record, value, valueColor, note, subti
     row.Subtitle:SetText(subtitle or (record and self:GetSubtitle(record)) or "")
     local other = self:GetOtherFaction(record)
     if other then
-        row.Crest:SetAtlas(FACTION_CRESTS[other])
         value, note = nil, nil
     end
-    row.Crest:SetShown(other ~= nil)
+    EntryRows:SetCrest(row, other and FACTION_CRESTS[other], CREST_SIZE)
     row.Value:SetText(value or "")
-    row.Value:SetTextColor(self:RGB(valueColor))
+    row.Value:SetTextColor(EntryRows:RGB(valueColor))
     row.Note:SetText(note or "")
-    self:LayOutEntryRow(row)
+    EntryRows:LayOutEntryRow(row)
 end
 
 -- Why the player can't take the quest (its record), in their language: not

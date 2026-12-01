@@ -25,6 +25,7 @@ core\pages.lua
 core\addon.lua
 core\messages.lua
 core\pacing.lua
+core\rows.lua
 core\commands.lua
 core\itembuttons.lua
 core\junk.lua

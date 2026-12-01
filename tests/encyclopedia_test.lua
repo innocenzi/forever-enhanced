@@ -1556,7 +1556,7 @@ end)
 local IN_LOG_MARK = "Interface\\GossipFrame\\ActiveQuestIcon"
 local CHECK_MARK = "Interface\\RaidFrame\\ReadyCheck-Ready"
 
--- A quest's mark on a frame of Describe:CreateFramedIcon: "new", "unavailable"
+-- A quest's mark on a frame of EntryRows:CreateFramedIcon: "new", "unavailable"
 -- (a grey !: not yet, or never), "inLog" or "completed".
 local function QuestMark(frame)
     local mark = frame.Mark
@@ -1678,7 +1678,7 @@ test("known spells are checked on their page, their rows and their ranks", funct
     expect(not Details(world).IconButton.Known:IsShown(), "the second rank isn't known")
     expect(not Has(world, "interface.encyclopedia.facts.status"), "no status")
     local ranks = Details(world):GetRankRows()
-    equal(ranks[1].Name:GetText(), "Rank 1 " .. Encyclopedia(world).Describe.CHECK_TEXT, "the first rank checked")
+    equal(ranks[1].Name:GetText(), "Rank 1 " .. world.ns.EntryRows.CHECK_TEXT, "the first rank checked")
     equal(ranks[2].Name:GetText(), "Rank 2", "not the second")
 
     -- Learned while its page is shown.

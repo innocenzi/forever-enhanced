@@ -186,9 +186,9 @@ local function DrawRow(row, entry)
     local subtitle = entry.reason and ReasonLine(quest, entry) or GiverLine(catalog, quest, entry)
     -- Its mark by the status the pass found: no record read.
     Describe:DrawEntryRow(row, "quest", quest, level, color, note, subtitle, entry.status)
-    local subtitleColor = entry.reason and RED_FONT_COLOR or Describe.SUBTITLE_COLOR
+    local subtitleColor = entry.reason and RED_FONT_COLOR or ns.EntryRows.SUBTITLE_COLOR
     row.Subtitle:SetTextColor(subtitleColor:GetRGB())
-    row.Note:SetTextColor(Describe.SUBTITLE_COLOR:GetRGB())
+    row.Note:SetTextColor(ns.EntryRows.SUBTITLE_COLOR:GetRGB())
 end
 
 -- Passes ------------------------------------------------------------------------------

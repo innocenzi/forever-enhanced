@@ -133,18 +133,18 @@ function ItemBlock:Draw(layout, record)
     if #groups.effects > 0 then
         layout:Gap(GROUP_GAP)
         for _, line in ipairs(groups.effects) do
-            layout:Text(line.leftText, "GameFontHighlight", Describe:RGB(line.leftColor or GREEN_FONT_COLOR))
+            layout:Text(line.leftText, "GameFontHighlight", ns.EntryRows:RGB(line.leftColor or GREEN_FONT_COLOR))
         end
     end
     if #groups.requirements > 0 then
         layout:Gap(GROUP_GAP)
         for _, line in ipairs(groups.requirements) do
-            layout:Text(line.leftText, "GameFontHighlight", Describe:RGB(line.leftColor))
+            layout:Text(line.leftText, "GameFontHighlight", ns.EntryRows:RGB(line.leftColor))
         end
     end
     for _, line in ipairs(groups.flavor) do
         layout:Gap(GROUP_GAP)
-        layout:Text(line.leftText, "GameFontNormal", Describe:RGB(line.leftColor or NORMAL_FONT_COLOR))
+        layout:Text(line.leftText, "GameFontNormal", ns.EntryRows:RGB(line.leftColor or NORMAL_FONT_COLOR))
     end
     layout:Facts({
         { label = L["interface.encyclopedia.facts.owned"], value = Describe:GetOwned(record) },

@@ -62,7 +62,7 @@ local function DrawLines(layout, record)
             group = lineGroup
         end
         if isDescription then
-            layout:Text(line.leftText, "GameFontNormal", Describe:RGB(line.leftColor or NORMAL_FONT_COLOR))
+            layout:Text(line.leftText, "GameFontNormal", ns.EntryRows:RGB(line.leftColor or NORMAL_FONT_COLOR))
         else
             layout:Columns(line.leftText, line.rightText, line.leftColor, line.rightColor)
         end

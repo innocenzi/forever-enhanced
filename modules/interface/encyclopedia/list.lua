@@ -1,5 +1,5 @@
 -- The encyclopedia's list, shared by the tabs (each its own, in its pane):
--- a column of entries (Describe:CreateEntryRow's rows, drawn by its owner)
+-- a column of entries (ns.EntryRows:CreateEntryRow's rows, drawn by its owner)
 -- and section labels, scrolled with the mouse wheel, a thin thumb along its
 -- right edge saying where the rows shown sit among the items, and a status
 -- text centered in it (why nothing is listed).
@@ -106,9 +106,9 @@ local function OnEntryEnter(row)
 end
 
 local function CreateEntryRow(list)
-    local row = Describe:CreateEntryRow(list.frame, ROW_ICON_SIZE, ROW_ICON_X, LEVEL_WIDTH)
+    local row = ns.EntryRows:CreateEntryRow(list.frame, ROW_ICON_SIZE, ROW_ICON_X, LEVEL_WIDTH)
     row:SetHeight(ROW_HEIGHT)
-    Describe:AddSelectedTexture(row)
+    ns.EntryRows:AddSelectedTexture(row)
     row.list = list
     row:SetScript("OnClick", OnEntryClick)
     row:SetScript("OnEnter", OnEntryEnter)

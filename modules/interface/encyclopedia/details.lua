@@ -19,7 +19,7 @@
 --             before it, after it, and what the chain continues with.
 --   Places    every map it is on, or an item's Fished in (places.lua).
 --   Sections  its links by section (kinds.lua): each linked entry a row
---             (Describe:CreateEntryRow) with its icon, name, a grey line,
+--             (ns.EntryRows:CreateEntryRow) with its icon, name, a grey line,
 --             and on the right a drop's chance, a reagent's count, what a
 --             trainer asks, or a level (a spell's: the level it needs; a
 --             quest of the other faction only, its crest); a click opens it.
@@ -210,7 +210,7 @@ function Layout:Facts(facts)
             local label = self:Place(fact.label, "GameFontNormalSmall", x, self.top, width, r, g, b)
             label:SetJustifyH("CENTER")
             local valueTop = self.top + Height(label) + LINE_GAP
-            local value = self:Place(fact.value, "GameFontHighlight", x, valueTop, width, Describe:RGB(fact.color))
+            local value = self:Place(fact.value, "GameFontHighlight", x, valueTop, width, ns.EntryRows:RGB(fact.color))
             value:SetJustifyH("CENTER")
             rowHeight = math.max(rowHeight, Height(label) + LINE_GAP + Height(value))
         end
@@ -221,10 +221,10 @@ end
 -- Left and right texts on one line (a stat and its value, damage and speed).
 function Layout:Columns(left, right, leftColor, rightColor)
     local width = self:Width()
-    local r, g, b = Describe:RGB(leftColor)
+    local r, g, b = ns.EntryRows:RGB(leftColor)
     local line = self:Place(left or "", "GameFontHighlight", 0, self.top, width, r, g, b)
     if right and right ~= "" then
-        r, g, b = Describe:RGB(rightColor)
+        r, g, b = ns.EntryRows:RGB(rightColor)
         local rightLine = self:Place(right, "GameFontHighlight", 0, self.top, width, r, g, b)
         rightLine:SetJustifyH("RIGHT")
     end
@@ -291,7 +291,7 @@ local function CreateHeader()
     back.Arrow:SetPoint("LEFT", BACK_ARROW_X, 0)
     back.Text = back:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
     back.Text:SetPoint("LEFT", back.Arrow, "RIGHT", BACK_TEXT_GAP, 0)
-    back:SetHighlightTexture(Describe.HIGHLIGHT_TEXTURE, "ADD")
+    back:SetHighlightTexture(ns.EntryRows.HIGHLIGHT_TEXTURE, "ADD")
     back:SetScript("OnClick", function()
         callbacks.back()
     end)
@@ -303,7 +303,7 @@ local function CreateHeader()
     iconButton:SetScript("OnEnter", OnIconEnter)
     iconButton:SetScript("OnLeave", GameTooltip_Hide)
     iconButton:SetScript("OnClick", OnIconClick)
-    Describe:CreateFramedIcon(iconButton, ICON_SIZE)
+    ns.EntryRows:CreateFramedIcon(iconButton, ICON_SIZE)
     header.IconButton = iconButton
     Details.IconButton = iconButton
 end
@@ -370,7 +370,7 @@ local function DrawHeader(record)
         local width = Layout:Width() - LEVEL_WIDTH
         local level = Layout:Place(levelText, "GameFontNormalLarge", width, top, LEVEL_WIDTH)
         level:SetJustifyH("RIGHT")
-        level:SetTextColor(Describe:RGB(levelColor))
+        level:SetTextColor(ns.EntryRows:RGB(levelColor))
         local levelLines = { level }
         local rank = Describe:GetRank(record)
         if rank then
@@ -462,7 +462,7 @@ end
 
 local function CreateReward(parent)
     local button = CreateFrame("Button", nil, parent)
-    Describe:CreateFramedIcon(button, REWARD_ICON_SIZE, REWARD_ICON_X)
+    ns.EntryRows:CreateFramedIcon(button, REWARD_ICON_SIZE, REWARD_ICON_X)
     local cap = REWARD_NAME_FRAME_CAP / REWARD_NAME_FRAME_WIDTH
     local function Slice(left, right)
         local slice = button:CreateTexture(nil, "BACKGROUND")
@@ -590,7 +590,7 @@ local function OnLinkEnter(row)
 end
 
 local function CreateLink(parent)
-    local row = Describe:CreateEntryRow(parent, LINK_ICON_SIZE, LINK_ICON_X)
+    local row = ns.EntryRows:CreateEntryRow(parent, LINK_ICON_SIZE, LINK_ICON_X)
     row:SetScript("OnClick", OnLinkClick)
     row:SetScript("OnEnter", OnLinkEnter)
     row:SetScript("OnLeave", GameTooltip_Hide)
@@ -665,8 +665,8 @@ local function OnRankEnter(row)
 end
 
 local function CreateRankRow(parent)
-    local row = Describe:CreateEntryRow(parent)
-    Describe:AddSelectedTexture(row)
+    local row = ns.EntryRows:CreateEntryRow(parent)
+    ns.EntryRows:AddSelectedTexture(row)
     row:SetScript("OnClick", OnRankClick)
     row:SetScript("OnEnter", OnRankEnter)
     row:SetScript("OnLeave", GameTooltip_Hide)
@@ -691,7 +691,7 @@ local function DrawRanks(record)
         row.spellID = link.id
         local text = rank and rank.spellRank or L["interface.encyclopedia.rankNumber"]:format(index)
         if Encyclopedia.Progress:IsSpellKnown(link.id) then
-            text = text .. " " .. Describe.CHECK_TEXT
+            text = text .. " " .. ns.EntryRows.CHECK_TEXT
         end
         row.Name:SetText(text)
         local level, color
@@ -699,9 +699,9 @@ local function DrawRanks(record)
             level, color = Describe:GetRequiredLevel(rank)
         end
         row.Value:SetText(level or "")
-        row.Value:SetTextColor(Describe:RGB(color))
+        row.Value:SetTextColor(ns.EntryRows:RGB(color))
         row.Selected:SetShown(link.id == record.id)
-        Describe:LayOutEntryRow(row)
+        ns.EntryRows:LayOutEntryRow(row)
         Layout:Record(text)
         table.insert(rankRows, row)
     end
@@ -758,7 +758,7 @@ end
 
 local function CreateMoreButton(parent)
     local button = CreateFrame("Button", nil, parent)
-    button:SetHighlightTexture(Describe.HIGHLIGHT_TEXTURE, "ADD")
+    button:SetHighlightTexture(ns.EntryRows.HIGHLIGHT_TEXTURE, "ADD")
     button.Text = button:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     button.Text:SetPoint("LEFT", LINK_ICON_X, 0)
     button:SetScript("OnClick", function()
