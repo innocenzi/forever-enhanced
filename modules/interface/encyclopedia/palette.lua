@@ -1,7 +1,8 @@
 -- The command palette's Encyclopedia plugin (core/palette.lua): the
 -- encyclopedia's best entries for the typed text, drawn as the Encyclopedia
 -- tab lists them (icon, name in its color, grey line, level); Enter opens the
--- window on one. After its prefix ("?" by default) only; in every search
+-- window on one. After its prefix alone: the entries viewed lately, as the
+-- tab lists them before a search. After its prefix ("?" by default) only; in every search
 -- too if the player wants. The search index starts building the first time
 -- the plugin searches after the palette opened, the palette saying it's
 -- loading until it's built.
@@ -53,6 +54,16 @@ ns:AddPalettePlugin(Encyclopedia, {
         Encyclopedia.Index:Build()
     end,
     Search = function(query)
+        if query == "" then
+            local found = {}
+            for _, entry in ipairs(Encyclopedia.SearchTab:GetRecentEntries()) do
+                local record = Encyclopedia.Sources:Get(entry.kind, entry.id)
+                if record and record.name then
+                    table.insert(found, Result(entry, record))
+                end
+            end
+            return found
+        end
         if not Encyclopedia.Index:IsReady() then
             return nil
         end

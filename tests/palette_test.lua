@@ -1368,3 +1368,23 @@ test("a quest is found by its text too, just below its title, an objective namin
     world:Type("!moongraze")
     equal(Palette(world).Window:GetRows()[1].Subtitle:GetText(), "Azuremyst Isle", "found by its title: its zone")
 end)
+
+test("the footer goes when it has nothing to say", function(world)
+    Open(world)
+    local footer = Palette(world).Footer
+    expect(footer:IsShown(), "shown: the prefixes, the pick")
+    world:Type(">zzqqxx")
+    expect(not footer:IsShown(), "nothing found, no prefix to name: gone")
+    for _ = 1, 6 do
+        world:PressKey("BACKSPACE")
+    end
+    expect(footer:IsShown(), "back with a pick")
+end)
+
+test("the options plugin lists every option after its prefix alone", function(world)
+    Open(world)
+    world:Type("#")
+    local keys = Results(world)
+    equal(#keys, #world.ns.SettingsPanel:GetAllSettings(), "every option")
+    equal(keys[1], "options:" .. world.ns.SettingsPanel:GetAllSettings()[1].path, "in the pages' order")
+end)

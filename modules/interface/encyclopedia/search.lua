@@ -250,6 +250,18 @@ function SearchTab:DrawRow(row, entry)
     DrawRow(row, entry)
 end
 
+-- The entries viewed lately, latest first ({ kind, id, ids }), for the
+-- command palette's Encyclopedia plugin. Shared: read them, don't change them.
+function SearchTab:GetRecentEntries()
+    local entries = {}
+    for _, entry in ipairs(GetRecent()) do
+        if IsValidEntry(entry) then
+            table.insert(entries, entry)
+        end
+    end
+    return entries
+end
+
 function SearchTab:OnShow()
     Encyclopedia.Index:Build()
     filterDropdown:ValidateResetState()

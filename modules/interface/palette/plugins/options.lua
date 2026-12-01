@@ -218,23 +218,24 @@ local function Result(setting, title, score)
     }
 end
 
--- Every option matching folded `query`, in the pages' order (none for "").
+-- Every option matching folded `query` (every one for ""), in the pages'
+-- order.
 function Options:Search(query)
-    if query == "" then
-        return {}
-    end
-    local prepared = ns:PrepareSearch(query)
+    local prepared = query ~= "" and ns:PrepareSearch(query)
     local found = {}
     for _, setting in ipairs(Panel():GetAllSettings()) do
         local labelKey = GetLabelKey(setting)
         local title = L[labelKey]
-        local aliases = { ns:FoldSearchText(L[setting.feature:GetLocaleKey("title")]) }
-        local english = ns:GetLocaleString("enUS", labelKey)
-        if english then
-            table.insert(aliases, ns:FoldSearchText(english))
+        local score = 0
+        if prepared then
+            local aliases = { ns:FoldSearchText(L[setting.feature:GetLocaleKey("title")]) }
+            local english = ns:GetLocaleString("enUS", labelKey)
+            if english then
+                table.insert(aliases, ns:FoldSearchText(english))
+            end
+            score = ns:ScoreSearchWithAliases(prepared, ns:FoldSearchText(title), aliases, true)
         end
-        local score = ns:ScoreSearchWithAliases(prepared, ns:FoldSearchText(title), aliases, true)
-        if score > 0 then
+        if not prepared or score > 0 then
             table.insert(found, Result(setting, title, score))
         end
     end

@@ -158,6 +158,11 @@ function Footer:GetTexts()
         Shown(moreKeyText, moreKeyText:GetText())
 end
 
+-- Whether the bar shows (for tests).
+function Footer:IsShown()
+    return bar:IsShown()
+end
+
 -- The prefixes shown, "? Encyclopedia, # Options" (for tests).
 function Footer:GetPrefixes()
     local shown = {}

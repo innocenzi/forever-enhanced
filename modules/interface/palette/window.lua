@@ -79,6 +79,8 @@ local SECURE_TYPES = {
 }
 
 local frame, input, secureButton, status, scope, thumb, footer
+-- How tall the rows drawn are (Resize).
+local listHeight = 0
 local resultRows, labelRows = {}, {}
 -- The list: entries { key, plugin, result } and labels { label = true, text }.
 local items = {}
@@ -207,6 +209,9 @@ end
 -- from them while they show).
 local function DrawFooter(action, entry)
     local prefixes = GetPrefixes()
+    -- Nothing picked and no prefix to name: no footer at all.
+    footer:SetShown(entry ~= nil or #prefixes > 0)
+    Window:Resize()
     if not entry then
         Palette.Footer:Set(nil, nil, nil, nil, nil, prefixes)
         return
@@ -358,6 +363,17 @@ local function DrawThumb()
     thumb:Show()
 end
 
+-- The palette as tall as its rows, and its footer when shown.
+function Window:Resize()
+    local height = PADDING + INPUT_HEIGHT + INPUT_GAP + listHeight
+    if footer:IsShown() then
+        height = height + FOOTER_GAP + Palette.Footer.HEIGHT + FOOTER_INSET
+    else
+        height = height + PADDING
+    end
+    frame:SetHeight(height)
+end
+
 local function Draw()
     -- Rows may show other results now: the secure button goes with them.
     Palette.Clicks:Hide()
@@ -399,7 +415,8 @@ local function Draw()
         y = ROW_HEIGHT
     end
     DrawThumb()
-    frame:SetHeight(PADDING + INPUT_HEIGHT + INPUT_GAP + y + FOOTER_GAP + Palette.Footer.HEIGHT + FOOTER_INSET)
+    listHeight = y
+    Window:Resize()
     frame.Placeholder:SetShown(input:GetText() == "")
 end
 
