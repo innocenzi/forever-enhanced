@@ -1,7 +1,8 @@
 -- "Open in encyclopedia" in the item menu (Alt Right Click on a bag or bank
 -- item, part "itemMenu") and in a quest's menu (part "questMenu"): Right Click
 -- on it in the quest log beside the world map, in Blizzard's objective tracker,
--- or the quest details window's options. The window opens on that item or quest.
+-- or the quest details window's options. The window opens on that item or quest,
+-- in its Encyclopedia tab.
 --
 -- The quest menus get the entry last, from menu modifiers installed once (the
 -- tracker's addon need not be loaded yet), which do nothing while the part is

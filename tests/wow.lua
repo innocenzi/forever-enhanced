@@ -116,6 +116,8 @@ local world = {
         name = "Hylmew",
         surname = "Fortbras",
         class = "MAGE",
+        -- Its race file (UnitRace's second return, RACES).
+        race = "Scourge",
         realm = "Forever",
         faction = "Horde",
         level = 12,
@@ -372,6 +374,8 @@ local function NoOp() end
 for _, name in ipairs({
     "SetAllPoints",
     "RegisterForClicks",
+    "LockHighlight",
+    "UnlockHighlight",
     "RegisterForDrag",
     "SetHighlightTexture",
     "SetHighlightAtlas",
@@ -395,7 +399,8 @@ for _, name in ipairs({
     Region[name] = NoOp
 end
 
--- Scroll frames: their child and vertical offset (a range of 0: nothing to scroll).
+-- Scroll frames: their child and vertical offset, the range how far the
+-- child runs past the frame's bottom.
 function Region:SetScrollChild(child)
     self.scrollChild = child
 end
@@ -409,7 +414,10 @@ function Region:GetVerticalScroll()
 end
 
 function Region:GetVerticalScrollRange()
-    return 0
+    if not self.scrollChild then
+        return 0
+    end
+    return math.max(0, self.scrollChild:GetHeight() - self:GetHeight())
 end
 
 local function NewRegion(fields)
@@ -1074,7 +1082,8 @@ TextureKitConstants = { UseAtlasSize = true, IgnoreAtlasSize = false }
 local function NewMenuDescription()
     local description = { children = {}, enabled = true, releasedCallbacks = {} }
     function description:CreateRadio(text, isSelected, setSelected)
-        local entry = { kind = "radio", text = text, isSelected = isSelected, select = setSelected }
+        local entry = NewMenuDescription()
+        entry.kind, entry.text, entry.isSelected, entry.select = "radio", text, isSelected, setSelected
         table.insert(self.children, entry)
         return entry
     end
@@ -1174,6 +1183,9 @@ end
 
 NineSliceUtil = { ApplyLayoutByName = NoOp }
 
+-- A LargeSideTabButtonTemplate's size, from its art (assumed: not measured).
+world.SIDE_TAB_WIDTH, world.SIDE_TAB_HEIGHT = 43, 50
+
 -- The Blizzard templates the addon uses: the parts it touches.
 local templates = {
     -- setAllPoints="true": it covers its parent.
@@ -1190,7 +1202,16 @@ local templates = {
         end
     end,
     BankPanelEdgeShadowTemplate = NoOp,
-    SearchBoxTemplate = NoOp,
+    -- Its clear button (SearchBoxTemplateClearButton_OnClick): empties the
+    -- box (OnTextChanged follows) and takes the keyboard from it.
+    SearchBoxTemplate = function(frame)
+        frame.clearButton = CreateFrame("Button", nil, frame)
+        frame.clearButton:SetScript("OnClick", function()
+            PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+            frame:SetText("")
+            frame:ClearFocus()
+        end)
+    end,
     PortraitFrameTemplate = function(frame)
         frame.TitleContainer = CreateFrame("Frame", nil, frame)
         function frame:SetTitle(title)
@@ -1213,18 +1234,43 @@ local templates = {
             self.height = 120
         end
     end,
-    -- SidePanelTabButtonMixin
+    -- SidePanelTabButtonMixin: sized to its art as it loads (common-sidetab,
+    -- Camelot's), its tooltip its tooltipText; SetChecked shows its selected
+    -- art; a button's release plays the tab sound for the left button, then
+    -- calls the custom handler (button, upInside).
     LargeSideTabButtonTemplate = function(frame)
         for _, key in ipairs({ "Background", "Icon", "Mask", "SelectedTexture", "TabGlow", "HighlightTexture" }) do
             frame[key] = frame:CreateTexture()
         end
+        frame:SetSize(world.SIDE_TAB_WIDTH, world.SIDE_TAB_HEIGHT)
         function frame:SetChecked(checked)
             self.checked = checked
+            self.SelectedTexture:SetShown(checked)
         end
         function frame:SetCustomOnMouseUpHandler(handler)
             self.customMouseUpHandler = handler
         end
-        frame.SetFillToInterior = NoOp
+        function frame:SetFillToInterior(fillToInterior)
+            self.fillToInterior = fillToInterior
+        end
+        frame:SetScript("OnMouseUp", function(self, button, upInside)
+            if button == "LeftButton" then
+                PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
+            end
+            if self.customMouseUpHandler then
+                self.customMouseUpHandler(self, button, upInside)
+            end
+        end)
+        frame:SetScript("OnEnter", function(self)
+            if self.tooltipText then
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:SetText(self.tooltipText)
+                GameTooltip:Show()
+            end
+        end)
+        frame:SetScript("OnLeave", function()
+            GameTooltip:Hide()
+        end)
         function frame:GetIconAnchorOffsetsForTabArt()
             return -3, 0
         end
@@ -1250,11 +1296,103 @@ local templates = {
             self.animated = false
         end
     end,
+    -- Sized as the template (120 x 25).
     WowStyle1DropdownTemplate = function(frame)
+        frame:SetSize(120, 25)
         function frame:SetupMenu(generator)
             self.menuGenerator = generator
         end
         frame.GenerateMenu = NoOp
+        -- DropdownSelectionTextMixin: its text set, the selection's no longer shown.
+        function frame:OverrideText(text)
+            if text then
+                self:SetText(text)
+            end
+        end
+    end,
+    -- WowStyle1FilterDropdownMixin: its text the game's "Filter", and
+    -- WowDropdownFilterBehaviorMixin's reset button, shown by
+    -- ValidateResetState (as the dropdown shows, and after its menu's
+    -- responses) while the filters aren't their defaults; its click resets
+    -- them and hides it. 18 tall, as wide as its text and 60 (resizeToText,
+    -- resizeToTextPadding).
+    WowStyle1FilterDropdownTemplate = function(frame)
+        frame.text = FILTER
+        frame:SetSize(#FILTER * 6 + 60, 18)
+        function frame:SetupMenu(generator)
+            self.menuGenerator = generator
+        end
+        frame.GenerateMenu = NoOp
+        function frame:SetDefaultCallback(callback)
+            self.defaultCallback = callback
+        end
+        function frame:SetIsDefaultCallback(callback)
+            self.isDefaultCallback = callback
+        end
+        function frame:ValidateResetState()
+            if self.isDefaultCallback then
+                self.ResetButton:SetShown(not self.isDefaultCallback())
+            end
+        end
+        frame.ResetButton = CreateFrame("Button", nil, frame)
+        frame.ResetButton:Hide()
+        frame.ResetButton:SetScript("OnClick", function()
+            if frame.defaultCallback then
+                frame.defaultCallback()
+            end
+            frame.ResetButton:Hide()
+            PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+        end)
+        frame:SetScript("OnShow", function(self)
+            self:ValidateResetState()
+        end)
+    end,
+    -- ListHeaderVisualMixin (ListTemplates): its title in ButtonText, grey,
+    -- white while the mouse is over the header (CheckHighlightTitle, also
+    -- run as the text is set); CollapseButton's Icon, a minus or a plus.
+    ListHeaderVisualTemplate = function(frame)
+        local collapseButton = CreateFrame("Button", nil, frame)
+        collapseButton.Icon = collapseButton:CreateTexture()
+        function collapseButton:UpdateCollapsedState(collapsed)
+            self.collapsed = collapsed
+            self.Icon:SetAtlas(collapsed and "common-button-list-plus" or "common-button-list-minus")
+        end
+        frame.CollapseButton = collapseButton
+        frame.ButtonText = frame:CreateFontString()
+        function frame:CheckHighlightTitle(isMouseOver)
+            if isMouseOver == nil then
+                isMouseOver = self:IsMouseMotionFocus()
+            end
+            local color = isMouseOver and HIGHLIGHT_FONT_COLOR or DISABLED_FONT_COLOR
+            self.ButtonText:SetTextColor(color:GetRGB())
+        end
+        function frame:SetHeaderText(text)
+            self.ButtonText:SetText(text)
+            self:CheckHighlightTitle(nil)
+        end
+    end,
+    -- ListHeaderMixin, after ListHeaderVisualTemplate: its scripts (a click
+    -- runs the click handler, the mouse colors the title; the tooltip of a
+    -- cut title and the pressed offsets aren't modelled).
+    ListHeaderCodeTemplate = function(frame)
+        function frame:SetClickHandler(handler)
+            self.customClickHandler = handler
+        end
+        function frame:UpdateCollapsedState(collapsed)
+            self.CollapseButton:UpdateCollapsedState(collapsed)
+        end
+        frame:SetScript("OnClick", function(self, button)
+            if self.customClickHandler then
+                self.customClickHandler(self, button)
+            end
+        end)
+        frame:SetScript("OnEnter", function(self)
+            self:CheckHighlightTitle(true)
+        end)
+        frame:SetScript("OnLeave", function(self)
+            self:CheckHighlightTitle(false)
+        end)
+        frame:CheckHighlightTitle(false)
     end,
 }
 
@@ -1462,6 +1600,8 @@ world.cvars = {
     nameplateshowall = "0",
     nameplateshowenemies = "1",
     nameplateshowfriendlynpcs = "0",
+    -- Secure action buttons act on a key press (SecureActionButtonOnClick).
+    actionbuttonusekeydown = "1",
 }
 world.combatCVarWrites = {}
 
@@ -2458,6 +2598,16 @@ C_QuestLog = {
     IsQuestFlaggedCompleted = function(questID)
         return world.completedQuests[questID] == true
     end,
+    -- The same quests, as a list (in no particular order).
+    GetAllCompletedQuestIDs = function()
+        local questIDs = {}
+        for questID, completed in pairs(world.completedQuests) do
+            if completed then
+                table.insert(questIDs, questID)
+            end
+        end
+        return questIDs
+    end,
 }
 
 -- The quest window (world.questFrame = { questID, title, required = { itemIDs } }):
@@ -2849,6 +2999,38 @@ function UnitClass(unit)
         class = world.npcClasses[guid] or "WARRIOR"
     end
     return class:lower(), class, CLASS_IDS[class]
+end
+
+-- The races players can be, by race ID (bit raceID - 1 of quests' race
+-- masks): their file and their name in each language. Forever's Skyborne
+-- (33) is the Alliance's own.
+local RACES = {
+    [1] = { file = "Human", enUS = "Human", frFR = "Humain" },
+    [2] = { file = "Orc", enUS = "Orc", frFR = "Orc" },
+    [3] = { file = "Dwarf", enUS = "Dwarf", frFR = "Nain" },
+    [4] = { file = "NightElf", enUS = "Night Elf", frFR = "Elfe de la nuit" },
+    [5] = { file = "Scourge", enUS = "Undead", frFR = "Mort-vivant" },
+    [6] = { file = "Tauren", enUS = "Tauren", frFR = "Tauren" },
+    [7] = { file = "Gnome", enUS = "Gnome", frFR = "Gnome" },
+    [8] = { file = "Troll", enUS = "Troll", frFR = "Troll" },
+    [33] = { file = "Skyborne", enUS = "Skyborne", frFR = "Céleste" },
+}
+
+-- The player's race: its name, file and ID (only the player is modelled).
+function UnitRace(unit)
+    assert(unit == "player", "only the player's race is modelled")
+    for raceID, race in pairs(RACES) do
+        if race.file == world.player.race then
+            return race[TEST_LOCALE], race.file, raceID
+        end
+    end
+end
+
+-- The game's quest difficulty colors (GetQuestDifficultyColor) turn grey
+-- this many levels below the player's.
+function UnitQuestTrivialLevelRange(unit)
+    assert(unit == "player", "only the player is modelled")
+    return 8
 end
 
 function UnitLevel(unit)
@@ -4933,6 +5115,38 @@ function QuestObjectiveTracker:GetExistingBlock(id)
     return self.usedBlocks[id]
 end
 
+-- The campaign's quests have a tracker of their own, as the others'.
+CampaignQuestObjectiveTracker = CreateFrame("Frame", "CampaignQuestObjectiveTracker")
+CampaignQuestObjectiveTracker.usedBlocks = {}
+CampaignQuestObjectiveTracker.GetExistingBlock = QuestObjectiveTracker.GetExistingBlock
+
+-- A tracked quest's block, shown in the quests' tracker, its header button
+-- opening the quest's details (QuestMapFrame_OpenToQuestDetails, from
+-- OnBlockHeaderClick): each opened goes in world.openedQuestDetails, with
+-- whether Blizzard's code ran it untainted. A left click with
+-- QUESTWATCHTOGGLE (Shift) untracks the quest instead.
+world.openedQuestDetails = {}
+function world:ShowTrackerBlock(questID)
+    local block = CreateFrame("Frame", nil, QuestObjectiveTracker)
+    block.id = questID
+    block.HeaderButton = CreateFrame("Button", nil, block)
+    block.HeaderButton:SetScript("OnClick", function(_, button)
+        if button ~= "RightButton" and IsModifiedClick("QUESTWATCHTOGGLE") then
+            C_QuestLog.RemoveQuestWatch(questID)
+            return
+        end
+        table.insert(world.openedQuestDetails, { questID = questID, secure = not AddonCodeAboveBoundary() })
+    end)
+    QuestObjectiveTracker.usedBlocks[questID] = block
+    return block
+end
+
+-- The quest log's map of each quest (GetQuestUiMapID), 0 when unknown.
+world.questUiMapIDs = {}
+function GetQuestUiMapID(questID)
+    return world.questUiMapIDs[questID] or 0
+end
+
 -- Right Click on the header of a tracked quest's block opens Blizzard's menu
 -- (OnBlockHeaderClick), with the mouse over that header: its entries. The
 -- menu's owner is the tracker, not the block.
@@ -5156,7 +5370,38 @@ C_CreatureInfo = {
         local name = CLASS_NAMES[TEST_LOCALE][classID]
         return name and { className = name, classFile = CLASS_NAMES.enUS[classID]:upper(), classID = classID }
     end,
+    -- nil for a race the client doesn't have.
+    GetRaceInfo = function(raceID)
+        local race = RACES[raceID]
+        return race and { raceName = race[TEST_LOCALE], clientFileString = race.file, raceID = raceID }
+    end,
 }
+-- The factions' names (FACTION_ALLIANCE, FACTION_HORDE), the same in both languages.
+FACTION_ALLIANCE = "Alliance"
+FACTION_HORDE = "Horde"
+
+-- world.factions[factionID]: a faction the client knows, { name, currentStanding } (its
+-- raw standing: Neutral 0, Friendly 3000, Exalted 42000).
+world.factions = {}
+C_Reputation = {
+    GetFactionDataByID = function(factionID)
+        local faction = world.factions[factionID]
+        return faction
+            and {
+                factionID = factionID,
+                name = faction.name,
+                currentStanding = faction.currentStanding or 0,
+            }
+    end,
+}
+-- The standings' names, Hated to Exalted, in the client's language.
+local STANDING_LABELS = {
+    enUS = { "Hated", "Hostile", "Unfriendly", "Neutral", "Friendly", "Honored", "Revered", "Exalted" },
+    frFR = { "Détesté", "Hostile", "Inamical", "Neutre", "Amical", "Honoré", "Révéré", "Exalté" },
+}
+for index, label in ipairs(STANDING_LABELS[TEST_LOCALE]) do
+    _G["FACTION_STANDING_LABEL" .. index] = label
+end
 
 -- world.exploredMapTextures[uiMapID]: the explored-area pieces the client lists for the
 -- map, { fileDataIDs, offsetX, offsetY, textureWidth, textureHeight, isShownByMouseOver }.
@@ -5245,8 +5490,9 @@ function GameTooltip_AddNormalLine(tooltip, text)
     tooltip:AddLine(text)
 end
 
+-- In red, as Blizzard's (GameTooltip_AddColoredLine with RED_FONT_COLOR).
 function GameTooltip_AddErrorLine(tooltip, text)
-    tooltip:AddLine(text)
+    tooltip:AddLine(text, RED_FONT_COLOR:GetRGB())
 end
 
 function GameTooltip_AddInstructionLine(tooltip, text)
@@ -5640,7 +5886,20 @@ TooltipDataProcessor = {
 NORMAL_FONT_COLOR = CreateColor(1, 0.82, 0)
 GRAY_FONT_COLOR = CreateColor(0.5, 0.5, 0.5)
 HIGHLIGHT_FONT_COLOR = CreateColor(1, 1, 1)
+DISABLED_FONT_COLOR = CreateColor(0.498, 0.498, 0.498)
 UNKNOWN = "Unknown"
+PARENS_TEMPLATE = "(%s)"
+QUESTS_LABEL = "Quests"
+FILTER = "Filter"
+CATEGORIES = "Categories"
+OTHER = ({ enUS = "Other", frFR = "Autre" })[TEST_LOCALE]
+CHECK_ALL = "Check All"
+UNCHECK_ALL = "Uncheck All"
+RAID_FRAME_SORT_LABEL = "Sort By"
+STATUS = "Status"
+LEVEL = "Level"
+-- Blizzard_Menu's responses a menu entry's callback returns.
+MenuResponse = { Open = 1, Refresh = 2, Close = 3, CloseAll = 4 }
 
 -- Blizzard frames ------------------------------------------------------------------------
 
@@ -5750,6 +6009,8 @@ function UpdateContainerFrameAnchors()
 end
 
 ERR_NOT_IN_COMBAT = "You can't do that while in combat"
+OBJECTIVES_VIEW_IN_QUESTLOG = "Open Quest Details"
+QUEST_LOG = "Quest Log"
 
 -- A few UI panels: CharacterFrame (left), CinematicFrame (full screen), LootFrame (Edit Mode).
 for name, area in pairs({ CharacterFrame = "left", CinematicFrame = "full", LootFrame = "left" }) do
@@ -7493,12 +7754,17 @@ end
 -- The side tab on the bags.
 function world:BankSideTab()
     return FindFrame(function(frame)
-        return frame.template == "LargeSideTabButtonTemplate" and frame.parent ~= self:SavedBank()
+        return frame.template == "LargeSideTabButtonTemplate"
+            and frame.parent ~= self:SavedBank()
+            and frame.parent ~= _G.ForeverEnhancedEncyclopediaFrame
     end)
 end
 
+-- A left click on a side tab (LargeSideTabButtonTemplate): released over it.
 function world:ClickSideTab(tab)
-    tab.customMouseUpHandler(tab, "LeftButton", true)
+    self.hardware = self.hardware + 1
+    tab:RunScript("OnMouseUp", "LeftButton", true)
+    self.hardware = self.hardware - 1
 end
 
 local function FindTexture(owner, atlas)
@@ -7562,6 +7828,23 @@ end
 -- The top-level entries of a dropdown's menu.
 function world:DropdownMenu(dropdown)
     return RunMenuGenerator(dropdown, dropdown.menuGenerator)
+end
+
+-- Picks an entry of a dropdown's menu (a radio, a checkbox or a button), a
+-- click: then, like DropdownButtonMixin's OnMenuResponse, a filter
+-- dropdown checks whether its reset button shows.
+function world:PickDropdownEntry(dropdown, entry)
+    self.hardware = self.hardware + 1
+    if entry.kind == "button" then
+        entry.callback()
+    else
+        assert(entry.enabled, "a greyed entry can't be picked")
+        entry.select()
+    end
+    self.hardware = self.hardware - 1
+    if dropdown.ValidateResetState then
+        dropdown:ValidateResetState()
+    end
 end
 
 -- The saved bank's character dropdown menu.
@@ -8515,20 +8798,40 @@ local function PerformAction(frame, actionType, button)
         else
             CastSpellByName(spell)
         end
+    elseif actionType == "click" then
+        -- Like SECURE_ACTIONS.click: the delegate clicked from Blizzard's code.
+        local delegate = ButtonAttribute(frame, "clickbutton", button)
+        if delegate then
+            RunSecurely(function()
+                delegate:Click(button)
+            end)
+        end
     elseif actionType ~= nil then
         error("unmodelled action type " .. tostring(actionType))
     end
 end
 
--- SecureActionButton_OnClick, for clicks that aren't Blizzard's own mouse
--- presses: on key down with useOnKeyDown (the CVar, on) or pressAndHoldAction,
--- where `downbutton` remaps the down and `typerelease` acts on the release.
-local function SecureActionButtonOnClick(frame, button, down)
+-- SecureActionButton_OnClick, for clicks that aren't Blizzard's own action
+-- buttons': a hardware mouse click (not `isKeyPress`, `isSecureAction`) acts
+-- on its release, whatever the attribute or CVar. A key press (a click
+-- binding) or Button:Click() (no extra arguments) acts on key down with
+-- useOnKeyDown (the attribute, else the ActionButtonUseKeyDown CVar, on) or
+-- pressAndHoldAction, where `downbutton` remaps the down and `typerelease`
+-- acts on the release; on the release with useOnKeyDown false.
+local function SecureActionButtonOnClick(frame, button, down, isKeyPress, isSecureAction)
     local pressAndHold = frame:GetAttribute("pressAndHoldAction")
-    if down then
+    local useOnKeyDown = frame:GetAttribute("useOnKeyDown")
+    if useOnKeyDown == nil then
+        useOnKeyDown = GetCVarBool("ActionButtonUseKeyDown")
+    end
+    local isSecureMousePress = not isKeyPress and isSecureAction
+    useOnKeyDown = not isSecureMousePress and (useOnKeyDown or pressAndHold)
+    if down and useOnKeyDown then
         local remapped = ButtonAttribute(frame, "downbutton", button) or button
         PerformAction(frame, ButtonAttribute(frame, "type", remapped), remapped)
-    elseif pressAndHold then
+    elseif not down and not useOnKeyDown then
+        PerformAction(frame, ButtonAttribute(frame, "type", button), button)
+    elseif not down and pressAndHold then
         PerformAction(frame, ButtonAttribute(frame, "typerelease", button), button)
     end
 end
@@ -9189,10 +9492,13 @@ function world:ActionItem(slot)
     return self.actionItems[slot] and self.actions[slot] or nil
 end
 
--- The player reaching `level` (PLAYER_LEVEL_UP comes before UnitLevel gives it).
+-- The player reaching `level` (PLAYER_LEVEL_UP comes before UnitLevel gives it,
+-- PLAYER_LEVEL_CHANGED after: the order unmeasured).
 function world:LevelUp(level)
+    local oldLevel = self.player.level
     self:Fire("PLAYER_LEVEL_UP", level)
     self.player.level = level
+    self:Fire("PLAYER_LEVEL_CHANGED", oldLevel, level, true)
 end
 
 -- A trainer teaching the spell (a new rank keeps its name): the player knows
@@ -9281,15 +9587,17 @@ local GAME_COMMANDS = { INTERACTTARGET = true, INTERACTMOUSEOVER = true }
 -- game runs them from the key press, as its own code.
 world.ranBindings = {}
 
--- One click of a frame (the mouse, or a click binding), with its pre and post
--- clicks, then the errors of the casts it made.
-local function ClickFrame(frame, button, down)
+-- One click of a frame (the mouse, or a click binding: `isKeyPress`), with its
+-- pre and post clicks, then the errors of the casts it made. OnClick gets
+-- the client's extra arguments (SecureActionButton_OnClick's isKeyPress and
+-- isSecureAction).
+local function ClickFrame(frame, button, down, isKeyPress)
     if not TakesClick(frame, button, down) then
         return
     end
     world.hardware = world.hardware + 1
     frame:RunScript("PreClick", button, down)
-    frame:RunScript("OnClick", button, down)
+    frame:RunScript("OnClick", button, down, isKeyPress == true, true)
     frame:RunScript("PostClick", button, down)
     world.hardware = world.hardware - 1
     DeliverErrors()
@@ -9298,6 +9606,20 @@ end
 -- A mouse click of one of the addon's buttons (a hardware event).
 function world:ClickFrame(frame)
     ClickFrame(frame, "LeftButton", false)
+end
+
+-- A mouse click as the client sends it to a frame registered for both: the
+-- press, then the release (a secure action button acts on the release).
+function world:MouseClick(frame)
+    ClickFrame(frame, "LeftButton", true)
+    ClickFrame(frame, "LeftButton", false)
+end
+
+-- Button:Click(): its click scripts run, not a hardware event of its own.
+function Region:Click(button)
+    self:RunScript("PreClick", button or "LeftButton", false)
+    self:RunScript("OnClick", button or "LeftButton", false)
+    self:RunScript("PostClick", button or "LeftButton", false)
 end
 
 -- What the key runs now: "CLICK <frame>" for an override click binding, the
@@ -9331,13 +9653,13 @@ local function RunKey(key, down)
     end
     local override = OverrideFor(key)
     if override and override.name then
-        ClickFrame(assert(_G[override.name], "no frame " .. override.name), override.button, down)
+        ClickFrame(assert(_G[override.name], "no frame " .. override.name), override.button, down, true)
         return
     end
     -- A click binding (Bindings.xml's CLICK bindings, set by the player).
     local clicked, clickButton = (target or ""):match("^CLICK ([^:]+):(.+)$")
     if clicked then
-        ClickFrame(assert(_G[clicked], "no frame " .. clicked), clickButton, down)
+        ClickFrame(assert(_G[clicked], "no frame " .. clicked), clickButton, down, true)
         return
     end
     if target and GAME_COMMANDS[target] then
@@ -9508,10 +9830,13 @@ function world:ClickButton(button)
         DeliverErrors()
         return
     end
-    -- Like a key press, the release comes a frame after the press.
-    ClickFrame(target, "LeftButton", true)
+    -- Like a key press, the release comes a frame after the press. Clicked as
+    -- a key press: unmeasured whether the game passes a mouse click on our
+    -- overlay as a secure mouse press, acting on the release with its `type`
+    -- (which it doesn't set) instead of pressAndHoldAction's down and up.
+    ClickFrame(target, "LeftButton", true, true)
     self:NextFrame()
-    ClickFrame(target, "LeftButton", false)
+    ClickFrame(target, "LeftButton", false, true)
 end
 
 -- The replacement shown on the button: its icon and whether its glow played, or

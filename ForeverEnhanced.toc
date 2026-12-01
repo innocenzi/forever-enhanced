@@ -208,12 +208,14 @@ modules\interface\palette\store.lua
 modules\interface\palette\window.lua
 modules\interface\encyclopedia\feature.lua
 modules\interface\encyclopedia\locales.lua
+modules\interface\encyclopedia\quests\locales.lua
 modules\interface\encyclopedia\kinds.lua
 modules\interface\encyclopedia\sources.lua
 modules\interface\encyclopedia\client.lua
 modules\interface\encyclopedia\database.lua
 modules\interface\encyclopedia\index.lua
 modules\interface\encyclopedia\progress.lua
+modules\interface\encyclopedia\available.lua
 modules\interface\encyclopedia\chain.lua
 modules\interface\encyclopedia\describe.lua
 modules\interface\encyclopedia\loader.lua
@@ -223,7 +225,17 @@ modules\interface\encyclopedia\spellblock.lua
 modules\interface\encyclopedia\places.lua
 modules\interface\encyclopedia\pins.xml
 modules\interface\encyclopedia\wowhead.lua
+modules\interface\encyclopedia\list.lua
 modules\interface\encyclopedia\window.lua
+modules\interface\encyclopedia\search.lua
+modules\interface\encyclopedia\actions\showonmap.lua
+modules\interface\encyclopedia\actions\questlog.lua
+modules\interface\encyclopedia\quests\catalog.lua
+modules\interface\encyclopedia\quests\state.lua
+modules\interface\encyclopedia\quests\query.lua
+modules\interface\encyclopedia\quests\scope.lua
+modules\interface\encyclopedia\quests\filters.lua
+modules\interface\encyclopedia\quests\tab.lua
 modules\interface\encyclopedia\palette.lua
 modules\interface\encyclopedia\menus.lua
 

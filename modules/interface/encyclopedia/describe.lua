@@ -1,4 +1,4 @@
--- How entries read and look, shared by the results list and the details
+-- How entries read and look, shared by the tabs' lists and the details
 -- pane: names and their colors, icons (an NPC's round portrait, an object
 -- drawn by what it is), the rows that list entries, levels colored by
 -- difficulty, places, and the facts of each kind. Everything in the player's
@@ -68,10 +68,10 @@ local QUEST_MARK = "QuestNormal"
 -- Its height, as a share of the icon's.
 local MARK_SCALE = 0.62
 local OTHER_OBJECT_ICON = "Interface\\Icons\\INV_Misc_Gear_01"
--- The player's progress (progress.lua), drawn as the game does: a quest in
--- the log is a grey question mark (the gossip window's, for a quest not yet
--- complete), a completed quest a check mark, as tall as the quest's mark; a
--- known spell has a check in its icon's corner.
+-- The player's progress (available.lua, progress.lua), drawn as the game
+-- does: a quest in the log is the gossip window's question mark, grey while
+-- not yet complete (gold once it is), a completed quest a check mark, as
+-- tall as the quest's mark; a known spell has a check in its icon's corner.
 local QUEST_IN_LOG_MARK = "Interface\\GossipFrame\\ActiveQuestIcon"
 local CHECK_MARK = "Interface\\RaidFrame\\ReadyCheck-Ready"
 -- The known spell's check, as a share of the icon's size, and how far past
@@ -194,19 +194,23 @@ function Describe:CreateFramedIcon(frame, size, x)
 end
 
 -- A quest's mark by the player's progress: "!" to pick it up, at the atlas's
--- own proportions (as the game draws it beside a quest's name), a grey "?"
--- while in the quest log, a check once completed.
-local function DrawQuestMark(frame, questID)
+-- own proportions (as the game draws it beside a quest's name), grey while
+-- it can't be taken, not yet or never (available.lua); a "?" while in the
+-- quest log, grey until its objectives are complete (gold then, as the
+-- gossip window marks a quest to turn in), a check once completed.
+-- `status`: the quest's (Available's), when the caller already knows it
+-- (a list's pass), else read now.
+local function DrawQuestMark(frame, record, status)
     local mark, size = frame.Mark, frame.markSize
-    local state = questID and Encyclopedia.Progress:GetQuestState(questID)
-    if state then
-        mark:SetTexture(state == "inLog" and QUEST_IN_LOG_MARK or CHECK_MARK)
-        mark:SetDesaturated(state == "inLog")
+    status = status or record and Encyclopedia.Available:GetQuestStatus(record)
+    if status == "inLog" or status == "completed" then
+        mark:SetTexture(status == "inLog" and QUEST_IN_LOG_MARK or CHECK_MARK)
+        mark:SetDesaturated(status == "inLog" and not C_QuestLog.IsComplete(record.id))
         mark:SetSize(size, size)
         return
     end
     mark:SetAtlas(QUEST_MARK)
-    mark:SetDesaturated(false)
+    mark:SetDesaturated(status == "notYet" or status == "never")
     local info = C_Texture.GetAtlasInfo(QUEST_MARK)
     local scale = info and size / math.max(info.width, info.height, 1)
     if scale then
@@ -222,12 +226,14 @@ function Describe:ShowKnown(frame, known)
 end
 
 -- Draws the entry's icon on a frame of CreateFramedIcon, framed. `round`:
--- every icon in the ring (map pins, as the game's own).
-function Describe:DrawFramedIcon(frame, kind, record, round)
+-- every icon in the ring (map pins, as the game's own). `status`: a quest's
+-- (Available's), when already known, else read for its mark.
+function Describe:DrawFramedIcon(frame, kind, record, round, status)
     local mark = self:SetIcon(frame.Icon, kind, record)
     frame.Mark:SetShown(mark)
     if mark then
-        DrawQuestMark(frame, kind == "quest" and record and record.id)
+        local quest = kind == "quest" and record or nil
+        DrawQuestMark(frame, quest, quest and status)
     end
     self:ShowKnown(frame, kind == "spell" and record ~= nil and Encyclopedia.Progress:IsSpellKnown(record.id))
     local portrait = round or (record and record.displayID ~= nil)
@@ -351,9 +357,10 @@ end
 -- its name in its color, its grey line (`subtitle`, else GetSubtitle's), and
 -- on the right `value` (in `valueColor`, see RGB) with `note` under it; a
 -- quest of the other faction only, its crest instead (its level matters
--- little to a player who can't take it).
-function Describe:DrawEntryRow(row, kind, record, value, valueColor, note, subtitle)
-    self:DrawFramedIcon(row, kind, record)
+-- little to a player who can't take it). `status`: a quest's, when already
+-- known (DrawFramedIcon).
+function Describe:DrawEntryRow(row, kind, record, value, valueColor, note, subtitle, status)
+    self:DrawFramedIcon(row, kind, record, nil, status)
     row.Name:SetText(self:GetName(record))
     row.Name:SetTextColor(self:GetColor(record))
     row.Subtitle:SetText(subtitle or (record and self:GetSubtitle(record)) or "")
@@ -369,10 +376,31 @@ function Describe:DrawEntryRow(row, kind, record, value, valueColor, note, subti
     self:LayOutEntryRow(row)
 end
 
--- Shows the game's tooltip of an item or a spell by `owner`; returns whether
--- it did (other kinds have none).
-function Describe:SetEntryTooltip(owner, kind, id)
-    if kind ~= "item" and kind ~= "spell" then
+-- Why the player can't take the quest (its record), in their language: not
+-- yet, or never (available.lua); nil when they can, have or did.
+function Describe:GetQuestReason(record)
+    local _, reason = Encyclopedia.Available:GetQuestStatus(record)
+    return reason
+end
+
+-- Shows the game's tooltip of an item or a spell by `owner`, or a quest's
+-- name and why the player can't take it, in red (as the game's tooltips
+-- say what an item requires; `reason`: when already known, else read);
+-- returns whether it did (other kinds, and quests the player can take, have
+-- none).
+function Describe:SetEntryTooltip(owner, kind, id, reason)
+    if kind == "quest" then
+        local record = Encyclopedia.Sources:Get("quest", id)
+        reason = reason or record and self:GetQuestReason(record)
+        if not reason then
+            return false
+        end
+        GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+        GameTooltip:SetText(self:GetName(record), self:GetColor(record))
+        GameTooltip_AddErrorLine(GameTooltip, reason)
+        GameTooltip:Show()
+        return true
+    elseif kind ~= "item" and kind ~= "spell" then
         return false
     end
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
@@ -387,15 +415,41 @@ end
 
 -- Levels ------------------------------------------------------------------------------
 
--- "21" or "14-15", and its color by difficulty for the player.
+-- "21" or "14-15", and its color by difficulty for the player. A range is an
+-- NPC's (minLevel, maxLevel). A quest's is the level it requires (1 when it
+-- needs none), colored by its own (how hard it is): its recommended level is
+-- one of its facts (GetQuestLevel); its maxLevel is the highest level that
+-- can take it, not part of its level.
 function Describe:GetLevel(record)
-    local minLevel = record.minLevel or record.level
+    -- Only quests have a level of their own, NPCs a range.
+    if record.level and not record.minLevel then
+        local level = record.level > 0 and record.level or nil
+        local required = record.requiredLevel
+        if not required or required < 1 then
+            required = level and 1
+        end
+        if not required then
+            return nil
+        end
+        return tostring(required), GetQuestDifficultyColor(level or required)
+    end
+    local minLevel = record.minLevel
     if not minLevel or minLevel <= 0 then
         return nil
     end
     local maxLevel = record.maxLevel or minLevel
     local text = maxLevel > minLevel and ("%d-%d"):format(minLevel, maxLevel) or tostring(minLevel)
     return text, GetQuestDifficultyColor(maxLevel)
+end
+
+-- The level a quest is meant for ("21"), and its color by difficulty for the
+-- player; nil when it has none.
+function Describe:GetQuestLevel(record)
+    local level = record.level
+    if not level or level <= 0 then
+        return nil
+    end
+    return tostring(level), GetQuestDifficultyColor(level)
 end
 
 -- The level a quest or a spell needs ("14"), and its color by difficulty for
@@ -460,7 +514,7 @@ function Describe:GetSubtitle(record)
     elseif kind == "spell" then
         -- Its rank tells a spell's ranks apart (a trainer's list); a recipe
         -- says its profession. A search result, every rank in one, is given
-        -- its skill line instead (window.lua).
+        -- its skill line instead (search.lua).
         return record.spellRank or record.skillName
     elseif kind == "object" then
         return self:GetServiceName(record) or self:GetPlace(record)
@@ -597,15 +651,58 @@ function Describe:GetSide(record)
 end
 
 -- What kind of quest: the category it is filed under ("Priest"), then
--- dungeon, raid or PvP.
+-- dungeon, raid, PvP, elite or repeatable.
 function Describe:GetTags(record)
     local tags = { record.category }
-    for _, tag in ipairs({ "dungeon", "raid", "pvp" }) do
+    for _, tag in ipairs({ "dungeon", "raid", "pvp", "elite", "repeatable" }) do
         if record.tags and record.tags[tag] then
             tags[#tags + 1] = L["interface.encyclopedia.tags." .. tag]
         end
     end
     return #tags > 0 and table.concat(tags, ", ") or nil
+end
+
+-- The least reputation points of each standing (QuestieDB's points, the
+-- game's raw standing), Hated (FACTION_STANDING_LABEL1) to Exalted (8).
+local STANDING_POINTS = { -42000, -6000, -3000, 0, 3000, 9000, 21000, 42000 }
+
+-- The game's name of the standing `points` of reputation reach ("Friendly").
+function Describe:GetStanding(points)
+    local standing = 1
+    for index, least in ipairs(STANDING_POINTS) do
+        if points >= least then
+            standing = index
+        end
+    end
+    return _G["FACTION_STANDING_LABEL" .. standing]
+end
+
+-- A profession's name ("Blacksmithing"), in the client's language.
+function Describe:GetProfessionName(skillLine)
+    return Encyclopedia.Database:GetSkillName(skillLine)
+end
+
+-- What a quest asks of the character beyond its level: the profession skill
+-- ("Blacksmithing (225)") and the reputation, at least ("Darnassus -
+-- Friendly", as items say it) or at most; a line each, nil for none.
+function Describe:GetRequirements(record)
+    local lines = {}
+    local skill = record.skill
+    local profession = skill and self:GetProfessionName(skill.line)
+    if profession then
+        lines[#lines + 1] = skill.rank > 1 and L["interface.encyclopedia.skillRank"]:format(profession, skill.rank)
+            or profession
+    end
+    local function AddReputation(requirement, key, offset)
+        local faction = requirement and C_Reputation.GetFactionDataByID(requirement.faction)
+        if faction and faction.name then
+            lines[#lines + 1] = L[key]:format(faction.name, self:GetStanding(requirement.points + offset))
+        end
+    end
+    AddReputation(record.minRep, "interface.encyclopedia.requirement.reputation", 0)
+    -- Less than the maximum: the standing just under it.
+    AddReputation(record.maxRep, "interface.encyclopedia.requirement.maxReputation", -1)
+    return #lines > 0 and table.concat(lines, "\n") or nil
 end
 
 -- A percent with at most one decimal: "12", "0.5".
@@ -667,14 +764,16 @@ end
 -- The player's progress ---------------------------------------------------------------
 
 -- A quest's state for the player, and its color: "Completed" (green), "In
--- quest log"; nil when not started.
+-- quest log", or why it can't be taken (red: "Requires level 14", "Horde
+-- only", available.lua); nil when it can be.
 function Describe:GetQuestStatus(record)
-    local state = Encyclopedia.Progress:GetQuestState(record.id)
-    if state == "completed" then
+    local status, reason = Encyclopedia.Available:GetQuestStatus(record)
+    if status == "completed" then
         return L["interface.encyclopedia.status.completed"], GREEN_FONT_COLOR
-    elseif state == "inLog" then
+    elseif status == "inLog" then
         return L["interface.encyclopedia.status.inLog"]
     end
+    return reason, reason and RED_FONT_COLOR or nil
 end
 
 -- "Learned" (green) for a spell the player knows, else nil.

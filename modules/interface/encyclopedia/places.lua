@@ -10,8 +10,14 @@
 -- The pins are our own (a data provider on WorldMapFrame, as map.friends'):
 -- they follow the map shown, on any map holding a spawn, and go once the
 -- map closes or on a pin's Right Click; a pin's Left Click opens the entry
--- in the encyclopedia. The map opens from our click, out of combat only (the
--- game refuses it in combat).
+-- in the encyclopedia, in the tab it was pinned from. Pinning a quest's
+-- giver (Show on map, actions/showonmap.lua), the pins bear the quest's
+-- mark, name it first and open it. The map opens from our click, out of
+-- combat only (the game refuses it in combat).
+--
+-- Spawns on the world (GetPlayerPosition, AddWorldPoint, GetWorldPoints,
+-- GetNearestPoint) measure distances to the player: Show on map's and the
+-- Quests tab's.
 
 local _, ns = ...
 
@@ -28,15 +34,16 @@ local ROW_HEIGHT = 20
 -- pin's on a zone's map) are one pin.
 local CLUSTER_DISTANCE = 0.03
 
--- The record whose spawns are pinned, until the map closes.
-local pinned
+-- The record whose spawns are pinned, until the map closes, and the quest
+-- it gives, when pinned for it; the window's tab they were pinned from.
+local pinned, pinnedQuest, pinnedTab
 -- Our data provider on the world map (Pins, below).
 local provider
 
 -- Maps ------------------------------------------------------------------------------
 
 -- The player's map and position on it (0 to 100), if any.
-local function PlayerPosition()
+local function PlayerMapPosition()
     local mapID = C_Map.GetBestMapForUnit("player")
     local position = mapID and C_Map.GetPlayerMapPosition(mapID, "player")
     if position then
@@ -52,7 +59,7 @@ end
 -- entrances of two dungeons is two rows.
 function Places:GetMaps(record)
     local byMap, maps = {}, {}
-    local playerMap, playerX, playerY = PlayerPosition()
+    local playerMap, playerX, playerY = PlayerMapPosition()
     for _, spawn in ipairs(record.spawns or {}) do
         local dungeon = spawn.dungeon or record.dungeon
         local key = spawn.mapID .. "/" .. (dungeon or "")
@@ -89,15 +96,88 @@ function Places:GetMaps(record)
     return maps
 end
 
--- Opens the world map on `mapID`, every spawn of the entry pinned.
-function Places:ShowOnMap(record, mapID)
+-- Opens the world map on `mapID`, every spawn of the entry pinned. `quest`
+-- (a quest record, optional): the entry is its giver, the pins drawn as the
+-- quest's and opening it. Returns whether the map opened (in combat, the
+-- game's error instead).
+function Places:ShowOnMap(record, mapID, quest)
     if InCombatLockdown() then
         ns:Error(ERR_NOT_IN_COMBAT)
-        return
+        return false
     end
-    pinned = record
+    pinned, pinnedQuest = record, quest
+    -- From the details pane or an action under it: the tab shown.
+    pinnedTab = Encyclopedia.Window:GetSelectedTab()
     C_Map.OpenWorldMap(mapID)
     provider:RefreshAllData()
+    return true
+end
+
+-- The world ------------------------------------------------------------------------
+
+-- A map's point (x and y from 0 to 100) on the world: its continent, and x
+-- and y there (C_Map.GetWorldPosFromMapPos's); nil off any continent.
+local function ToWorld(mapID, x, y)
+    local continentID, position = C_Map.GetWorldPosFromMapPos(mapID, CreateVector2D(x / 100, y / 100))
+    if continentID and position then
+        return continentID, position.x, position.y
+    end
+end
+
+-- Where the player is on the world: { continentID, x, y }, as ToWorld's
+-- (UnitPosition's first and second returns); nil inside an instance.
+function Places:GetPlayerPosition()
+    local x, y, _, instanceID = UnitPosition("player")
+    if x and y then
+        return { continentID = instanceID, x = x, y = y }
+    end
+end
+
+-- Adds a spawn at `x`, `y` (percent) on the map to world points: four numbers
+-- a spawn, { continentID, x, y, mapID, ... } (ToWorld's, and the map it is
+-- on), as GetNearestPoint reads them; nothing for a map on no continent.
+function Places:AddWorldPoint(points, mapID, x, y)
+    local continentID, worldX, worldY = ToWorld(mapID, x, y)
+    if continentID then
+        points[#points + 1] = continentID
+        points[#points + 1] = worldX
+        points[#points + 1] = worldY
+        points[#points + 1] = mapID
+    end
+end
+
+-- An entry's spawns as world points (AddWorldPoint's); none inside a dungeon
+-- (its spawns are its entrance's).
+function Places:GetWorldPoints(record)
+    local points = {}
+    for _, spawn in ipairs(record.spawns or {}) do
+        if not (spawn.dungeon or record.dungeon) then
+            for _, point in ipairs(spawn.points) do
+                self:AddWorldPoint(points, spawn.mapID, point[1], point[2])
+            end
+        end
+    end
+    return points
+end
+
+-- Of world points (AddWorldPoint's), the one nearest `position`
+-- (GetPlayerPosition's) on its continent: its squared distance, and the map
+-- it is on; nil for none there.
+function Places:GetNearestPoint(points, position)
+    if not position then
+        return nil
+    end
+    local nearest, nearestMap
+    for index = 1, #points, 4 do
+        if points[index] == position.continentID then
+            local dx, dy = points[index + 1] - position.x, points[index + 2] - position.y
+            local distance = dx * dx + dy * dy
+            if not nearest or distance < nearest then
+                nearest, nearestMap = distance, points[index + 3]
+            end
+        end
+    end
+    return nearest, nearestMap
 end
 
 -- The details pane's section ----------------------------------------------------------
@@ -268,18 +348,18 @@ function provider:RefreshAllData()
         end
     end
     for _, cluster in ipairs(clusters) do
-        map:AcquirePin(PIN_TEMPLATE, pinned, cluster.mapID, cluster.x, cluster.y, cluster.count)
+        map:AcquirePin(PIN_TEMPLATE, pinned, cluster.mapID, cluster.x, cluster.y, cluster.count, pinnedQuest)
     end
 end
 
 -- The map closed: the pins go with it.
 function provider:OnHide()
-    pinned = nil
+    pinned, pinnedQuest = nil, nil
 end
 
 -- Removes every marker (a pin's Right Click).
 function Places:ClearPins()
-    pinned = nil
+    pinned, pinnedQuest = nil, nil
     GameTooltip:Hide()
     provider:RefreshAllData()
 end
@@ -289,17 +369,18 @@ function Places:Enable()
 end
 
 function Places:Disable()
-    pinned = nil
+    pinned, pinnedQuest = nil, nil
     WorldMapFrame:RemoveDataProvider(provider)
 end
 
--- The record pinned (for tests).
+-- The record pinned, and the quest it was pinned for (for tests).
 function Places:GetPinned()
-    return pinned
+    return pinned, pinnedQuest
 end
 
--- A pin: the entry's icon (an NPC's round portrait), named in its tooltip
--- with the map it is on. pins.xml mixes it into the template.
+-- A pin: the entry's icon (an NPC's round portrait), or the quest's mark
+-- for a quest's giver, named in its tooltip with the map it is on. pins.xml
+-- mixes it into the template.
 local PinMixin = CreateFromMixins(MapCanvasPinMixin)
 Places.PinMixin = PinMixin
 
@@ -310,6 +391,9 @@ function PinMixin:OnLoad()
     self:UseFrameLevelType("PIN_FRAME_LEVEL_GROUP_MEMBER")
     self:SetScalingLimits(1, 1.0, 1.2)
     Describe:CreateFramedIcon(self, PIN_ICON_SIZE)
+    -- A quest's mark stands alone, as the game's quest givers on its map:
+    -- the size of the icon it takes the place of.
+    self.markSize = PIN_ICON_SIZE
     self.Count = self:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     self.Count:SetPoint("BOTTOMRIGHT", 3, -3)
 end
@@ -320,36 +404,49 @@ end
 -- a frame lets none through until told, so ours is never told.
 function PinMixin:CheckMouseButtonPassthrough() end
 
--- `count`: the spawns this pin stands for (a number on it past one).
-function PinMixin:OnAcquired(record, mapID, x, y, count)
+-- `count`: the spawns this pin stands for (a number on it past one);
+-- `quest`: the quest `record` gives, when pinned for it.
+function PinMixin:OnAcquired(record, mapID, x, y, count, quest)
     self.record = record
+    self.quest = quest
     self.mapID = mapID
     self.count = count or 1
     self:SetPosition(x, y)
-    Describe:DrawFramedIcon(self, record.kind, record, true)
+    if quest then
+        Describe:DrawFramedIcon(self, "quest", quest)
+    else
+        Describe:DrawFramedIcon(self, record.kind, record, true)
+    end
     self.Count:SetText(self.count > 1 and tostring(self.count) or "")
 end
 
--- Left Click opens the entry in the encyclopedia, Right Click removes every marker.
+-- Left Click opens the entry (the quest, for its giver) in the encyclopedia,
+-- in the tab the markers were placed from, Right Click removes every marker.
 function PinMixin:OnMouseUpAction(button, upInside)
     if upInside == false then
         return
     end
     if button == "RightButton" then
         Places:ClearPins()
-    elseif button == "LeftButton" then
-        local record = self.record
-        Encyclopedia:Open(record.kind, record.id, record.ids)
+    elseif button == "LeftButton" and Encyclopedia:IsActive() then
+        local record = self.quest or self.record
+        Encyclopedia.Window:Open(record.kind, record.id, record.ids, false, pinnedTab)
     end
 end
 
 -- As the game's own map pins: the name, what it is in gold, a blank line,
--- then what clicks do in green.
+-- then what clicks do in green. A quest's giver: the quest's name first,
+-- then the giver's in gold.
 function PinMixin:OnMouseEnter()
-    local record = self.record
+    local record, quest = self.record, self.quest
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText(Describe:GetName(record), Describe:GetColor(record))
     local r, g, b = NORMAL_FONT_COLOR:GetRGB()
+    if quest then
+        GameTooltip:SetText(Describe:GetName(quest), Describe:GetColor(quest))
+        GameTooltip:AddLine(Describe:GetName(record), r, g, b)
+    else
+        GameTooltip:SetText(Describe:GetName(record), Describe:GetColor(record))
+    end
     if record.subName then
         GameTooltip:AddLine(("<%s>"):format(record.subName), r, g, b)
     end

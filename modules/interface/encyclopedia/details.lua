@@ -4,19 +4,19 @@
 --   Header    its icon (an item's framed in its quality color, an NPC's
 --             round portrait, a quest's mark by the player's progress, a
 --             known spell's check), name, an NPC's title or a
---             spell's rank or else the kind, and its level on the right,
---             colored by difficulty, an NPC's rank (Elite) under it.
+--             spell's rank or else the kind, and an NPC's level on the
+--             right, colored by difficulty, its rank (Elite) under it.
 --   Body      by kind: an item's own lines (itemblock.lua, from the client's
 --             tooltip data, laid out here instead of a tooltip), a spell's
 --             (spellblock.lua, the same way) and its ranks; an NPC's
 --             model, then its facts (type, reaction, health, roles); an
 --             object's (what it is, the professions it serves, the skill it
---             needs); a quest's facts (completed or in the quest log first,
---             where it sits in its chain last), objectives, rewards (item
---             buttons, as the quest log's) and the spells they teach (the
---             sections drawn in the body, Kinds), then its chain
---             (chain.lua): the quests before it, after it, and what the
---             chain continues with.
+--             needs); a quest's facts (completed, in the quest log, or why it
+--             can't be taken, now or ever, first, in red; where it sits in
+--             its chain last), objectives, rewards (item buttons, as the
+--             quest log's) and the spells they teach (the sections drawn in
+--             the body, Kinds), then its chain (chain.lua): the quests
+--             before it, after it, and what the chain continues with.
 --   Places    every map it is on, or an item's Fished in (places.lua).
 --   Sections  its links by section (kinds.lua): each linked entry a row
 --             (Describe:CreateEntryRow) with its icon, name, a grey line,
@@ -78,8 +78,14 @@ local REWARD_ICON_SIZE = 37
 local REWARD_ICON_X = 1
 local REWARD_NAME_FRAME = "Interface\\QuestFrame\\UI-QuestItemNameFrame"
 local REWARD_NAME_FRAME_WIDTH, REWARD_NAME_FRAME_HEIGHT = 128, 64
--- The name frame tucks under the icon; the name starts after it.
+-- The name frame tucks under the icon and spans the button's width, in three
+-- slices: its ends whole (the rounded corners), its middle stretched. Its
+-- art ends 11 px before the texture's right edge: there, at the button's.
+local REWARD_NAME_FRAME_CAP = 24
+local REWARD_NAME_FRAME_MARGIN = 11
 local REWARD_NAME_FRAME_X, REWARD_NAME_X = -10, 8
+-- The name's room on the right, inside the frame's art.
+local REWARD_NAME_RIGHT = 8
 local WHEEL_STEP = 40
 -- Links shown per section, the pane scrolling; past it, a line counts the rest.
 local MAX_LINKS = 100
@@ -143,7 +149,6 @@ end
 -- Places lines one under the other from the top of the pane's content.
 
 local Layout = {}
-Details.Layout = Layout
 
 function Layout:Width()
     return math.max(1, pane:GetWidth() - SCROLL_INSET * 2 - PADDING * 2)
@@ -338,7 +343,11 @@ local function DrawHeader(record)
     Describe:DrawFramedIcon(header.IconButton, record.kind, named)
 
     local x = ICON_SIZE + HEADER_TEXT_GAP
-    local levelText, levelColor = Describe:GetLevel(record)
+    -- An NPC's level on the right; a quest's two are among its facts.
+    local levelText, levelColor
+    if record.kind ~= "quest" then
+        levelText, levelColor = Describe:GetLevel(record)
+    end
     local textWidth = Layout:Width() - x - (levelText and LEVEL_WIDTH or 0)
     local r, g, b = NORMAL_FONT_COLOR:GetRGB()
 
@@ -454,13 +463,26 @@ end
 local function CreateReward(parent)
     local button = CreateFrame("Button", nil, parent)
     Describe:CreateFramedIcon(button, REWARD_ICON_SIZE, REWARD_ICON_X)
-    button.NameFrame = button:CreateTexture(nil, "BACKGROUND")
-    button.NameFrame:SetTexture(REWARD_NAME_FRAME)
-    button.NameFrame:SetSize(REWARD_NAME_FRAME_WIDTH, REWARD_NAME_FRAME_HEIGHT)
-    button.NameFrame:SetPoint("LEFT", button.Icon, "RIGHT", REWARD_NAME_FRAME_X, 0)
+    local cap = REWARD_NAME_FRAME_CAP / REWARD_NAME_FRAME_WIDTH
+    local function Slice(left, right)
+        local slice = button:CreateTexture(nil, "BACKGROUND")
+        slice:SetTexture(REWARD_NAME_FRAME)
+        slice:SetTexCoord(left, right, 0, 1)
+        slice:SetHeight(REWARD_NAME_FRAME_HEIGHT)
+        return slice
+    end
+    local left = Slice(0, cap)
+    left:SetWidth(REWARD_NAME_FRAME_CAP)
+    left:SetPoint("LEFT", button.Icon, "RIGHT", REWARD_NAME_FRAME_X, 0)
+    local right = Slice(1 - cap, 1)
+    right:SetWidth(REWARD_NAME_FRAME_CAP)
+    right:SetPoint("RIGHT", button, "RIGHT", REWARD_NAME_FRAME_MARGIN, 0)
+    local middle = Slice(cap, 1 - cap)
+    middle:SetPoint("LEFT", left, "RIGHT")
+    middle:SetPoint("RIGHT", right, "LEFT")
     button.Name = button:CreateFontString(nil, "BORDER", "GameFontHighlight")
     button.Name:SetPoint("LEFT", button.Icon, "RIGHT", REWARD_NAME_X, 0)
-    button.Name:SetPoint("RIGHT", -REWARD_MARGIN, 0)
+    button.Name:SetPoint("RIGHT", -REWARD_NAME_RIGHT, 0)
     button.Name:SetJustifyH("LEFT")
     button:SetScript("OnClick", function(self)
         callbacks.open("item", self.itemID)
@@ -504,10 +526,18 @@ local function DrawQuest(record)
     local position = chain
         and #chain.steps > 1
         and L["interface.encyclopedia.chainPart"]:format(chain.position, #chain.steps)
+    -- Both its levels are facts (its header says none): the one it requires,
+    -- red while the player is below it, and the one it's meant for, colored
+    -- by difficulty.
+    local required = Describe:GetRequiredLevel(record)
+    local requiredColor = required and UnitLevel("player") < record.requiredLevel and RED_FONT_COLOR or nil
+    local level, levelColor = Describe:GetQuestLevel(record)
     Layout:Facts({
         { label = L["interface.encyclopedia.facts.status"], value = status, color = statusColor },
         { label = L["interface.encyclopedia.facts.zone"], value = Describe:GetPlace(record) },
-        { label = L["interface.encyclopedia.facts.requiredLevel"], value = (Describe:GetRequiredLevel(record)) },
+        { label = L["interface.encyclopedia.facts.requiredLevel"], value = required, color = requiredColor },
+        { label = L["interface.encyclopedia.facts.recommendedLevel"], value = level, color = levelColor },
+        { label = L["interface.encyclopedia.facts.requires"], value = Describe:GetRequirements(record) },
         { label = L["interface.encyclopedia.facts.side"], value = Describe:GetSide(record) },
         { label = L["interface.encyclopedia.facts.questType"], value = Describe:GetTags(record) },
         { label = L["interface.encyclopedia.facts.chain"], value = position or nil },
@@ -537,10 +567,11 @@ local function OnLinkClick(row)
     end
 end
 
--- Items and spells show their tooltip; NPCs, quests and objects their name and what they are.
+-- Items and spells show their tooltip; NPCs, quests and objects their name
+-- and what they are, a quest the player can't take why, in red.
 local function OnLinkEnter(row)
     local entry = row.entry
-    if not entry or Describe:SetEntryTooltip(row, entry.kind, entry.id) then
+    if not entry or (entry.kind ~= "quest" and Describe:SetEntryTooltip(row, entry.kind, entry.id)) then
         return
     end
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
@@ -550,6 +581,10 @@ local function OnLinkEnter(row)
     local subtitle = linked and Describe:GetSubtitle(linked)
     if subtitle then
         GameTooltip:AddLine(subtitle, HIGHLIGHT_FONT_COLOR:GetRGB())
+    end
+    local reason = entry.kind == "quest" and linked and Describe:GetQuestReason(linked)
+    if reason then
+        GameTooltip_AddErrorLine(GameTooltip, reason)
     end
     GameTooltip:Show()
 end
@@ -793,6 +828,7 @@ function Details:Create(parent, paneCallbacks)
     content = CreateFrame("Frame", nil, scroll)
     content:SetSize(1, 1)
     scroll:SetScrollChild(content)
+    Details.ScrollFrame = scroll
     pools.text = CreateFontStringPool(content, "ARTWORK", 0, "GameFontHighlight")
     pools.divider = CreateTexturePool(content, "ARTWORK", 0)
 
@@ -801,6 +837,19 @@ function Details:Create(parent, paneCallbacks)
     emptyText:SetText(L["interface.encyclopedia.nothingShown"])
 
     CreateHeader()
+end
+
+-- The text the pane says while it shows no entry (a tab's own hint), nil
+-- for the default one.
+function Details:SetEmptyText(text)
+    if emptyText then
+        emptyText:SetText(text or L["interface.encyclopedia.nothingShown"])
+    end
+end
+
+-- The text said while no entry is shown, nil while one is (for tests).
+function Details:GetEmptyText()
+    return emptyText and emptyText:IsShown() and emptyText:GetText() or nil
 end
 
 -- Shows the entry `id` of `kind` (nil: none). `ids`: every ID of a grouped
@@ -853,15 +902,35 @@ function Details:Refresh()
     scroll:SetVerticalScroll(0)
 end
 
+-- Draws the entry shown again, scrolled to `offset` (clamped to its height).
+local function RefreshAt(offset)
+    Details:Refresh()
+    scroll:SetVerticalScroll(math.min(offset, math.max(0, content:GetHeight() - scroll:GetHeight())))
+end
+
 -- Draws the entry shown again where it was scrolled to: the player's progress
--- changed (progress.lua).
+-- changed (progress.lua), or a chain's And N more was clicked.
 function Details:Redraw()
     if not pane or not shown then
         return
     end
-    local offset = scroll:GetVerticalScroll()
-    self:Refresh()
-    scroll:SetVerticalScroll(math.min(offset, math.max(0, content:GetHeight() - scroll:GetHeight())))
+    RefreshAt(scroll:GetVerticalScroll())
+end
+
+-- How the entry shown is seen: where it is scrolled to, and whether the
+-- quests it leads to are all listed ("And N more" clicked). Kept by a tab
+-- left, put back as it shows again (Restore).
+function Details:GetView()
+    return { scroll = scroll and scroll:GetVerticalScroll() or 0, leadsExpanded = leadsExpanded }
+end
+
+-- The entry shown (just shown again) seen as `view` (GetView's) left it.
+function Details:Restore(view)
+    if not pane or not shown or not view then
+        return
+    end
+    leadsExpanded = view.leadsExpanded
+    RefreshAt(view.scroll)
 end
 
 -- The entry shown: its record, or nil.

@@ -45,6 +45,7 @@ local TEST_FILES = {
     "tests/windows_test.lua",
     "tests/palette_test.lua",
     "tests/encyclopedia_test.lua",
+    "tests/encyclopedia_quests_test.lua",
     "tests/waypoint_test.lua",
     "tests/way_test.lua",
     "tests/combopoints_test.lua",

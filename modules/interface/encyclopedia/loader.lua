@@ -45,7 +45,7 @@ function LoaderMixin:OnLoaded(id, success)
     if shown and shown.kind == kind and shown.id == id then
         Encyclopedia.Details:Show(shown.kind, shown.id, shown.ids)
     end
-    Encyclopedia.Window:RedrawEntry(kind, id)
+    Encyclopedia.Window:Redraw(kind, id)
 end
 
 -- A loader of the data of entries of `kind`: IsCached(id), Request(id), and

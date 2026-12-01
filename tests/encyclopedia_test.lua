@@ -100,9 +100,20 @@ local function Window(world)
     return Encyclopedia(world).Window
 end
 
--- Opens the window and lets the index build.
-local function Open(world)
-    UseData(world)
+-- The Encyclopedia tab: its search box, its Filter by kind, its results.
+local function SearchTab(world)
+    return Encyclopedia(world).SearchTab
+end
+
+-- The Encyclopedia tab's search box.
+local function SearchBox(world)
+    return SearchTab(world).SearchBox
+end
+
+-- Opens the window on the Encyclopedia tab and lets the index build (the tab
+-- builds it as it shows). `Use`: its data, UseData's by default.
+local function Open(world, Use)
+    (Use or UseData)(world)
     world:Bind(KEY, BINDING)
     world:PressKey(KEY)
     for _ = 1, 20 do
@@ -112,12 +123,14 @@ local function Open(world)
 end
 
 local function Search(world, text)
-    Window(world).SearchBox.text = text
-    Window(world).SearchBox:RunScript("OnTextChanged", true)
+    SearchBox(world).text = text
+    SearchBox(world):RunScript("OnTextChanged", true)
     world:NextFrame()
     local keys = {}
-    for _, entry in ipairs((Window(world):GetResults())) do
-        table.insert(keys, entry.kind .. ":" .. entry.id)
+    for _, entry in ipairs((SearchTab(world):GetResults())) do
+        if not entry.label then
+            table.insert(keys, entry.kind .. ":" .. entry.id)
+        end
     end
     return table.concat(keys, " ")
 end
@@ -244,6 +257,86 @@ test("our database reads NPCs, quests, objects and item relations", function(wor
     equal(sources:Get("npc", 1), nil, "an NPC it doesn't have")
 end)
 
+-- A QUESTS line from its fields by number (database.lua), the others empty.
+local function QuestLine(fields)
+    local line = {}
+    for index = 1, 27 do
+        line[index] = fields[index] or ""
+    end
+    return table.concat(line, "\t")
+end
+
+-- Adds to UseData's fixtures quests asking more of the character than a
+-- level: an elite and repeatable one for humans and Skyborne needing
+-- Blacksmithing and reputations (at least Friendly with Stormwind, less than
+-- Friendly with the Thorium Brotherhood), and one needing Skinning, less than
+-- Hostile with Booty Bay, and a reputation with a faction the client doesn't
+-- know.
+local function AddRequirements(world)
+    local data = Encyclopedia(world).Data
+    data.QUESTS = Lines({
+        data.QUESTS,
+        QuestLine({
+            "8001",
+            "Hot Coal",
+            "30",
+            "25",
+            "A",
+            "n234",
+            "n234",
+            [14] = "5",
+            [15] = "elite,repeatable",
+            [21] = "4294967297",
+            [22] = "155,166",
+            [23] = "166",
+            [24] = "164:225",
+            [25] = "72:3000",
+            [26] = "59:2999",
+            [27] = "40",
+        }),
+        QuestLine({
+            "8002",
+            "Hot Hide",
+            "40",
+            "30",
+            "AH",
+            "n234",
+            "n234",
+            [24] = "393:1",
+            [25] = "999:0",
+            [26] = "21:-6000",
+        }),
+    })
+    data.SKILLS = Lines({ data.SKILLS, "164\tBlacksmithing", "393\tSkinning" })
+    world.factions[72] = { name = "Stormwind" }
+    world.factions[59] = { name = "Thorium Brotherhood" }
+    world.factions[21] = { name = "Booty Bay" }
+    Encyclopedia(world).Sources:Changed()
+end
+
+test("our database reads what a quest asks of the character, and whether it is elite or repeatable", function(world)
+    UseData(world)
+    AddRequirements(world)
+    local sources = Encyclopedia(world).Sources
+    local coal = sources:Get("quest", 8001)
+    equal(coal.races, 4294967297, "humans and the Alliance's Skyborne, past 2^32")
+    equal(coal.links.exclusive[1].id .. "," .. coal.links.exclusive[2].id, "155,166", "the quests it excludes")
+    equal(coal.breadcrumbFor, 166, "the quest it leads to")
+    equal(coal.skill.line .. ":" .. coal.skill.rank, "164:225", "Blacksmithing 225")
+    equal(coal.minRep.faction .. ":" .. coal.minRep.points, "72:3000", "Friendly with Stormwind")
+    equal(coal.maxRep.faction .. ":" .. coal.maxRep.points, "59:2999", "below Friendly with the Thorium Brotherhood")
+    equal(coal.maxLevel, 40, "up to level 40")
+    equal(Encyclopedia(world).Describe:GetLevel(coal), "25", "the level it requires, not a range up to that maximum")
+    equal(Encyclopedia(world).Describe:GetQuestLevel(coal), "30", "the level it is meant for")
+    expect(coal.tags.elite and coal.tags.repeatable, "elite and repeatable")
+    equal(sources:Get("quest", 8002).maxRep.points, -6000, "negative points")
+
+    local plain = sources:Get("quest", 166)
+    expect(not plain.races and not plain.links.exclusive and not plain.breadcrumbFor, "none of them")
+    expect(not plain.skill and not plain.minRep and not plain.maxRep and not plain.maxLevel, "none of them")
+    expect(not plain.tags.elite and not plain.tags.repeatable, "neither tag")
+end)
+
 test("French clients read our database's French names", function(world)
     UseData(world)
     local data = Encyclopedia(world).Data
@@ -302,7 +395,9 @@ test("its data addon missing, the window says to reinstall", function(world)
     world:Bind(KEY, BINDING)
     world:PressKey(KEY)
     expect(Window(world):IsShown(), "open")
-    equal(Window(world):GetListStatus(), world.L["interface.encyclopedia.noData"], "says why nothing is found")
+    world:Type("staff")
+    world:NextFrame()
+    equal(SearchTab(world):GetListStatus(), world.L["interface.encyclopedia.noData"], "says why nothing is found")
 end)
 
 test("the generated database holds the Deadmines' last quest, in the client's language", function(world)
@@ -360,6 +455,27 @@ test("the generated database holds the Deadmines' last quest, in the client's la
     equal(found[1] and found[1].kind .. ":" .. found[1].id, "npc:639", "found by name")
     local byTitle = index:Search(TEST_LOCALE == "frFR" and "caid defias" or "defias kingpin", "npc")
     equal(byTitle[1] and byTitle[1].id, 639, "and by his title, typed with plain spaces")
+end)
+
+test("the generated database's quests say what they ask of the character, elite and repeatable ones", function(world)
+    local sources = Encyclopedia(world).Sources
+    expect(sources:Get("quest", 176).tags.elite, 'WANTED: "Hogger" is elite')
+    expect(sources:Get("quest", 117).tags.repeatable, "Thunderbrew is repeatable")
+    equal(sources:Get("quest", 26).races, 8, "A Lesson to Learn, the night elves'")
+    local kabobs = sources:Get("quest", 90).skill
+    equal(kabobs and kabobs.line .. ":" .. kabobs.rank, "185:50", "Seasoned Wolf Kabobs needs Cooking 50")
+    local scallywag = sources:Get("quest", 1036)
+    equal(scallywag.minRep.faction .. ":" .. scallywag.minRep.points, "87:3000", "Friendly with the Bloodsail")
+    equal(scallywag.maxRep.faction .. ":" .. scallywag.maxRep.points, "21:-6000", "and Hated by Booty Bay")
+    equal(scallywag.breadcrumbFor, 4621, "a breadcrumb")
+    local warsong = sources:Get("quest", 8368)
+    equal(warsong.maxLevel, 19, "Warsong Gulch's first quest, up to level 19")
+    equal(#warsong.links.exclusive, 5, "excluding its other brackets'")
+    local orb = sources:Get("quest", 4964).links.exclusive
+    expect(
+        orb and #orb == 1 and orb[1].id == 4963,
+        "the other quest of its choice excludes it, the negated one doesn't"
+    )
 end)
 
 -- Search ----------------------------------------------------------------------
@@ -470,7 +586,7 @@ test("objects are drawn by what they are", function(world)
     Open(world)
     local function IconOf(text)
         Search(world, text)
-        return Window(world):GetRows()[1].Icon.texture
+        return SearchTab(world):GetRows()[1].Icon.texture
     end
     expect(IconOf("silverleaf"):find("Trade_Herbalism", 1, true), "an herb")
     expect(IconOf("mailbox"):find("INV_Letter", 1, true), "a mailbox")
@@ -479,15 +595,19 @@ end)
 
 -- Window ----------------------------------------------------------------------
 
-test("its key opens the journal, a UI panel, and searches as one types", function(world)
+test("its key opens the journal on the Encyclopedia tab, a UI panel, and searches as one types", function(world)
     Open(world)
     expect(Window(world):IsShown(), "open")
-    expect(Window(world).SearchBox:HasFocus(), "ready to search")
-    equal(world.env.UIPanelWindows.ForeverEnhancedEncyclopediaFrame.area, "left", "a UI panel")
-    equal(Window(world):GetListStatus(), world.L["interface.encyclopedia.typeToSearch"], "asks for a name")
+    expect(Window(world):IsTabShown("search"), "on the Encyclopedia tab")
+    expect(SearchBox(world):HasFocus(), "ready to search")
+    local panel = world.env.UIPanelWindows.ForeverEnhancedEncyclopediaFrame
+    equal(panel.area, "left", "a UI panel")
+    equal(panel.width, ForeverEnhancedEncyclopediaFrame:GetWidth() + world.SIDE_TAB_WIDTH, "its side tabs counted")
+    equal(#SearchTab(world):GetRows(), 0, "nothing listed before a search")
+    equal(SearchTab(world):GetListStatus(), world.L["interface.encyclopedia.typeToSearch"], "asks for a name")
     equal(Search(world, "staff"), "item:2042", "found")
     equal(Search(world, "zzz"), "", "nothing")
-    equal(Window(world):GetListStatus(), world.L["interface.encyclopedia.noResults"], "says so")
+    equal(SearchTab(world):GetListStatus(), world.L["interface.encyclopedia.noResults"], "says so")
     world:PressKey(KEY)
     expect(not Window(world):IsShown(), "closed by its key")
 end)
@@ -500,13 +620,26 @@ test("reopened by its key, the window keeps its search, the key's character not 
     world:KeyDown(KEY)
     expect(Window(world):IsShown(), "open again")
     -- The key's character, typed into the search box on the frame it opened.
-    local box = Window(world).SearchBox
+    local box = SearchBox(world)
     box.text = "staffj"
     box:RunScript("OnTextChanged", true)
     equal(box:GetText(), "staff", "its search kept")
     world:NextFrame()
     world:KeyUp(KEY)
-    equal(Window(world):GetRows()[1].entry.id, 2042, "and its results")
+    equal(SearchTab(world):GetRows()[1].entry.id, 2042, "and its results")
+end)
+
+test("shown, its key puts the keyboard back in the search box, and from the box closes the window", function(world)
+    Open(world)
+    equal(Search(world, "staff"), "item:2042", "found")
+    SearchBox(world):ClearFocus()
+    world:PressKey(KEY)
+    expect(Window(world):IsShown(), "still open")
+    expect(SearchBox(world):HasFocus(), "the keyboard in its search box")
+    equal(SearchBox(world):GetText(), "staff", "its search kept")
+    world:NextFrame()
+    world:PressKey(KEY)
+    expect(not Window(world):IsShown(), "closed from the box")
 end)
 
 test("the palette opens it too", function(world)
@@ -517,21 +650,7 @@ test("the palette opens it too", function(world)
     world:PressKey("ENTER")
     world:NextFrame()
     expect(Window(world):IsShown(), "open")
-    expect(Window(world).SearchBox:HasFocus(), "ready to search")
-end)
-
-test("the type filter lists the kinds sources name, and keeps to one", function(world)
-    Open(world)
-    local menu = world:DropdownMenu(Window(world).Dropdown)
-    equal(#menu, 6, "all types, then five kinds")
-    equal(menu[1].text, world.L["interface.encyclopedia.allKinds"], "all first")
-    equal(menu[3].text, world.L["interface.encyclopedia.kinds.npc"], "NPCs")
-    Search(world, "defias")
-    menu[4].select()
-    world:NextFrame()
-    local results = Window(world):GetResults()
-    equal(#results, 2, "quests only")
-    equal(results[1].kind, "quest", "quests")
+    expect(SearchBox(world):HasFocus(), "ready to search")
 end)
 
 test("an item's own lines are laid out, where it comes from listed, links lead on, Back returns", function(world)
@@ -548,7 +667,7 @@ test("an item's own lines are laid out, where it comes from listed, links lead o
     world.unloadedItems[5191] = nil
     world.itemNames[5191] = "Cruel Barb"
     Search(world, "cruel")
-    Window(world):GetRows()[1]:RunScript("OnClick", "LeftButton")
+    SearchTab(world):GetRows()[1]:RunScript("OnClick", "LeftButton")
     equal(Details(world):GetShown().id, 5191, "shown")
     local text = Details(world):GetText()
     for _, line in ipairs({
@@ -572,7 +691,7 @@ test("an item's own lines are laid out, where it comes from listed, links lead o
     expect(not Details(world).BackButton:IsShown(), "nothing to go back to")
 
     Search(world, "defias")
-    local pillager = Window(world):GetRows()[1]
+    local pillager = SearchTab(world):GetRows()[1]
     equal(pillager.Icon.portraitDisplayID, nil, "the Pillager has no display ID")
     expect(pillager.Icon.texture:find("QuestionMark", 1, true), "a neutral icon, not someone's face")
     equal(pillager.Value:GetText(), "14-15", "his level on the right")
@@ -634,7 +753,7 @@ end)
 test("an item's client name and quality reach its details and its result row once its data loads", function(world)
     Open(world)
     equal(Search(world, "staff"), "item:2042", "found by our name")
-    local row = Window(world):GetRows()[1]
+    local row = SearchTab(world):GetRows()[1]
     row:RunScript("OnClick", "LeftButton")
     equal(row.Name:GetText(), "Staff of Westfall", "our name meanwhile")
     -- A German client's name, which our database hasn't.
@@ -717,12 +836,50 @@ end)
 test("a quest filed under a category shows it as its type, and where its starter is", function(world)
     Open(world)
     Search(world, "warning")
-    equal(Window(world):GetRows()[1].Subtitle:GetText(), "Westfall", "its starter's zone")
+    equal(SearchTab(world):GetRows()[1].Subtitle:GetText(), "Westfall", "its starter's zone")
     Encyclopedia(world):Open("quest", 7621)
     local text = Details(world):GetText()
     for _, line in ipairs({ world.L["interface.encyclopedia.facts.questType"], "Priest", "Westfall" }) do
         expect(text:find(line, 1, true), line .. " in:\n" .. text)
     end
+end)
+
+-- Whether the page shows the fact `label` with `value` (its lines included).
+local function HasFact(world, label, value)
+    return Details(world):GetText():find(label .. "\n" .. value, 1, true) ~= nil
+end
+
+test("a quest's type says elite and repeatable, and what it requires: a profession, reputations", function(world)
+    Open(world)
+    AddRequirements(world)
+    local L = world.L
+    Encyclopedia(world):Open("quest", 8001)
+    local tags = L["interface.encyclopedia.tags.elite"] .. ", " .. L["interface.encyclopedia.tags.repeatable"]
+    expect(HasFact(world, L["interface.encyclopedia.facts.questType"], tags), "elite, repeatable")
+    local requires = Lines({
+        L["interface.encyclopedia.skillRank"]:format("Blacksmithing", 225),
+        L["interface.encyclopedia.requirement.reputation"]:format("Stormwind", FACTION_STANDING_LABEL5),
+        -- Less than Friendly: Neutral at most.
+        L["interface.encyclopedia.requirement.maxReputation"]:format("Thorium Brotherhood", FACTION_STANDING_LABEL4),
+    })
+    expect(
+        HasFact(world, L["interface.encyclopedia.facts.requires"], requires),
+        "the profession and its rank, then the reputations:\n" .. Details(world):GetText()
+    )
+
+    -- A profession's first rank is the profession; a faction the client doesn't know is left out.
+    Encyclopedia(world):Open("quest", 8002)
+    requires = Lines({
+        "Skinning",
+        L["interface.encyclopedia.requirement.maxReputation"]:format("Booty Bay", FACTION_STANDING_LABEL1),
+    })
+    expect(
+        HasFact(world, L["interface.encyclopedia.facts.requires"], requires),
+        "Skinning, less than Hostile with Booty Bay:\n" .. Details(world):GetText()
+    )
+
+    Encyclopedia(world):Open("quest", 166)
+    expect(not HasFact(world, L["interface.encyclopedia.facts.requires"], ""), "nothing required")
 end)
 
 test("where an item is fished: by zone, most likely first, a click opening its map", function(world)
@@ -874,7 +1031,7 @@ test("the header: the name and one line, where it is in its places, lines aligne
     for _, fontString in ipairs(world.fontStrings) do
         if fontString:IsShown() then
             local text = fontString.text or ""
-            if text == world.L["interface.encyclopedia.facts.requiredLevel"] then
+            if text == world.L["interface.encyclopedia.facts.recommendedLevel"] then
                 equal(fontString:GetJustifyH(), "CENTER", "facts centered")
                 checked = checked + 1
             elseif text:find("Kill Edwin VanCleef", 1, true) then
@@ -907,12 +1064,12 @@ end)
 test("Up and Down in the search box move through the results, showing each", function(world)
     Open(world)
     Search(world, "westfall")
-    Window(world).SearchBox:RunScript("OnKeyDown", "DOWN")
+    SearchBox(world):RunScript("OnKeyDown", "DOWN")
     local first = Details(world):GetShown()
     expect(first, "the first shown")
-    Window(world).SearchBox:RunScript("OnKeyDown", "DOWN")
+    SearchBox(world):RunScript("OnKeyDown", "DOWN")
     expect(Details(world):GetShown().id ~= first.id, "the next one")
-    Window(world).SearchBox:RunScript("OnKeyDown", "UP")
+    SearchBox(world):RunScript("OnKeyDown", "UP")
     equal(Details(world):GetShown().id, first.id, "back up")
 end)
 
@@ -1095,15 +1252,15 @@ end)
 test("spells are found by the client's names, every rank in one entry, their skill lines under them", function(world)
     Open(world)
     equal(Search(world, "frostbolt"), "spell:116 spell:6000 item:3090", "a spell per skill line, then the book")
-    equal(table.concat(Window(world):GetResults()[1].ids, ","), "116,205", "its ranks in one entry")
-    local rows = Window(world):GetRows()
+    equal(table.concat(SearchTab(world):GetResults()[1].ids, ","), "116,205", "its ranks in one entry")
+    local rows = SearchTab(world):GetRows()
     equal(rows[1].Subtitle:GetText(), "Frost", "its skill line under it")
     equal(rows[2].Subtitle:GetText(), "Pet - Water Elemental", "the other's")
     equal(rows[1].Icon.texture, 135846, "its icon")
     equal(rows[1].Border:IsShown(), true, "framed as items are")
     equal(Search(world, "linen bandage"), "item:1251 spell:3275", "a recipe after what it makes")
-    equal(Window(world):GetRows()[2].Subtitle:GetText(), "First Aid", "a recipe's profession")
-    local menu = world:DropdownMenu(Window(world).Dropdown)
+    equal(SearchTab(world):GetRows()[2].Subtitle:GetText(), "First Aid", "a recipe's profession")
+    local menu = world:DropdownMenu(SearchTab(world).FilterDropdown)
     equal(menu[6].text, world.L["interface.encyclopedia.kinds.spell"], "spells in the type filter, last")
     menu[6].select()
     world:NextFrame()
@@ -1148,7 +1305,7 @@ test("a spell's page: its tooltip's lines, its facts, who teaches it, for how mu
     equal(Details(world).IconButton.Border:IsShown(), true, "its icon in a grey border")
     equal(
         SectionRows(world, world.L["interface.encyclopedia.sections.spell.taughtBy"]),
-        "Khelden Bremen|Elwynn Forest|100c, Tome of Frostbolt|Other|, The Defias Brotherhood|Westfall|18",
+        "Khelden Bremen|Elwynn Forest|100c, Tome of Frostbolt|Other|, The Defias Brotherhood|Westfall|14",
         "its trainer and what he asks, its book, its quest"
     )
 
@@ -1196,7 +1353,7 @@ test("a recipe shows what it makes and needs; items say what makes them and what
     expect(requiredFor and reagentFor and requiredFor < reagentFor, "the quest first:\n" .. text)
     equal(
         SectionRows(world, world.L["interface.encyclopedia.sections.item.reagentFor"]),
-        "The Defias Brotherhood|Westfall|18, Linen Bandage|First Aid|"
+        "The Defias Brotherhood|Westfall|14, Linen Bandage|First Aid|"
             .. world.L["interface.encyclopedia.count"]:format(1),
         "the quest, then the recipe, counted"
     )
@@ -1355,7 +1512,7 @@ test("a spell opens on the rank the player's level allows, its ranks listed on i
     Open(world)
     world.player.level = 5
     Search(world, "frostbolt")
-    Window(world):GetRows()[1]:RunScript("OnClick", "LeftButton")
+    SearchTab(world):GetRows()[1]:RunScript("OnClick", "LeftButton")
     equal(Details(world):GetShown().id, 116, "rank 1 at level 5")
     local rows = Details(world):GetRankRows()
     equal(#rows, 2, "both ranks")
@@ -1368,7 +1525,7 @@ test("a spell opens on the rank the player's level allows, its ranks listed on i
 
     world.player.level = 60
     Search(world, "frostbolt")
-    Window(world):GetRows()[1]:RunScript("OnClick", "LeftButton")
+    SearchTab(world):GetRows()[1]:RunScript("OnClick", "LeftButton")
     equal(Details(world):GetShown().id, 205, "the last rank once the level allows it")
 
     Encyclopedia(world):Open("spell", 6000)
@@ -1399,13 +1556,13 @@ end)
 local IN_LOG_MARK = "Interface\\GossipFrame\\ActiveQuestIcon"
 local CHECK_MARK = "Interface\\RaidFrame\\ReadyCheck-Ready"
 
--- A quest's mark on a frame of Describe:CreateFramedIcon: "new", "inLog" or "completed".
+-- A quest's mark on a frame of Describe:CreateFramedIcon: "new", "unavailable"
+-- (a grey !: not yet, or never), "inLog" or "completed".
 local function QuestMark(frame)
     local mark = frame.Mark
     expect(mark:IsShown(), "a quest's mark shown")
     if mark:GetAtlas() == "QuestNormal" then
-        expect(not mark.desaturated, "the ! in color")
-        return "new"
+        return mark.desaturated and "unavailable" or "new"
     elseif mark:GetTexture() == IN_LOG_MARK then
         expect(mark.desaturated, "a grey ?")
         return "inLog"
@@ -1419,7 +1576,7 @@ end
 local function ResultMarks(world, text)
     Search(world, text)
     local marks = {}
-    for _, row in ipairs(Window(world):GetRows()) do
+    for _, row in ipairs(SearchTab(world):GetRows()) do
         table.insert(marks, row.entry.id .. ":" .. QuestMark(row))
     end
     return table.concat(marks, " ")
@@ -1443,6 +1600,7 @@ end
 
 test("quests are marked completed, in the quest log or not started, on their page and rows", function(world)
     Open(world)
+    world.player.level = 60
     world.completedQuests[155] = true
     world:SetQuests({ { questID = 166, title = "The Defias Brotherhood" } })
     equal(ResultMarks(world, "brotherhood"), "155:completed 166:inLog", "results")
@@ -1464,13 +1622,14 @@ end)
 
 test("a quest's marks change as it's accepted, turned in or abandoned, the window open", function(world)
     Open(world)
+    world.player.level = 60
     Search(world, "warning")
-    Window(world):GetRows()[1]:RunScript("OnClick", "LeftButton")
+    SearchTab(world):GetRows()[1]:RunScript("OnClick", "LeftButton")
     local redraws = CountRedraws(world)
     world:AcceptQuest({ questID = 7621, title = "A Warning" })
     world:NextFrame()
     equal(QuestMark(Details(world).IconButton), "inLog", "accepted: the page")
-    equal(QuestMark(Window(world):GetRows()[1]), "inLog", "and its row")
+    equal(QuestMark(SearchTab(world):GetRows()[1]), "inLog", "and its row")
     equal(redraws.count, 1, "drawn again once")
 
     -- Objective progress: the same quests in the log, nothing drawn again.
@@ -1493,6 +1652,7 @@ end)
 
 test("what changed while the window was closed shows as it opens", function(world)
     Open(world)
+    world.player.level = 60
     Encyclopedia(world):Open("quest", 7621)
     Window(world):Close()
     world:AcceptQuest({ questID = 7621, title = "A Warning" })
@@ -1508,7 +1668,7 @@ test("known spells are checked on their page, their rows and their ranks", funct
     world.player.level = 60
     world.playerSpells[116] = true
     Search(world, "frostbolt")
-    local rows = Window(world):GetRows()
+    local rows = SearchTab(world):GetRows()
     equal(rows[1].entry.id, 116, "Frostbolt's ranks")
     expect(rows[1].Known:IsShown(), "a rank known: checked")
     expect(not rows[2].Known:IsShown(), "the water elemental's isn't")
@@ -1577,6 +1737,260 @@ test("turned off, the encyclopedia stops following the player's progress", funct
     equal(redraws.count, 0, "nothing drawn")
 end)
 
+-- Statuses ----------------------------------------------------------------------
+
+-- Quests of every status and reason for the fake client's player, a level 12
+-- Undead mage of the Horde knowing Blacksmithing (100), Neutral with the
+-- Thorium Brotherhood and Friendly with Stormwind; the quests they name:
+-- 9020 completed, 9021 in the quest log, 9022 and 9023 not started.
+local function UseStatusQuests(world)
+    UseData(world)
+    local data = Encyclopedia(world).Data
+    local function Quest(id, name, fields)
+        fields[1], fields[2] = tostring(id), name
+        fields[3], fields[4], fields[5] = "10", fields[4] or "1", fields[5] or "AH"
+        fields[6], fields[7] = "n234", "n234"
+        return QuestLine(fields)
+    end
+    data.QUESTS = Lines({
+        data.QUESTS,
+        Quest(9001, "For the Alliance", { [5] = "A" }),
+        Quest(9002, "Troll Lore", { [5] = "H", [21] = "128" }),
+        -- A race the client doesn't name.
+        Quest(9003, "Skyward", { [5] = "H", [21] = "8589934592" }),
+        Quest(9004, "Warrior's Call", { [20] = "1" }),
+        Quest(9005, "The Choice", { [22] = "9020" }),
+        Quest(9006, "The Other Choice", { [22] = "9021" }),
+        Quest(9007, "Word of Danger", { [23] = "9021" }),
+        Quest(9008, "Too Late", { [27] = "10" }),
+        Quest(9009, "Old Friends", { [26] = "72:3000" }),
+        Quest(9010, "Higher Ground", { [4] = "20" }),
+        Quest(9011, "One Step", { [10] = "9020,9022" }),
+        Quest(9012, "Two Steps", { [10] = "9022,9023" }),
+        Quest(9013, "Either Way", { [11] = "9023,9022" }),
+        Quest(9014, "Smithing", { [24] = "164:225" }),
+        Quest(9015, "Skinning", { [24] = "393:1" }),
+        Quest(9016, "Honored Guest", { [25] = "72:9000" }),
+        -- A faction the client doesn't know.
+        Quest(9017, "Strangers", { [25] = "999:3000" }),
+        -- Everything it asks for met.
+        Quest(9018, "Open Road", {
+            [4] = "10",
+            [5] = "H",
+            [10] = "9020",
+            [11] = "9020,9022",
+            [20] = "128",
+            [21] = "16",
+            [22] = "9022",
+            [23] = "9023",
+            [24] = "164:100",
+            [25] = "72:3000",
+            [26] = "59:3000",
+            [27] = "20",
+        }),
+        -- Never for this character, and not yet.
+        Quest(9019, "Far Away", { [4] = "60", [5] = "A" }),
+        Quest(9020, "Done Before", {}),
+        Quest(9021, "In Progress", {}),
+        Quest(9022, "Not Started", {}),
+        -- Opening Two Steps.
+        Quest(9023, "Also Not Started", { [19] = "9012" }),
+    })
+    data.SKILLS = Lines({ data.SKILLS, "164\tBlacksmithing", "393\tSkinning" })
+    world.factions[72] = { name = "Stormwind", currentStanding = 3000 }
+    world.factions[59] = { name = "Thorium Brotherhood" }
+    world.professions[1] = { skillLine = 164, rank = 100 }
+    world.completedQuests[9020] = true
+    world:SetQuests({ { questID = 9021, title = "In Progress" } })
+    Encyclopedia(world).Sources:Changed()
+end
+
+-- A quest's status for the player, with its reason's kind ("notYet:level"),
+-- and its reason.
+local function StatusOf(world, questID)
+    local Available = Encyclopedia(world).Available
+    local record = Encyclopedia(world).Sources:Get("quest", questID)
+    local status, reason, kind = Available:GetStatus(record, Available:ReadPlayer())
+    return status .. (kind and ":" .. kind or ""), reason
+end
+
+local function ExpectStatus(world, questID, status, reason)
+    local got, gotReason = StatusOf(world, questID)
+    equal(got, status, questID .. "'s status")
+    equal(gotReason, reason, questID .. "'s reason")
+end
+
+test("a quest in the quest log is in it, else one turned in is completed, whoever it is for", function(world)
+    UseStatusQuests(world)
+    ExpectStatus(world, 9021, "inLog", nil)
+    ExpectStatus(world, 9020, "completed", nil)
+    world:SetQuests({ { questID = 9001, title = "For the Alliance" } })
+    ExpectStatus(world, 9001, "inLog", nil)
+    world:SetQuests({})
+    world.completedQuests[9001] = true
+    ExpectStatus(world, 9001, "completed", nil)
+end)
+
+test(
+    "a quest of another faction, race or class, a choice made, too high a level or too much reputation is never available",
+    function(world)
+        UseStatusQuests(world)
+        local L = world.L
+        ExpectStatus(world, 9001, "never:side", L["interface.encyclopedia.reason.side"]:format(FACTION_ALLIANCE))
+        local troll = C_CreatureInfo.GetRaceInfo(8).raceName
+        ExpectStatus(world, 9002, "never:race", L["interface.encyclopedia.reason.races"]:format(troll))
+        ExpectStatus(world, 9003, "never:race", L["interface.encyclopedia.reason.otherRaces"])
+        local warrior = C_CreatureInfo.GetClassInfo(1).className
+        ExpectStatus(world, 9004, "never:class", L["interface.encyclopedia.reason.classes"]:format(warrior))
+        -- The other quest of the choice completed, or in the quest log.
+        ExpectStatus(world, 9005, "never:exclusive", L["interface.encyclopedia.reason.chose"]:format("Done Before"))
+        ExpectStatus(world, 9006, "never:exclusive", L["interface.encyclopedia.reason.chose"]:format("In Progress"))
+        -- A breadcrumb to a quest already taken.
+        ExpectStatus(world, 9007, "never:breadcrumb", L["interface.encyclopedia.reason.breadcrumb"])
+        ExpectStatus(world, 9008, "never:maxLevel", L["interface.encyclopedia.reason.maxLevel"]:format(10))
+        -- Less than Friendly asked, Friendly reached: Neutral at most.
+        ExpectStatus(
+            world,
+            9009,
+            "never:maxRep",
+            L["interface.encyclopedia.reason.maxReputation"]:format("Stormwind", FACTION_STANDING_LABEL4)
+        )
+        -- Never comes before not yet.
+        ExpectStatus(world, 9019, "never:side", L["interface.encyclopedia.reason.side"]:format(FACTION_ALLIANCE))
+
+        -- The Alliance's own quest, for an Alliance character.
+        world.player.faction = "Alliance"
+        ExpectStatus(world, 9001, "available", nil)
+    end
+)
+
+test("a quest isn't available yet for want of a level, quests, a profession's skill or reputation", function(world)
+    UseStatusQuests(world)
+    local L = world.L
+    ExpectStatus(world, 9010, "notYet:level", L["interface.encyclopedia.reason.level"]:format(20))
+    -- The one quest of its previous missing, named; several, counted.
+    ExpectStatus(world, 9011, "notYet:quest", L["interface.encyclopedia.reason.quest"]:format("Not Started"))
+    ExpectStatus(world, 9012, "notYet:quests", L["interface.encyclopedia.reason.quests"]:format(2))
+    -- None of its previousAny done: the lowest one named.
+    ExpectStatus(world, 9013, "notYet:quest", L["interface.encyclopedia.reason.quest"]:format("Not Started"))
+    ExpectStatus(world, 9014, "notYet:skill", L["interface.encyclopedia.reason.skill"]:format("Blacksmithing", 225))
+    -- A profession not learned, at its first rank: the profession alone.
+    ExpectStatus(world, 9015, "notYet:skill", L["interface.encyclopedia.reason.profession"]:format("Skinning"))
+    ExpectStatus(
+        world,
+        9016,
+        "notYet:reputation",
+        L["interface.encyclopedia.reason.reputation"]:format("Stormwind", FACTION_STANDING_LABEL6)
+    )
+    -- A faction the client doesn't know: Neutral.
+    ExpectStatus(
+        world,
+        9017,
+        "notYet:reputation",
+        L["interface.encyclopedia.reason.reputation"]:format(UNKNOWN, FACTION_STANDING_LABEL5)
+    )
+
+    -- What it waited for, done.
+    world.player.level = 20
+    world.completedQuests[9022] = true
+    world.professions[1].rank = 225
+    world.factions[72].currentStanding = 9000
+    for _, questID in ipairs({ 9010, 9011, 9013, 9014, 9016 }) do
+        ExpectStatus(world, questID, "available", nil)
+    end
+    ExpectStatus(world, 9012, "notYet:quest", L["interface.encyclopedia.reason.quest"]:format("Also Not Started"))
+end)
+
+test("a quest asking for what the character has is available; a pass reads the player once", function(world)
+    UseStatusQuests(world)
+    ExpectStatus(world, 9018, "available", nil)
+    ExpectStatus(world, 9022, "available", nil)
+
+    -- A pass names quests in reasons with its own names, reading no other record.
+    local Available = Encyclopedia(world).Available
+    local player = Available:ReadPlayer()
+    player.questName = function(questID)
+        return "Quest " .. questID
+    end
+    local records = {}
+    for questID = 9001, 9019 do
+        records[questID] = Encyclopedia(world).Sources:Get("quest", questID)
+    end
+    local sources = Encyclopedia(world).Sources
+    -- Every read of the player's state counted while the pass runs.
+    local reads = {}
+    local restore = {}
+    local function Count(tbl, name, key)
+        local original = tbl[name]
+        restore[#restore + 1] = function()
+            tbl[name] = original
+        end
+        tbl[name] = function(...)
+            local counted = key and key(...) or name
+            reads[counted] = (reads[counted] or 0) + 1
+            return original(...)
+        end
+    end
+    Count(sources, "Get")
+    Count(C_QuestLog, "GetAllCompletedQuestIDs")
+    Count(C_QuestLog, "IsQuestFlaggedCompleted")
+    Count(world.env, "GetProfessions")
+    Count(world.env, "GetProfessionInfo")
+    Count(world.env, "UnitLevel")
+    Count(C_Reputation, "GetFactionDataByID", function(factionID)
+        return "faction " .. factionID
+    end)
+    local statuses = {}
+    for questID = 9001, 9019 do
+        statuses[questID] = { Available:GetStatus(records[questID], player) }
+    end
+    for _, Restore in ipairs(restore) do
+        Restore()
+    end
+    equal(statuses[9005][2], world.L["interface.encyclopedia.reason.chose"]:format("Quest 9020"), "its own name")
+    equal(statuses[9011][2], world.L["interface.encyclopedia.reason.quest"]:format("Quest 9022"), "its own name")
+    equal(statuses[9018][1], "available", "everything met")
+    -- Each faction read once, for its standing and its name in a reason.
+    local expected = { ["faction 72"] = 1, ["faction 59"] = 1, ["faction 999"] = 1 }
+    for name, count in pairs(reads) do
+        equal(count, expected[name] or 0, name .. " calls")
+    end
+    for name, count in pairs(expected) do
+        equal(reads[name], count, name .. " calls")
+    end
+end)
+
+test("a quest's page says why it can't be taken yet, in red, its mark a grey !", function(world)
+    Open(world, UseStatusQuests)
+    local L = world.L
+    local status = L["interface.encyclopedia.facts.status"]
+    local Describe = Encyclopedia(world).Describe
+    local sources = Encyclopedia(world).Sources
+
+    Encyclopedia(world):Open("quest", 9010)
+    local level = L["interface.encyclopedia.reason.level"]:format(20)
+    expect(HasFact(world, status, level), "not yet, and why:\n" .. Details(world):GetText())
+    local text, color = Describe:GetQuestStatus(sources:Get("quest", 9010))
+    equal(text, level, "the reason")
+    expect(color == RED_FONT_COLOR, "in red")
+    equal(QuestMark(Details(world).IconButton), "unavailable", "a grey !")
+
+    Encyclopedia(world):Open("quest", 9001)
+    local side = L["interface.encyclopedia.reason.side"]:format(FACTION_ALLIANCE)
+    expect(HasFact(world, status, side), "never, and why:\n" .. Details(world):GetText())
+    equal(QuestMark(Details(world).IconButton), "unavailable", "a grey !")
+
+    Encyclopedia(world):Open("quest", 9022)
+    expect(not Has(world, "interface.encyclopedia.facts.status"), "available: no status")
+    equal(QuestMark(Details(world).IconButton), "new", "its ! in color")
+
+    -- On rows too: the results, a chain's.
+    equal(ResultMarks(world, "steps"), "9012:unavailable", "a result")
+    Encyclopedia(world):Open("quest", 9023)
+    local after = Details(world):GetChainRows()[1]
+    equal(after.entry.id .. ":" .. QuestMark(after), "9012:unavailable", "the quest it opens, in its chain")
+end)
+
 -- Factions ----------------------------------------------------------------------
 
 local CRESTS = { A = "UI-HUD-UnitFrame-SmallCircle-Alliance", H = "UI-HUD-UnitFrame-SmallCircle-Horde" }
@@ -1588,15 +2002,6 @@ local function UseFactionQuests(world)
     local data = Encyclopedia(world).Data
     data.QUESTS = data.QUESTS .. "\n9166\tThe Defias Brotherhood\t22\t14\tH\tn234\tn234\tKill him.\t\t\t\t\t\t5"
     Encyclopedia(world).Sources:Changed()
-end
-
-local function OpenWithFactionQuests(world)
-    UseFactionQuests(world)
-    world:Bind(KEY, BINDING)
-    world:PressKey(KEY)
-    for _ = 1, 20 do
-        world:NextFrame()
-    end
 end
 
 -- A row's ID, and the faction its crest shows ("A", "H"), if any.
@@ -1615,21 +2020,21 @@ end
 local function ResultCrests(world, text)
     Search(world, text)
     local rows = {}
-    for _, row in ipairs(Window(world):GetRows()) do
+    for _, row in ipairs(SearchTab(world):GetRows()) do
         table.insert(rows, Crest(row))
     end
     return table.concat(rows, " ")
 end
 
 test("the other faction's quests come after the player's, bearing their faction's crest", function(world)
-    OpenWithFactionQuests(world)
+    Open(world, UseFactionQuests)
     world.player.faction = "Alliance"
     equal(ResultCrests(world, "defias brotherhood"), "155 166 9166:H", "the Alliance's first")
     world.player.faction = "Horde"
     equal(ResultCrests(world, "defias brotherhood"), "155 9166 166:A", "the Horde's first")
-    local row = Window(world):GetRows()[3]
+    local row = SearchTab(world):GetRows()[3]
     equal(row.Value:GetText() .. row.Note:GetText(), "", "in place of its level")
-    equal(Window(world):GetRows()[2].Value:GetText(), "22", "the Horde's keeps its level")
+    equal(SearchTab(world):GetRows()[2].Value:GetText(), "14", "the Horde's keeps the level it requires")
 
     Encyclopedia(world):Open("quest", 166)
     -- The Alliance's quest: its chain walked for the Alliance.
@@ -1676,14 +2081,22 @@ end)
 -- A quest line in the generated format, in Westfall (5): fields 10 to 12
 -- (previous, previousAny, next), 19 and 20 (unlocks, classes).
 local function ChainQuest(id, name, level, side, links)
-    local fields = { tostring(id), name, tostring(level), "1", side, "n234", "n234", "Do it." }
-    fields[10], fields[11], fields[12] = links.previous or "", links.previousAny or "", links["next"] or ""
-    fields[14] = "5"
-    fields[19], fields[20] = links.unlocks or "", links.classes or ""
-    for index = 9, 20 do
-        fields[index] = fields[index] or ""
-    end
-    return table.concat(fields, "\t")
+    return QuestLine({
+        tostring(id),
+        name,
+        tostring(level),
+        "1",
+        side,
+        "n234",
+        "n234",
+        "Do it.",
+        [10] = links.previous,
+        [11] = links.previousAny,
+        [12] = links["next"],
+        [14] = "5",
+        [19] = links.unlocks,
+        [20] = links.classes,
+    })
 end
 
 -- The quests of UseData, and chains shaped like Forever's.
@@ -1750,14 +2163,9 @@ local function UseChains(world)
 end
 
 local function OpenChains(world, faction, class)
-    UseChains(world)
     world.player.faction = faction or "Alliance"
     world.player.class = class or "WARRIOR"
-    world:Bind(KEY, BINDING)
-    world:PressKey(KEY)
-    for _ = 1, 20 do
-        world:NextFrame()
-    end
+    Open(world, UseChains)
 end
 
 local function ChainPart(world, position, count)
@@ -1795,7 +2203,7 @@ test("a quest's page shows the quests before and after it, and where it sits", f
         text:find(ChainTitle(world, "before", 3), 1, true) < text:find(ChainTitle(world, "after", 1), 1, true),
         "before first"
     )
-    equal(Details(world):GetChainRows()[4].Value:GetText(), "9", "each its level")
+    equal(Details(world):GetChainRows()[4].Value:GetText(), "1", "each the level it requires")
 
     -- From its first quest, the chain goes on through what each opens (no next).
     Encyclopedia(world):Open("quest", 1001)
@@ -1910,11 +2318,617 @@ end)
 test("a chain's marks follow the player's progress", function(world)
     OpenChains(world)
     Encyclopedia(world):Open("quest", 1004)
-    equal(QuestMark(Details(world):GetChainRows()[3]), "new", "not started")
+    equal(QuestMark(Details(world):GetChainRows()[3]), "unavailable", "not started, its previous quest not done")
     world:AcceptQuest({ questID = 1003, title = "Tenaron's Summons" })
     world:NextFrame()
     equal(QuestMark(Details(world):GetChainRows()[3]), "inLog", "accepted")
     world:TurnInQuest(1003)
     world:NextFrame()
     equal(QuestMark(Details(world):GetChainRows()[3]), "completed", "turned in")
+end)
+
+-- Tabs and the shared list ---------------------------------------------------------
+
+-- A third tab after the Quests tab, as another slice would add one: a list
+-- of quests under two labels that collapse, a dropdown and a search box in
+-- its pane.
+local function AddTab(world)
+    local first = { label = true, text = "First", count = 2 }
+    local second = { label = true, text = "Second", count = 1 }
+    local tab = {
+        id = "other",
+        order = 3,
+        icon = "Interface\\Icons\\INV_Misc_Gear_01",
+        available = true,
+        picks = {},
+        entries = {},
+        shows = 0,
+        hides = 0,
+        binding = "FOREVERENHANCED_ENCYCLOPEDIA_OTHER",
+    }
+    function tab:title()
+        return "Other"
+    end
+    function tab:emptyText()
+        return "Choose another"
+    end
+    function tab:IsAvailable()
+        return self.available
+    end
+    function tab:Items()
+        local items = { first }
+        if not first.collapsed then
+            table.insert(items, { kind = "quest", id = 155 })
+            table.insert(items, { kind = "quest", id = 166 })
+        end
+        table.insert(items, second)
+        if not second.collapsed then
+            table.insert(items, { kind = "quest", id = 7621 })
+        end
+        return items
+    end
+    function tab:Create(pane)
+        self.pane = pane
+        self.dropdown = CreateFrame("DropdownButton", nil, pane, "WowStyle1DropdownTemplate")
+        self.box = CreateFrame("EditBox", nil, pane, "SearchBoxTemplate")
+        Window(world):HookSearchBox(self, self.box)
+        -- Under its dropdown's row.
+        local listFrame = CreateFrame("Frame", nil, pane)
+        listFrame:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -22)
+        listFrame:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT")
+        self.list = Encyclopedia(world).List:Create(listFrame, {
+            DrawRow = function(row, entry)
+                row.Name:SetText(tostring(entry.id))
+            end,
+            OnPick = function(entry)
+                table.insert(self.picks, entry.id)
+                Window(world):Pick(entry)
+            end,
+            OnLabelClick = function(item)
+                item.collapsed = not item.collapsed
+                self.list:SetItems(self:Items())
+            end,
+        })
+        self.list:SetItems(self:Items())
+    end
+    function tab:OnShow()
+        self.shows = self.shows + 1
+    end
+    function tab:OnHide()
+        self.hides = self.hides + 1
+    end
+    function tab:SetPicked(entry)
+        self.list:SetPicked(entry)
+    end
+    function tab:OnEntryShown(entry)
+        table.insert(self.entries, entry and entry.id or "none")
+    end
+    function tab:MovePick(step)
+        self.list:MovePick(step)
+    end
+    function tab:PickCurrent()
+        self.list:PickCurrent()
+    end
+    Window(world):RegisterTab(tab)
+    return tab
+end
+
+-- A list's rows: an entry's ID, a label's text.
+local function RowIDs(list)
+    local ids = {}
+    for _, row in ipairs(list:GetRows()) do
+        table.insert(ids, row.entry and tostring(row.entry.id) or row.ButtonText:GetText())
+    end
+    return table.concat(ids, " ")
+end
+
+local function QuestsTab(world)
+    return Encyclopedia(world).QuestsTab
+end
+
+local function SideTab(world, id)
+    return Window(world):GetTabButton(id)
+end
+
+-- The tabs' side tabs shown, in order, the checked one starred: "search* quests".
+local function SideTabs(world)
+    local shown = {}
+    for _, id in ipairs({ "search", "quests", "other" }) do
+        local button = SideTab(world, id)
+        if button and button:IsShown() then
+            table.insert(shown, id .. (button.checked and "*" or ""))
+        end
+    end
+    return table.concat(shown, " ")
+end
+
+test("the tabs hang off the window's right edge, each a page of its own", function(world)
+    Open(world)
+    local frame = ForeverEnhancedEncyclopediaFrame
+    equal(SideTabs(world), "search* quests", "the Encyclopedia tab first, selected")
+    local search, quests = SideTab(world, "search"), SideTab(world, "quests")
+    equal(search.tooltipText, world.L["interface.encyclopedia.title"], "named in its tooltip")
+    equal(quests.tooltipText, QUESTS_LABEL, "the game's own name")
+    search:RunScript("OnEnter")
+    equal(world.tooltip, world.L["interface.encyclopedia.title"], "its tooltip")
+    search:RunScript("OnLeave")
+    equal(search.Icon.texture, SearchTab(world).icon, "its icon")
+    expect(search.fillToInterior, "filling the tab, as Professions' tabs")
+    local _, relativeTo, relativePoint, x, y = search:GetPoint()
+    expect(relativeTo == frame and relativePoint == "TOPRIGHT" and x == 0 and y == -60, "off the top right edge")
+    _, relativeTo, relativePoint, x, y = quests:GetPoint()
+    expect(relativeTo == search and relativePoint == "BOTTOMLEFT" and x == 0 and y == -2, "the next one under it")
+    equal(frame.title, world.L["interface.encyclopedia.title"], "the window named after the tab")
+    equal(frame.portrait, SearchTab(world).icon, "its portrait the tab's icon")
+    expect(SearchBox(world):IsVisible(), "its pane")
+
+    world:ClickSideTab(quests)
+    equal(world.sounds[#world.sounds], "IG_CHARACTER_INFO_TAB", "the tab sound")
+    equal(SideTabs(world), "search quests*", "switched")
+    expect(Window(world):IsTabShown("quests"), "its page shown")
+    equal(frame.title, QUESTS_LABEL, "the window renamed")
+    equal(frame.portrait, QuestsTab(world).icon, "its portrait")
+    equal(quests.Icon.texture, "Interface\\Icons\\INV_Scroll_03", "a quest scroll, unlike the book")
+    expect(QuestsTab(world).ScopeDropdown:IsVisible() and not SearchBox(world):IsVisible(), "its own pane")
+
+    search:RunScript("OnMouseUp", "RightButton", true)
+    search:RunScript("OnMouseUp", "LeftButton", false)
+    expect(Window(world):IsTabShown("quests"), "a left click only, released over the tab")
+end)
+
+test("with nothing typed, the Encyclopedia tab lists what was viewed last", function(world)
+    Open(world)
+    local tab = SearchTab(world)
+    equal(tab:GetListStatus(), world.L["interface.encyclopedia.typeToSearch"], "nothing viewed yet: asks for a name")
+    world.unloadedItems[5191] = nil
+    world.itemNames[5191] = "Cruel Barb"
+    Search(world, "cruel")
+    tab:GetRows()[1]:RunScript("OnClick", "LeftButton")
+    ClickLink(world, "Edwin VanCleef")
+    Search(world, "")
+    local recent = world.L["interface.encyclopedia.recent"]
+    equal(RowIDs(tab.List), recent .. " 639 5191", "the latest first, links followed too")
+    equal(tab:GetListStatus(), nil, "nothing asked")
+    equal(Encyclopedia(world):GetCharacterStore().recent[1].id, 639, "saved for the character")
+
+    tab:GetRows()[3]:RunScript("OnClick", "LeftButton")
+    equal(Details(world):GetShown().id, 5191, "opened")
+    equal(RowIDs(tab.List), recent .. " 639 5191", "the row clicked stays where it is")
+    Search(world, "cruel")
+    Search(world, "")
+    equal(RowIDs(tab.List), recent .. " 5191 639", "moved up once searched again")
+
+    tab:SetKindFilter("npc")
+    equal(RowIDs(tab.List), recent .. " 639", "of the kind filtered")
+    tab:SetKindFilter("item")
+    equal(RowIDs(tab.List), recent .. " 5191", "of the kind filtered")
+    tab:SetKindFilter("quest")
+    equal(RowIDs(tab.List), "", "none of that kind")
+    equal(tab:GetListStatus(), world.L["interface.encyclopedia.typeToSearch"], "asks for a name")
+end)
+
+test("Recently viewed keeps the last ten entries, each once", function(world)
+    Open(world)
+    local recent = Encyclopedia(world):GetCharacterStore().recent
+    for id = 1, 12 do
+        SearchTab(world):OnEntryShown({ kind = "item", id = 9000 + id })
+    end
+    SearchTab(world):OnEntryShown({ kind = "item", id = 9005 })
+    equal(#recent, 10, "ten kept")
+    equal(recent[1].id, 9005, "the latest first")
+    equal(recent[2].id, 9012, "then the one before")
+    local seen = {}
+    for _, entry in ipairs(recent) do
+        expect(not seen[entry.id], "once each")
+        seen[entry.id] = true
+    end
+    expect(not seen[9001] and not seen[9002], "the oldest dropped")
+end)
+
+test("only the tabs available hang off the window, even alone", function(world)
+    local tab = AddTab(world)
+    tab.available = false
+    Open(world)
+    equal(SideTabs(world), "search* quests", "the tab not available hidden")
+    tab.available = true
+    Window(world):RefreshTabs()
+    equal(SideTabs(world), "search* quests other", "shown once it is")
+    equal(select(2, SideTab(world, "other"):GetPoint()), SideTab(world, "quests"), "under the last one")
+
+    Window(world):SelectTab("other")
+    expect(tab.dropdown:IsVisible(), "its pane")
+    tab.available = false
+    Window(world):RefreshTabs()
+    equal(Window(world):GetSelectedTab(), "search", "leaving, the first tab takes its place")
+    expect(not tab.dropdown:IsVisible() and SearchBox(world):IsVisible(), "its pane")
+    Window(world):SelectTab("other")
+    equal(Window(world):GetSelectedTab(), "search", "a tab not available can't be selected")
+
+    world:Setting("interface.encyclopedia.quests"):SetValue(false)
+    equal(SideTabs(world), "search*", "alone, the Encyclopedia tab still shows")
+    world:Setting("interface.encyclopedia.quests"):SetValue(true)
+    equal(SideTabs(world), "search* quests", "the Quests tab back")
+end)
+
+test("each tab keeps its entry and its Back; a link stays in its tab", function(world)
+    local tab = AddTab(world)
+    Open(world)
+    equal(Details(world):GetEmptyText(), world.L["interface.encyclopedia.nothingShown"], "nothing picked yet")
+    expect(not Window(world).WowheadButton:IsShown(), "no Wowhead link")
+    Search(world, "cruel")
+    SearchTab(world):GetRows()[1]:RunScript("OnClick", "LeftButton")
+    ClickLink(world, "Edwin VanCleef")
+    equal(Details(world):GetShown().id, 639, "a link followed")
+    equal(Window(world):GetSelectedTab(), "search", "in the same tab")
+    expect(SearchTab(world):GetRows()[1].Selected:IsShown(), "the row it was opened from still marked")
+
+    world:ClickSideTab(SideTab(world, "other"))
+    equal(Details(world):GetShown(), nil, "another tab: its own details")
+    equal(Details(world):GetEmptyText(), "Choose another", "its own text before a pick")
+    expect(not Window(world).WowheadButton:IsShown(), "no Wowhead link")
+    equal(table.concat(tab.entries, " "), "none", "told what its details show")
+    tab.list:MovePick(1)
+    equal(Details(world):GetShown().id, 155, "picked in its list")
+    ClickLink(world, "Gryan Stoutmantle")
+    equal(Details(world):GetShown().id, 234, "a link followed there")
+    equal(Window(world):GetSelectedTab(), "other", "in that tab")
+    equal(Window(world):GetPicked().id, 155, "its own pick")
+
+    world:ClickSideTab(SideTab(world, "search"))
+    equal(Details(world):GetShown().id, 639, "the Encyclopedia tab's page as it was left")
+    expect(Window(world).WowheadButton:IsShown(), "its Wowhead link")
+    equal(Window(world):GetPicked().id, 5191, "its pick")
+    equal(Details(world).BackButton.Text:GetText(), "Cruel Barb", "its Back")
+    Details(world).BackButton:RunScript("OnClick", "LeftButton")
+    equal(Details(world):GetShown().id, 5191, "back in this tab")
+
+    world:ClickSideTab(SideTab(world, "other"))
+    equal(Details(world):GetShown().id, 234, "the other tab's page kept")
+    equal(table.concat(tab.entries, " "), "none 155 234 234", "told as it shows again")
+    Details(world).BackButton:RunScript("OnClick", "LeftButton")
+    equal(Details(world):GetShown().id, 155, "its own Back")
+end)
+
+test("a tab shown again keeps its results' place, its page scrolled and its quests led to expanded", function(world)
+    OpenChains(world)
+    local box = SearchBox(world)
+    Search(world, "e")
+    local results = #(SearchTab(world):GetResults())
+    expect(results > #SearchTab(world):GetRows(), "more results than rows: " .. results)
+    SearchTab(world).List:Scroll(-3)
+    local first = SearchTab(world):GetRows()[1].entry.id
+    expect(first ~= (SearchTab(world):GetResults())[1].id, "scrolled down")
+    Encyclopedia(world):Open("quest", 6001)
+    Details(world).ChainMoreButton:RunScript("OnClick", "LeftButton")
+    local scroll = Details(world).ScrollFrame
+    scroll:RunScript("OnMouseWheel", -1)
+    local offset = scroll:GetVerticalScroll()
+    expect(offset > 0, "its page scrolled")
+
+    world:ClickSideTab(SideTab(world, "quests"))
+    world:ClickSideTab(SideTab(world, "search"))
+    world:NextFrame()
+    equal(box:GetText(), "e", "its search kept")
+    equal(SearchTab(world):GetRows()[1].entry.id, first, "its results where they were")
+    equal(Details(world):GetShown().id, 6001, "its page")
+    equal(scroll:GetVerticalScroll(), offset, "scrolled where it was")
+    equal(#Details(world):GetChainRows(), 8, "its quests led to still all listed")
+
+    Details(world):GetChainRows()[2]:RunScript("OnClick", "LeftButton")
+    equal(scroll:GetVerticalScroll(), 0, "a link opens at the top")
+    Details(world).BackButton:RunScript("OnClick", "LeftButton")
+    equal(scroll:GetVerticalScroll(), 0, "Back too")
+end)
+
+test("opened from elsewhere, the window shows the Encyclopedia tab, its search kept", function(world)
+    local tab = AddTab(world)
+    Open(world)
+    Search(world, "cruel")
+    SearchTab(world):GetRows()[1]:RunScript("OnClick", "LeftButton")
+    ClickLink(world, "Edwin VanCleef")
+    Window(world):SelectTab("other")
+    tab.list:MovePick(1)
+
+    Encyclopedia(world):Open("npc", 234)
+    expect(Window(world):IsTabShown("search"), "the Encyclopedia tab")
+    equal(Details(world):GetShown().id, 234, "on the entry")
+    expect(not Details(world).BackButton:IsShown(), "its history started anew")
+    equal(SearchBox(world):GetText(), "cruel", "its search kept")
+    equal(SearchTab(world):GetRows()[1].entry.id, 5191, "and its results")
+    expect(not SearchBox(world):HasFocus(), "the keyboard left to the game")
+    Window(world):SelectTab("other")
+    equal(Details(world):GetShown().id, 155, "the other tab's page untouched")
+
+    Window(world):Close()
+    Encyclopedia(world):Open("quest", 166)
+    expect(Window(world):IsTabShown("search"), "opened on the Encyclopedia tab")
+
+    Window(world):Open("quest", 166, nil, false, "other")
+    equal(Window(world):GetSelectedTab(), "other", "a tab asked for")
+    for _, row in ipairs(tab.list:GetRows()) do
+        if row.entry then
+            equal(row.Selected:IsShown(), row.entry.id == 166, "marked: " .. row.entry.id)
+        end
+    end
+    Window(world):Close()
+    Window(world):SelectTab("quests")
+    expect(Window(world):IsShown(), "shown by selecting a tab")
+    equal(Window(world):GetSelectedTab(), "quests", "on it")
+end)
+
+test("an entry's actions show under its page in every tab, left of the Wowhead link", function(world)
+    local tab = AddTab(world)
+    local clicked = {}
+    Window(world):RegisterAction({
+        id = "act",
+        -- Beside the Wowhead link, before the quest log and Show on map.
+        order = 0,
+        text = function()
+            return "Act"
+        end,
+        IsShown = function(_, record)
+            return record.kind == "quest"
+        end,
+        OnClick = function(_, record)
+            table.insert(clicked, record.id)
+        end,
+    })
+    Open(world)
+    local button = Window(world):GetActionButton("act")
+    Encyclopedia(world):Open("npc", 639)
+    local wowhead = Window(world).WowheadButton
+    expect(wowhead:IsVisible() and not button:IsVisible(), "the Wowhead link alone")
+    Window(world):SelectTab("other")
+    tab.list:MovePick(1)
+    local questID = Encyclopedia(world).Details:GetShown().id
+    expect(wowhead:IsVisible() and button:IsVisible(), "a quest's action too")
+    equal(button:GetText(), "Act", "named")
+    local left = wowhead:GetScreenRect()
+    local buttonLeft, buttonBottom, buttonWidth, buttonHeight = button:GetScreenRect()
+    equal(buttonLeft + buttonWidth, left, "beside it, as the quest log's buttons")
+    equal(buttonWidth, wowhead:GetWidth(), "as wide")
+    equal(wowhead:GetWidth() * 3, Window(world).DetailsPane:GetWidth(), "a third of the details each")
+    local _, detailsBottom = Window(world).DetailsPane:GetScreenRect()
+    expect(buttonBottom + buttonHeight < detailsBottom, "under the details")
+    button:RunScript("OnClick", "LeftButton")
+    equal(clicked[1], questID, "on the entry shown")
+
+    Encyclopedia(world):Open("quest", questID)
+    expect(Window(world):IsTabShown("search"), "the same page in the Encyclopedia tab")
+    expect(button:IsVisible(), "the same action")
+    local paneLeft, paneBottom = tab.pane:GetScreenRect()
+    local frameLeft, frameBottom = ForeverEnhancedEncyclopediaFrame:GetScreenRect()
+    expect(paneLeft > frameLeft and paneBottom > frameBottom, "the pane inside the frame")
+    expect(paneBottom < detailsBottom, "down to its bottom, past the details")
+end)
+
+test("a list's labels are skipped by Up and Down, and collapse their section on a click", function(world)
+    local tab = AddTab(world)
+    Open(world)
+    Window(world):SelectTab("other")
+    local rows = tab.list:GetRows()
+    equal(RowIDs(tab.list), "First (2) 155 166 Second (1) 7621", "labels with their counts, then their entries")
+    equal(rows[1].CollapseButton.Icon:GetAtlas(), "common-button-list-minus", "the quest log's minus")
+
+    tab.list:MovePick(1)
+    equal(Details(world):GetShown().id, 155, "the first entry, past its label")
+    tab.list:MovePick(1)
+    tab.list:MovePick(1)
+    equal(Details(world):GetShown().id, 7621, "the next section's, past its label")
+    tab.list:MovePick(1)
+    equal(Details(world):GetShown().id, 7621, "the last stays")
+    tab.list:MovePick(-1)
+    equal(Details(world):GetShown().id, 166, "back up")
+    tab.list:PickCurrent()
+    equal(table.concat(tab.picks, " "), "155 166 7621 7621 166 166", "Enter takes the one picked")
+
+    rows[1]:RunScript("OnClick", "LeftButton")
+    equal(RowIDs(tab.list), "First (2) Second (1) 7621", "collapsed")
+    equal(tab.list:GetRows()[1].CollapseButton.Icon:GetAtlas(), "common-button-list-plus", "a plus")
+    equal(world.sounds[#world.sounds], "IG_MAINMENU_OPTION_CHECKBOX_ON", "the quest log's sound")
+    equal(Details(world):GetShown().id, 166, "the page stays")
+    tab.list:MovePick(1)
+    equal(Details(world):GetShown().id, 7621, "the first entry shown, the one picked gone")
+end)
+
+test("a list keeps its pick and its place as its items change, scrolling clamped", function(world)
+    local tab = AddTab(world)
+    Open(world)
+    Window(world):SelectTab("other")
+    local function Items(from, to)
+        local items = {}
+        for id = from, to do
+            table.insert(items, { kind = "quest", id = id })
+        end
+        return items
+    end
+    tab.list:SetItems(Items(1, 30))
+    equal(#tab.list:GetRows(), 12, "as many rows as fit")
+    for _ = 1, 15 do
+        tab.list:MovePick(1)
+    end
+    equal(Window(world):GetPicked().id, 15, "picked")
+    equal(tab.list:GetRows()[1].entry.id, 4, "scrolled to it, last")
+
+    tab.list:SetItems(Items(2, 30))
+    equal(tab.list:GetRows()[1].entry.id, 5, "the place kept")
+    for _, row in ipairs(tab.list:GetRows()) do
+        equal(row.Selected:IsShown(), row.entry.id == 15, "the pick kept: " .. row.entry.id)
+    end
+    tab.list:Scroll(-100)
+    equal(tab.list:GetRows()[1].entry.id, 19, "scrolled down to the last ones")
+    equal(tab.list:GetRows()[12].entry.id, 30, "the last at the bottom")
+    tab.list:SetItems(Items(1, 5))
+    equal(RowIDs(tab.list), "1 2 3 4 5", "clamped to the items left")
+    tab.list:Scroll(1)
+    equal(tab.list:GetRows()[1].entry.id, 1, "not above the first")
+    tab.list:SetItems(Items(1, 30))
+    tab.list:Scroll(-3)
+    tab.list:SetItems(Items(1, 30), true)
+    equal(tab.list:GetRows()[1].entry.id, 1, "from the top when asked")
+end)
+
+test("a tab is told once as it shows and hides, switched to or with the window", function(world)
+    local tab = AddTab(world)
+    Open(world)
+    equal(tab.shows .. " " .. tab.hides, "0 0", "not shown yet")
+    world:ClickSideTab(SideTab(world, "other"))
+    equal(tab.shows .. " " .. tab.hides, "1 0", "shown by its side tab")
+    world:ClickSideTab(SideTab(world, "other"))
+    equal(tab.shows .. " " .. tab.hides, "1 0", "once")
+    world:ClickSideTab(SideTab(world, "quests"))
+    equal(tab.shows .. " " .. tab.hides, "1 1", "hidden, left")
+    Window(world):SelectTab("other")
+    Window(world):Close()
+    equal(tab.shows .. " " .. tab.hides, "2 2", "hidden with the window")
+    Window(world):Open(nil, nil, nil, false, "other")
+    equal(tab.shows .. " " .. tab.hides, "3 2", "shown with it")
+    Window(world):Close()
+    Window(world):SelectTab("other")
+    equal(tab.shows .. " " .. tab.hides, "4 3", "selected while hidden: shown once, with the window")
+    Window(world):Open()
+    equal(tab.shows .. " " .. tab.hides, "4 4", "opened without a tab: left for the Encyclopedia tab")
+end)
+
+test("a tab's toggle shows it, and closes the window only when it shows it", function(world)
+    AddTab(world)
+    Open(world)
+    Window(world):Toggle(false, "other")
+    expect(Window(world):IsShown(), "still shown")
+    equal(Window(world):GetSelectedTab(), "other", "switched from the Encyclopedia tab")
+    Window(world):Toggle(false, "other")
+    expect(not Window(world):IsShown(), "closed on it")
+    Window(world):Toggle(false, "quests")
+    expect(Window(world):IsShown(), "opened")
+    equal(Window(world):GetSelectedTab(), "quests", "on the tab asked for")
+    Window(world):Toggle(false)
+    expect(not Window(world):IsShown(), "without a tab, closed whichever is shown")
+end)
+
+test("in a tab's search box, Up, Down and Enter go to its list, and the tabs' keys to their tab", function(world)
+    local tab = AddTab(world)
+    world:Bind("CTRL-L", tab.binding)
+    Open(world)
+    Search(world, "staff")
+    expect(SearchBox(world):HasFocus(), "the Encyclopedia tab's box has the keyboard")
+    world:PressKey("CTRL-L")
+    expect(Window(world):IsShown(), "still shown")
+    equal(Window(world):GetSelectedTab(), "other", "switched to the tab")
+    expect(world.focus == nil, "the keyboard left to the game")
+
+    tab.box:SetFocus()
+    tab.box:RunScript("OnKeyDown", "DOWN")
+    equal(Details(world):GetShown().id, 155, "Down: its list's first entry")
+    tab.box:RunScript("OnKeyDown", "DOWN")
+    tab.box:RunScript("OnKeyDown", "UP")
+    tab.box:RunScript("OnEnterPressed")
+    equal(table.concat(tab.picks, " "), "155 166 155 155", "Up, then Enter: its list's")
+
+    world:PressKey(KEY)
+    expect(Window(world):IsTabShown("search"), "from another tab's box, the window's key shows the Encyclopedia tab")
+    expect(SearchBox(world):HasFocus(), "its box taking the keyboard")
+    equal(SearchBox(world):GetText(), "staff", "its search kept")
+    world:NextFrame()
+    world:PressKey(KEY)
+    expect(not Window(world):IsShown(), "from its box, the window's key closes it")
+
+    Window(world):SelectTab("other")
+    tab.box:SetFocus()
+    world:PressKey("CTRL-L")
+    expect(not Window(world):IsShown(), "a tab's key closes the window from that tab")
+
+    world:KeyDown(KEY)
+    equal(Window(world):GetSelectedTab(), "search", "the window's key opens the Encyclopedia tab")
+    expect(SearchBox(world):HasFocus(), "the search box has the keyboard")
+    SearchBox(world).text = "staffj"
+    SearchBox(world):RunScript("OnTextChanged", true)
+    equal(SearchBox(world):GetText(), "staff", "the key's character not typed")
+    world:NextFrame()
+    world:KeyUp(KEY)
+
+    tab.available = false
+    Window(world):RefreshTabs()
+    world:PressKey("CTRL-L")
+    expect(Window(world):IsShown(), "the key of a tab not available does nothing")
+    expect(SearchBox(world):HasFocus(), "the box keeps the keyboard")
+end)
+
+test("shown on another tab, the window's key shows the Encyclopedia tab, ready to search", function(world)
+    UseData(world)
+    world:Bind(KEY, BINDING)
+    Window(world):Open(nil, nil, nil, false, "quests")
+    expect(world.focus == nil, "the keyboard left to the game")
+    world:PressKey(KEY)
+    expect(Window(world):IsTabShown("search"), "the Encyclopedia tab")
+    expect(SearchBox(world):HasFocus(), "the search box has the keyboard")
+    world:NextFrame()
+    world:PressKey(KEY)
+    expect(not Window(world):IsShown(), "closed from the box")
+
+    Window(world):Open(nil, nil, nil, false, "quests")
+    world:Bind("CTRL-K", "FOREVERENHANCED_PALETTE")
+    world:PressKey("CTRL-K")
+    world:Type(world.L["interface.encyclopedia.commands.open"])
+    world:PressKey("ENTER")
+    world:NextFrame()
+    expect(Window(world):IsTabShown("search"), "the palette's command too")
+    expect(SearchBox(world):HasFocus(), "ready to search")
+end)
+
+test("the Filter keeps the results to one kind, its reset button back to all", function(world)
+    Open(world)
+    local filter = SearchTab(world).FilterDropdown
+    equal(filter.text, FILTER, "the game's Filter")
+    local menu = world:DropdownMenu(filter)
+    equal(#menu, 6, "all types, then five kinds")
+    equal(menu[1].text, world.L["interface.encyclopedia.allKinds"], "all first")
+    equal(menu[3].text, world.L["interface.encyclopedia.kinds.npc"], "NPCs")
+    expect(not filter.ResetButton:IsShown(), "no reset button while every kind is listed")
+    Search(world, "defias")
+    world:PickDropdownEntry(filter, menu[4])
+    local results = SearchTab(world):GetResults()
+    equal(#results, 2, "quests only")
+    equal(results[1].kind, "quest", "quests")
+    expect(filter.ResetButton:IsShown(), "the reset button")
+    filter.ResetButton:RunScript("OnClick", "LeftButton")
+    expect(#SearchTab(world):GetResults() > 2, "every kind again")
+    expect(world:DropdownMenu(filter)[1].isSelected(), "all types picked")
+end)
+
+test("a list scrolls a section's first entry into view with its label", function(world)
+    local tab = AddTab(world)
+    Open(world)
+    Window(world):SelectTab("other")
+    local items = { { label = true, text = "First", count = 11 } }
+    for id = 1, 11 do
+        table.insert(items, { kind = "quest", id = id })
+    end
+    table.insert(items, { label = true, text = "Second", count = 19 })
+    for id = 12, 30 do
+        table.insert(items, { kind = "quest", id = id })
+    end
+    tab.list:SetItems(items)
+    local label = tab.list:GetRows()[13]
+    equal(label.ButtonText:GetText(), "Second (19)", "the second label, at the bottom")
+    equal(label.ButtonText.textColor.r, (DISABLED_FONT_COLOR:GetRGB()), "grey, as the quest log's")
+    label:RunScript("OnEnter")
+    equal(label.ButtonText.textColor.r, (HIGHLIGHT_FONT_COLOR:GetRGB()), "white under the mouse")
+    label:RunScript("OnLeave")
+
+    for _ = 1, 12 do
+        tab.list:MovePick(1)
+    end
+    equal(Window(world):GetPicked().id, 12, "the second section's first entry")
+    local rows = tab.list:GetRows()
+    equal(rows[#rows].entry.id, 12, "scrolled down to it, last")
+    equal(rows[#rows - 1].ButtonText:GetText(), "Second (19)", "its label above it")
+
+    tab.list:Scroll(-11)
+    equal(tab.list:GetRows()[1].entry.id, 12, "scrolled past its label")
+    tab.list:MovePick(1)
+    tab.list:MovePick(-1)
+    equal(Window(world):GetPicked().id, 12, "back up to it")
+    rows = tab.list:GetRows()
+    equal(rows[1].ButtonText:GetText(), "Second (19)", "its label shown again, above it")
+    equal(rows[2].entry.id, 12, "then it")
 end)

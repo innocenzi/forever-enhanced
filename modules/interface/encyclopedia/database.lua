@@ -36,7 +36,14 @@
 --            next (quest), rewards (items), zone, tags, dungeon, category
 --            (SORTS), rewardSpells (spells learned), unlocks (the quests it
 --            opens: those listing it as previous or previousAny, and its
---            next), classes (a mask, bit classID - 1; empty: every class)
+--            next), classes (a mask, bit classID - 1; empty: every class),
+--            races (a mask, bit raceID - 1, of Forever's races: only when
+--            some, not all, of a faction's; empty: its side's), exclusive
+--            (quests: one of them taken or done closes this one),
+--            breadcrumbFor (the quest it leads to), skill (<skillLine>:<rank>,
+--            a profession), minRep (<factionID>:<points>, at least that much
+--            reputation), maxRep (<factionID>:<points>, less than that),
+--            maxLevel
 --   OBJECTS  id, name, zone, spawns, questStarts, questEnds, contains
 --            (items), dungeon, type, skill, focus (FOCI)
 --   FOCI     id, name (a crafting spot: "Anvil"), professions (the profession
@@ -60,8 +67,10 @@
 -- containedIn*, drops, contains): <id>:<chance>, the chance in percent, or
 -- <id> alone when unknown. spawns: <UiMapID>@x,y;x,y/<UiMapID>@x,y (0 to
 -- 100); startedBy and endedBy: n<npc>, o<object>, i<item>; texts: "\n" for a
--- new line, "\\" for a backslash; tags: dungeon, raid, pvp; skill:
--- herbalism:<rank>, mining:<rank>, lockpicking:<rank> or fishing.
+-- new line, "\\" for a backslash; tags: dungeon, raid, pvp, elite,
+-- repeatable; an object's skill: herbalism:<rank>, mining:<rank>,
+-- lockpicking:<rank> or fishing; reputation points: QuestieDB's (Neutral 0,
+-- Friendly 3000, Exalted 42000, Hated below -6000).
 
 local _, ns = ...
 
@@ -324,6 +333,18 @@ local function Category(field)
     return sort and (Translation("sort", sortID) or Text(sort[2])) or nil
 end
 
+-- "185:50" → { line = 185, rank = 50 }.
+local function SkillRequirement(field)
+    local line, rank = (field or ""):match("^(%d+):(%d+)$")
+    return line and { line = tonumber(line), rank = tonumber(rank) } or nil
+end
+
+-- "72:-3000" → { faction = 72, points = -3000 }.
+local function Reputation(field)
+    local faction, points = (field or ""):match("^(%d+):(%-?%d+)$")
+    return faction and { faction = tonumber(faction), points = tonumber(points) } or nil
+end
+
 function READERS.quest(fields, id)
     local name, objectives = Translation("quest", id)
     return {
@@ -337,6 +358,13 @@ function READERS.quest(fields, id)
         dungeon = Number(fields[16]),
         category = Category(fields[17]),
         classMask = Number(fields[20]),
+        -- (past 2^32: Lua's numbers are exact up to 2^53)
+        races = Number(fields[21]),
+        breadcrumbFor = Number(fields[23]),
+        skill = SkillRequirement(fields[24]),
+        minRep = Reputation(fields[25]),
+        maxRep = Reputation(fields[26]),
+        maxLevel = Number(fields[27]),
         links = {
             startedBy = References(fields[6]),
             endedBy = References(fields[7]),
@@ -346,8 +374,9 @@ function READERS.quest(fields, id)
             ["next"] = Links("quest", fields[12]),
             rewards = Links("item", fields[13]),
             rewardSpells = Links("spell", fields[18]),
-            -- Read by quest chains (chain.lua), never drawn as a section.
+            -- Read by quest chains (chain.lua) and availability, never drawn as sections.
             unlocks = Links("quest", fields[19]),
+            exclusive = Links("quest", fields[22]),
         },
     }
 end
@@ -548,6 +577,18 @@ end
 -- Whether the database lists spells.
 function Database:HasSpells()
     return self:IsAvailable() and Encyclopedia.Data.SPELLS ~= nil
+end
+
+-- A quest category's name (its SORTS ID), in the client's language; nil for
+-- one SORTS doesn't list.
+function Database:GetCategoryName(sortID)
+    return Category(tostring(sortID))
+end
+
+-- A skill line's name in the client's language ("Blacksmithing"), from
+-- SKILLS; nil for one it doesn't list.
+function Database:GetSkillName(skillLine)
+    return self:IsAvailable() and SkillName(skillLine) or nil
 end
 
 -- Calls callback(spellID, skillLine) for each spell the database lists, in ID order.
