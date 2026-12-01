@@ -2643,6 +2643,15 @@ function GetQuestItemLink(itemType, index)
     return itemID and ItemLink(itemID)
 end
 
+-- A quest of the log's description and objectives' summary (quest.description,
+-- quest.objectivesText), by its log index, as the game's tooltips read them.
+function GetQuestLogQuestText(logIndex)
+    local quest = world.questLog[logIndex]
+    if quest and not quest.isHeader then
+        return quest.description or "", quest.objectivesText or ""
+    end
+end
+
 function GetQuestLink(questID)
     local quest = FindQuest(questID)
     if quest and quest.title then

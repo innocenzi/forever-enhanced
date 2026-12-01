@@ -1334,3 +1334,42 @@ test("a Right Click lists a result's actions", function(world)
     RowOf(world, "test:hogger"):RunScript("OnClick", "RightButton")
     equal(ActionTitles(world), "a, b", "its actions")
 end)
+
+test("a quest is found by its text too, just below its title, an objective naming it", function(world)
+    world:SetQuests({
+        { isHeader = true, title = "Azuremyst Isle" },
+        {
+            questID = 9454,
+            title = "The Great Moongraze Hunt",
+            level = 8,
+            description = "Hunt the moongraze stags to the north.",
+            objectivesText = "Bring 6 Moongraze Stag Tenderloins.",
+            objectives = { { text = "Moongraze Stag Tenderloin: 2/6" } },
+        },
+        {
+            questID = 9562,
+            title = "Murlocs... Why Here? Why Now?",
+            level = 9,
+            description = "The murlocs gather near the shore.",
+            objectivesText = "Kill Murgurgula and bring her finger.",
+            objectives = { { text = "Gurf's Dignity: 0/1" } },
+        },
+    })
+    Open(world)
+    world:Type("!tenderloin")
+    equal(table.concat(Results(world), " "), "quests:9454", "by an objective")
+    equal(
+        Palette(world).Window:GetRows()[1].Subtitle:GetText(),
+        "Moongraze Stag Tenderloin: 2/6",
+        "that objective said"
+    )
+
+    Reopen(world)
+    world:Type("!shore")
+    equal(table.concat(Results(world), " "), "quests:9562", "by its description")
+    equal(Palette(world).Window:GetRows()[1].Subtitle:GetText(), "Azuremyst Isle", "its zone when no objective matches")
+
+    Reopen(world)
+    world:Type("!moongraze")
+    equal(Palette(world).Window:GetRows()[1].Subtitle:GetText(), "Azuremyst Isle", "found by its title: its zone")
+end)

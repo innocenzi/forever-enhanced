@@ -4,6 +4,10 @@
 -- log's header it is under) as its grey line, and its level on the right,
 -- colored by difficulty, "Complete" under it once it is. After its prefix
 -- alone, every quest in the log's order; in every search, those matching.
+-- A quest is found by its title, and just below by its text: its
+-- description, its objectives, each objective's line ("Enchanted Skyleaper
+-- slain: 6/8"). Found by an objective's line alone, that line is its grey
+-- line instead, saying why it's listed.
 --
 -- Enter opens its details in the quest log: the objective tracker's header of the
 -- quest clicked through the palette's secure button (Blizzard's code then
@@ -55,6 +59,42 @@ local function TrackAction(questID)
     }
 end
 
+-- Each quest's description and objectives, folded, read once (they don't
+-- change; not kept while the client has no text for it yet): { [questID] =
+-- { description, objectives } }.
+local texts = {}
+
+-- What a quest is found by besides its title (ns:ScoreSearchWithAliases):
+-- its description, its objectives and their lines, folded; and its
+-- objectives' lines as written, in the same order after the first two.
+local function GetAliases(logIndex, questID)
+    local text = texts[questID]
+    if not text then
+        local description, objectives = GetQuestLogQuestText(logIndex)
+        text = { ns:FoldSearchText(description or ""), ns:FoldSearchText(objectives or "") }
+        if text[1] ~= "" or text[2] ~= "" then
+            texts[questID] = text
+        end
+    end
+    local aliases, lines = { text[1], text[2] }, {}
+    for _, objective in ipairs(C_QuestLog.GetQuestObjectives(questID) or {}) do
+        if objective.text and objective.text ~= "" then
+            table.insert(aliases, ns:FoldSearchText(objective.text))
+            table.insert(lines, objective.text)
+        end
+    end
+    return aliases, lines
+end
+
+-- The first objective's line `prepared` finds, as written; nil for none.
+local function MatchingLine(prepared, aliases, lines)
+    for index, line in ipairs(lines) do
+        if ns:ScoreSearch(prepared, aliases[index + 2], false) > 0 then
+            return line
+        end
+    end
+end
+
 local function Result(info, header, score)
     local questID = info.questID
     local complete = C_QuestLog.IsComplete(questID) == true
@@ -89,9 +129,18 @@ function Quests:Search(query)
         if info and info.isHeader then
             header = info.title
         elseif info and info.questID and info.title and not info.isHidden then
-            local score = prepared and ns:ScoreSearch(prepared, ns:FoldSearchText(info.title), true) or 0
+            local score, line = 0, nil
+            if prepared then
+                local name = ns:FoldSearchText(info.title)
+                local aliases, lines = GetAliases(index, info.questID)
+                score = ns:ScoreSearchWithAliases(prepared, name, aliases, true)
+                -- Found by its text alone: an objective's line says why.
+                if score > 0 and ns:ScoreSearch(prepared, name, true) == 0 then
+                    line = MatchingLine(prepared, aliases, lines)
+                end
+            end
             if not prepared or score > 0 then
-                table.insert(found, Result(info, header, score))
+                table.insert(found, Result(info, line or header, score))
             end
         end
     end
