@@ -132,13 +132,15 @@ local function DrawQuestMark(frame, record, status)
 end
 
 -- Draws the entry's icon on a frame of EntryRows:CreateFramedIcon, framed.
--- `round`: every icon in the ring (map pins, as the game's own). `status`: a
+-- `round`: every icon in the ring (map pins, as the game's own), but a
+-- quest's mark, which stands alone (an object giving quests). `status`: a
 -- quest's (Available's), when already known, else read for its mark.
 function Describe:DrawFramedIcon(frame, kind, record, round, status)
     local mark = self:SetIcon(frame.Icon, kind, record)
     if mark then
         local quest = kind == "quest" and record or nil
         DrawQuestMark(frame, quest, quest and status)
+        round = false
     else
         EntryRows:SetMark(frame, nil, nil)
     end

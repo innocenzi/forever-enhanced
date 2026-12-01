@@ -66,6 +66,8 @@ local function UseData(world)
         "2001\tCooking Fire\t5\t5@30,30\t\t\t\t\t8\t\t4",
         "2002\tCooking Fire\t1\t1@80,80;20,20\t\t\t\t\t8\t\t4",
         "3001\tMailbox\t5\t5@50,50\t\t\t\t\t19",
+        -- A poster giving a quest.
+        "4001\tWanted Poster\t5\t5@60,60\t166",
     })
     data.FOCI = Lines({ "4\tCooking Fire\t2550" })
     data.SORTS = Lines({ "262\tPriest" })
@@ -975,6 +977,21 @@ test("portraits sit in the Adventure Guide's ring, markers too, their tooltip as
         table.concat(world.tooltipLines, "\n"):find(world.L["interface.encyclopedia.pinRemove"], 1, true),
         "what clicks do"
     )
+end)
+
+test("an object giving quests is pinned with the quest's mark alone, never ringed", function(world)
+    Open(world)
+    Encyclopedia(world):Open("object", 4001)
+    world:ClickFrame(Encyclopedia(world).Places:GetRows()[1])
+    local marker
+    for _, pin in ipairs(WorldMapFrame.pins) do
+        if pin.template == "ForeverEnhancedEncyclopediaPinTemplate" then
+            marker = pin
+        end
+    end
+    assert(marker, "a marker")
+    expect(marker.Mark:IsShown(), "the quest's mark")
+    expect(not marker.Ring:IsShown() and not marker.Border:IsShown(), "unframed")
 end)
 
 test("spawns closer than a marker's width are one marker, counting them", function(world)
