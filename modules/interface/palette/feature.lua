@@ -29,6 +29,8 @@
 --   search.lua    what the typed text lists: a plugin's alone after its
 --                 prefix, else every search's sections
 --   window.lua    the palette: text, results, keys, the Enter override
+--   actions.lua   the picked result's actions (the palette key again), and
+--                 Link in chat for anything with a link
 
 local _, ns = ...
 

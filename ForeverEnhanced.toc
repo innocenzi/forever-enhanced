@@ -208,6 +208,7 @@ modules\interface\palette\commands.lua
 modules\interface\palette\store.lua
 modules\interface\palette\search.lua
 modules\interface\palette\window.lua
+modules\interface\palette\actions.lua
 modules\interface\palette\plugins\commands.lua
 modules\interface\encyclopedia\feature.lua
 modules\interface\encyclopedia\locales.lua

@@ -61,7 +61,14 @@
 --                      clickButton = frame clicks it, through the palette's
 --                      secure button
 --   run = function     our own code, for our own windows only
---   keepOpen           (run only) the palette stays open and redraws.
+--   keepOpen           (run only) the palette stays open and redraws
+--   after = function   (binding, click and secure actions) our code, on the
+--                      frame after the game ran it (Link in chat: the
+--                      game's OPENCHAT, then the link put in the chat box)
+--   checked            true or false: a check mark (or its empty box)
+--                      before its title, for a value among others
+--   OnStep(delta)      Left (-1) and Right (1) change its value, the
+--                      palette redrawn (a slider's).
 
 local _, ns = ...
 
@@ -180,6 +187,11 @@ end
 -- One action resolved for `subject`, or nil when a function field returns nil.
 local function Resolve(action, subject)
     local resolved = { id = action.id, title = ns.L[action.text], keepOpen = action.keepOpen }
+    if action.fields.after then
+        resolved.after = function()
+            action.fields.after(subject)
+        end
+    end
     for _, kind in ipairs(ACTION_KINDS) do
         local field = action.fields[kind]
         if kind == "run" and field then

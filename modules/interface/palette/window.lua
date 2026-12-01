@@ -79,6 +79,8 @@ local closing = false
 local releaseKey
 local releaseDeadline = 0
 local releaseWatcher
+-- What an action passed through to the game runs once it did (its `after`).
+local pendingAfter
 -- Each entry's actions, resolved once per list.
 local actionsCache = setmetatable({}, { __mode = "k" })
 
@@ -122,7 +124,7 @@ end
 -- The action Enter runs now: the one picked among the actions while they
 -- show, else the picked result's first.
 local function GetEnterAction()
-    if Palette.Actions and Palette.Actions:IsShown() then
+    if Palette.Actions:IsShown() then
         return Palette.Actions:GetSelected()
     end
     local entry = GetSelected()
@@ -161,7 +163,7 @@ local function OnRowEnter(row)
         return
     end
     -- While the actions show, the mouse leaves the pick alone.
-    if not (Palette.Actions and Palette.Actions:IsShown()) then
+    if not Palette.Actions:IsShown() then
         Window:Select(row.index)
     end
     if entry.result.OnEnter then
@@ -173,10 +175,13 @@ local function OnRowClick(row, mouseButton)
     if not row.entry then
         return
     end
+    if Palette.Actions:IsShown() then
+        Palette.Actions:Hide()
+    end
     Window:Select(row.index)
     -- Right Click: its actions (Enter runs one: a click can't reach the bindings).
-    if mouseButton == "RightButton" and Palette.Actions then
-        Palette.Actions:Toggle()
+    if mouseButton == "RightButton" then
+        Palette.Actions:Show()
     end
 end
 
@@ -332,9 +337,10 @@ end
 local function Update(keepPicked)
     local picked = keepPicked and GetSelected()
     local keptOffset = offset
-    if Palette.Actions then
-        Palette.Actions:Hide()
-    end
+    -- An action keeping the palette open leaves its list open, on it.
+    local _, keptAction = Palette.Actions:GetTitles()
+    keptAction = keepPicked and keptAction
+    Palette.Actions:Hide()
     items, emptyStatus, searchedPlugin = Palette.Search:Find(input:GetText())
     selected, offset = NextEntry(1, 1), 0
     for index, item in ipairs(picked and items or {}) do
@@ -346,6 +352,12 @@ local function Update(keepPicked)
         ScrollTo(selected)
     end
     Draw()
+    if keptAction and picked and GetSelected() and GetSelected().key == picked.key then
+        actionsCache[GetSelected()] = nil
+        if Palette.Actions:Show(keptAction) then
+            return
+        end
+    end
     Window:SyncOverride()
 end
 
@@ -399,6 +411,12 @@ local function HideForRelease()
     frame:Hide() -- closing still set: the edit box losing the focus leaves the overrides
     closing = false
     releaseWatcher:Show()
+    if pendingAfter then
+        local after = pendingAfter
+        pendingAfter = nil
+        -- An error is reported.
+        securecallfunction(after)
+    end
 end
 
 -- Enter: the game runs a binding or secure action once the key passes
@@ -422,6 +440,7 @@ local function Run(key)
         return false
     end
     closing = true
+    pendingAfter = action.after
     releaseKey = key
     releaseDeadline = GetTime() + RELEASE_TIMEOUT
     C_Timer.After(0, HideForRelease)
@@ -438,10 +457,10 @@ local function OnKeyDown(self, key)
         passThrough = Run(key)
     elseif IsPaletteKey(key) then
         -- Again: the picked result's actions, else the palette closes.
-        if not (actions and actions:Toggle()) then
+        if not actions:Toggle() then
             Window:Close()
         end
-    elseif actions and actions:IsShown() and actions:OnKeyDown(key) then
+    elseif actions:IsShown() and actions:OnKeyDown(key) then
         passThrough = false
     elseif key == "UP" or (key == "TAB" and IsShiftKeyDown()) then
         Move(-1)
@@ -462,7 +481,7 @@ local function OnTextChanged(self, userInput)
 end
 
 local function OnEscapePressed()
-    if Palette.Actions and Palette.Actions:IsShown() then
+    if Palette.Actions:IsShown() then
         Palette.Actions:Hide()
         Window:SyncOverride()
         return
@@ -617,9 +636,7 @@ function Window:Close()
     end
     listener:Stop()
     releaseWatcher:Hide()
-    if Palette.Actions then
-        Palette.Actions:Hide()
-    end
+    Palette.Actions:Hide()
     ClearOverrideBindings(frame)
     frame:Hide()
     input:ClearFocus()

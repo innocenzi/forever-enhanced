@@ -637,3 +637,142 @@ test("each plugin's options are on the palette's page, labeled with its title", 
         "its title"
     )
 end)
+
+-- Actions -----------------------------------------------------------------------------
+
+-- A plugin finding one result, Hogger, with `actions`, about `subject`.
+local function AddHogger(world, actions, subject)
+    return AddTestPlugin(world, {
+        Search = function(query)
+            if query == "" then
+                return {}
+            end
+            return { { id = "hogger", title = "Hogger", actions = actions, subject = subject } }
+        end,
+    })
+end
+
+local function ActionTitles(world)
+    local titles, picked = Palette(world).Actions:GetTitles()
+    return table.concat(titles, ", "), picked
+end
+
+test("the palette key again lists the picked result's actions, Enter runs the one picked", function(world)
+    local ran = {}
+    local function Action(id)
+        return {
+            id = id,
+            title = id,
+            run = function()
+                table.insert(ran, id)
+            end,
+        }
+    end
+    AddHogger(world, { Action("open"), Action("track"), Action("share") })
+    Open(world)
+    world:Type("$hog")
+    world:PressKey(KEY)
+    expect(IsOpen(world), "the palette stays")
+    local titles, picked = ActionTitles(world)
+    equal(titles, "open, track, share", "its actions")
+    equal(picked, 1, "the first picked")
+    world:PressKey("DOWN")
+    _, picked = ActionTitles(world)
+    equal(picked, 2, "Down picks among them")
+
+    world:PressKey(KEY)
+    expect(not Palette(world).Actions:IsShown(), "the key again closes them")
+    expect(IsOpen(world), "not the palette")
+    world:PressKey(KEY)
+    world:PressKey("ESCAPE")
+    expect(not Palette(world).Actions:IsShown() and IsOpen(world), "Escape closes them first")
+
+    world:PressKey(KEY)
+    world:PressKey("DOWN")
+    world:PressKey("DOWN")
+    Enter(world)
+    equal(table.concat(ran, ", "), "share", "the picked action ran")
+    expect(not IsOpen(world), "closed")
+end)
+
+test("typing closes the actions and searches on", function(world)
+    AddHogger(world, { { id = "a", title = "a", run = print }, { id = "b", title = "b", run = print } })
+    Open(world)
+    world:Type("$hog")
+    world:PressKey(KEY)
+    world:Type("g")
+    expect(not Palette(world).Actions:IsShown(), "closed")
+    expect(IsOpen(world), "still searching")
+end)
+
+test("with no action but Enter's, the palette key closes the palette", function(world)
+    Open(world)
+    world:PressKey(KEY)
+    expect(not IsOpen(world), "closed")
+end)
+
+test("an action keeping the palette open leaves the list on it", function(world)
+    local checked = false
+    AddHogger(world, {
+        { id = "open", title = "open", run = print },
+        {
+            id = "toggle",
+            title = "toggle",
+            keepOpen = true,
+            run = function()
+                checked = not checked
+            end,
+        },
+    })
+    Open(world)
+    world:Type("$hog")
+    world:PressKey(KEY)
+    world:PressKey("DOWN")
+    Enter(world)
+    expect(checked, "ran")
+    expect(IsOpen(world), "the palette stays")
+    local _, picked = ActionTitles(world)
+    equal(picked, 2, "its list too, on it")
+end)
+
+test("other features' actions follow a result's own, by what it is", function(world)
+    local opened
+    local subject = { kind = "item", id = 2589, link = "[Linen Cloth]" }
+    AddHogger(world, { { id = "open", title = "open", run = print } }, subject)
+    world.ns:AddPaletteAction(Palette(world), {
+        id = "test",
+        kinds = { item = true },
+        run = function(about)
+            opened = about.id .. " " .. about.plugin
+        end,
+    })
+    world.ns:AddPaletteAction(Palette(world), { id = "never", kinds = { quest = true }, run = print })
+    Open(world)
+    world:Type("$hog")
+    world:PressKey(KEY)
+    equal(
+        ActionTitles(world),
+        "open, "
+            .. world.L["interface.palette.actions.link"]
+            .. ", "
+            .. world.L["interface.encyclopedia.open"]
+            .. ", interface.palette.actions.test",
+        "its own, then the others by order: Link in chat, Open in encyclopedia, the test's"
+    )
+    world:PressKey("UP")
+    Enter(world)
+    equal(opened, "2589 test", "run with its subject")
+end)
+
+test("Link in chat opens the chat box from Enter, then puts the link in it", function(world)
+    world:Bind("ENTER", "OPENCHAT")
+    local subject = { kind = "item", id = 2589, link = "[Linen Cloth]" }
+    AddHogger(world, { { id = "open", title = "open", run = print } }, subject)
+    Open(world)
+    world:Type("$hog")
+    world:PressKey(KEY)
+    world:PressKey("DOWN")
+    Enter(world)
+    equal(Ran(world), "OPENCHAT", "the game opened the chat box")
+    equal(world.chatLinks[#world.chatLinks], "[Linen Cloth]", "the link in it")
+end)

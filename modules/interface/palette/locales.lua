@@ -15,6 +15,7 @@ ns:RegisterLocale("enUS", {
     ["interface.palette.pluginPrefix"] = "Prefix",
     ["interface.palette.pluginPrefix.tooltip"] = "Typed first, lists only its results.",
     ["interface.palette.actions.run"] = "Run",
+    ["interface.palette.actions.link"] = "Link in chat",
 
     ["interface.palette.plugins.commands"] = "Commands",
     ["interface.palette.plugins.commands.tooltip"] = "Finds windows, the interface's toggles and other features' windows.",
@@ -140,6 +141,7 @@ ns:RegisterLocale("frFR", {
     ["interface.palette.pluginPrefix"] = "Préfixe",
     ["interface.palette.pluginPrefix.tooltip"] = "Tapé en premier, n’affiche que ses résultats.",
     ["interface.palette.actions.run"] = "Exécuter",
+    ["interface.palette.actions.link"] = "Lier dans la discussion",
 
     ["interface.palette.plugins.commands"] = "Commandes",
     ["interface.palette.plugins.commands.tooltip"] = "Trouve les fenêtres, les éléments de l’interface et les fenêtres des autres fonctionnalités.",
