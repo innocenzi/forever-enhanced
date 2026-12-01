@@ -452,7 +452,9 @@ end
 -- for a skill line when first asked for }.
 local spells
 
-local function ReadSpells()
+-- `step`, if given, is called after each line: the index's build paces a
+-- first read over frames (ForEachSpell).
+local function ReadSpells(step)
     local text = Encyclopedia.Data.SPELLS
     if spells and spells.text == text then
         return spells
@@ -467,6 +469,9 @@ local function ReadSpells()
             spells.skillLines[id] = skillLine
             spells.ofSkill[skillLine] = spells.ofSkill[skillLine] or {}
             table.insert(spells.ofSkill[skillLine], id)
+        end
+        if step then
+            step()
         end
     end
     return spells
@@ -591,9 +596,10 @@ function Database:GetSkillName(skillLine)
     return self:IsAvailable() and SkillName(skillLine) or nil
 end
 
--- Calls callback(spellID, skillLine) for each spell the database lists, in ID order.
-function Database:ForEachSpell(callback)
-    local read = ReadSpells()
+-- Calls callback(spellID, skillLine) for each spell the database lists, in
+-- ID order; `step()`, if given, for each line read first (pacing).
+function Database:ForEachSpell(callback, step)
+    local read = ReadSpells(step)
     for _, id in ipairs(read.ids) do
         callback(id, read.skillLines[id])
     end

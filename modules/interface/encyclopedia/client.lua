@@ -61,7 +61,7 @@ end
 function ClientSpells:ForEachName(_, callback)
     Encyclopedia.Database:ForEachSpell(function(spellID, skillLine)
         callback(spellID, C_Spell.GetSpellName(spellID), nil, skillLine)
-    end)
+    end, callback)
 end
 
 function ClientSpells:Get(_, spellID)

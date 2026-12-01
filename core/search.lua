@@ -55,6 +55,28 @@ local function Words(text)
     return words
 end
 
+-- The bytes ending a word (a space, punctuation), as Words splits text.
+local SEPARATORS = {}
+for byte = 0, 127 do
+    SEPARATORS[byte] = string.char(byte):find("[%s%p]") ~= nil
+end
+
+-- How `word` (no space or punctuation in it) is in `text`, from `position`
+-- (its first place there) on: the start of the text, of one of its words
+-- (after a space or punctuation), or anywhere; one find per place, no copy.
+local function PlaceOf(word, text, position)
+    if position == 1 then
+        return MATCH.prefix
+    end
+    while position do
+        if SEPARATORS[text:byte(position - 1)] then
+            return MATCH.words
+        end
+        position = text:find(word, position + 1, true)
+    end
+    return MATCH.substring
+end
+
 -- Whether each of `queryWords` starts one of `words`, each word used once.
 local function WordsMatch(queryWords, words)
     local used = {}
@@ -99,7 +121,9 @@ end
 
 -- Folded `query` (not "") prepared for scoring many texts: its words split once.
 function ns:PrepareSearch(query)
-    return { text = query, words = Words(query) }
+    local words = Words(query)
+    -- One word, the whole query: every match is a place of it (PlaceOf).
+    return { text = query, words = words, single = #words == 1 and words[1] == query }
 end
 
 -- Whether every word of the query is somewhere in `text`: needed by every
@@ -119,6 +143,14 @@ end
 function ns:ScoreSearch(query, text, withLetters)
     if type(query) == "string" then
         query = self:PrepareSearch(query)
+    end
+    -- Searches run over tens of thousands of texts: one word is found once.
+    if query.single then
+        local position = text:find(query.text, 1, true)
+        if position then
+            return PlaceOf(query.text, text, position)
+        end
+        return withLetters and LettersMatch(query.text, text) and MATCH.letters or 0
     end
     if not withLetters and not HoldsWords(query.words, text) then
         return 0
@@ -146,11 +178,13 @@ function ns:ScoreSearchWithAliases(query, name, aliases, withLetters)
         query = self:PrepareSearch(query)
     end
     local score = self:ScoreSearch(query, name, withLetters)
+    -- No table made for none or one: this runs over tens of thousands of texts.
     if type(aliases) == "string" then
-        aliases = { aliases }
-    end
-    for _, alias in ipairs(aliases or {}) do
-        score = math.max(score, self:ScoreSearch(query, alias, false) - ALIAS_PENALTY)
+        return math.max(score, self:ScoreSearch(query, aliases, false) - ALIAS_PENALTY)
+    elseif aliases then
+        for _, alias in ipairs(aliases) do
+            score = math.max(score, self:ScoreSearch(query, alias, false) - ALIAS_PENALTY)
+        end
     end
     return score
 end

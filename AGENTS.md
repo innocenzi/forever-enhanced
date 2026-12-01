@@ -107,6 +107,7 @@ Handlers are registered at file load; core only calls those of active features (
 - Drive and inspect the client through `world` (`world:AltClick(slot)`, `world:Fire(event)`, `world:Elapse(seconds)`, `world:Bag()`, ...). Extend `tests/wow.lua` when a feature uses an API it lacks.
 - Compare player-facing text through `world.L[...]`, never literal strings.
 - The fake client counts the clicks and key presses running (`world.hardware`: `ClickFrame`, `SendKey`, `world:ClickMenuEntry`); calls the client only runs from one (`C_FriendList.SendWho`) assert it. `run.lua` loads `Bindings.xml`: a key bound to one of its bindings (`world:Bind`, `world:PressKey`) runs its body.
+- Work over many entries (the encyclopedia index's build and searches) is paced by time: it reads `debugprofilestop()` every few dozen steps and yields past a few milliseconds a frame. The fake client's clock moves `world.profileTick` ms per read (about what as many index entries cost in game), so pacing is the same on every machine; a test waiting for such work steps frames (`world:NextFrame()`).
 - The fake client models behaviors measured in game (e.g. a sort lands in one `BAG_UPDATE_DELAYED`, slots unlock before positions update). Keep it faithful, and tell the user what to check in game when a change depends on client behavior.
 
 ## Packaging

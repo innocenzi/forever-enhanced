@@ -10,9 +10,11 @@
 --                  sets entries apart, such as a spell's skill line; side:
 --                  "A" or "H" for an entry of one faction only, a quest's,
 --                  ranked after the others for the other faction), from
---                  the index's coroutine, which yields between calls;
---                  callback() alone, for each step of work done before (a
---                  table built once), only lets the index pace itself.
+--                  the index's coroutine, which may yield in any call
+--                  (once it has used its share of the frame); callback()
+--                  alone, for each step of work done before (a table built
+--                  once, a line read), only lets the index pace itself: a
+--                  source never does much between two calls.
 --                  Unset: it names none.
 --   Get(kind, id)  a partial record of the entry, or nil: plain fields and
 --                  links (kinds.lua).

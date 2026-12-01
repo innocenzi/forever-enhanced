@@ -162,9 +162,13 @@ local function Search()
         return
     end
     local text = searchBox:GetText()
+    local found, count = Encyclopedia.Index:Search(text, kindFilter)
+    if not found then
+        return -- searching over frames: the list stays until it's done (OnSearched)
+    end
     local fromTop = text ~= searchedText or kindFilter ~= searchedKind
     searchedText, searchedKind = text, kindFilter
-    results, total = Encyclopedia.Index:Search(text, kindFilter)
+    results, total = found, count
     if ns:FoldSearchText(text) == "" then
         results = RecentItems()
     end
@@ -306,9 +310,12 @@ end
 
 Window:RegisterTab(SearchTab)
 
--- Built: results found while it loaded now find everything.
-Encyclopedia.Index:OnReady(function()
+-- Built (results found while it loaded now find everything), or a search
+-- done over frames.
+local function OnIndexChanged()
     if IsShown() then
         QueueSearch()
     end
-end)
+end
+Encyclopedia.Index:OnReady(OnIndexChanged)
+Encyclopedia.Index:OnSearched(OnIndexChanged)

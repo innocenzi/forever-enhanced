@@ -56,8 +56,11 @@ ns:AddPalettePlugin(Encyclopedia, {
         if not Encyclopedia.Index:IsReady() then
             return nil
         end
-        local found = {}
         local entries = Encyclopedia.Index:Search(query)
+        if not entries then
+            return nil -- searching over frames (OnSearched below)
+        end
+        local found = {}
         for index = 1, math.min(#entries, MAX_ENTRIES) do
             local entry = entries[index]
             local record = Encyclopedia.Sources:Get(entry.kind, entry.id)
@@ -69,11 +72,14 @@ ns:AddPalettePlugin(Encyclopedia, {
     end,
 })
 
-Encyclopedia.Index:OnReady(function()
+-- Built, or a search done over frames: the palette lists what it finds.
+local function Refresh()
     if Encyclopedia:IsActive() then
         ns:RefreshPalettePlugins()
     end
-end)
+end
+Encyclopedia.Index:OnReady(Refresh)
+Encyclopedia.Index:OnSearched(Refresh)
 
 -- Open in encyclopedia, among the actions of other plugins' items and quests.
 ns:AddPaletteAction(Encyclopedia, {

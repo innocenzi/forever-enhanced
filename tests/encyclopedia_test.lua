@@ -451,10 +451,23 @@ test("the generated database holds the Deadmines' last quest, in the client's la
     end
     expect(index:IsReady(), "built in " .. frames .. " frames")
     expect(frames > 20, "over many frames")
-    local found = index:Search("edwin vancleef")
+    -- A search through the whole index goes on over frames too.
+    local function SearchOverFrames(text, kind)
+        local found = index:Search(text, kind)
+        local searchFrames = 0
+        while not found and searchFrames < 500 do
+            world:NextFrame()
+            searchFrames = searchFrames + 1
+            found = index:Search(text, kind)
+        end
+        expect(searchFrames > 0, "over frames: " .. text)
+        return found
+    end
+    local found = SearchOverFrames("edwin vancleef")
     equal(found[1] and found[1].kind .. ":" .. found[1].id, "npc:639", "found by name")
-    local byTitle = index:Search(TEST_LOCALE == "frFR" and "caid defias" or "defias kingpin", "npc")
+    local byTitle = SearchOverFrames(TEST_LOCALE == "frFR" and "caid defias" or "defias kingpin", "npc")
     equal(byTitle[1] and byTitle[1].id, 639, "and by his title, typed with plain spaces")
+    equal(index:Search("edwin vancleef")[1].id, 639, "kept: found again at once")
 end)
 
 test("the generated database's quests say what they ask of the character, elite and repeatable ones", function(world)
