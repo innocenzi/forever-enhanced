@@ -19,7 +19,7 @@ local GAP = 4
 local GROUP_GAP = 10
 -- The texts sit this far below the bar's middle: the divider takes its top
 -- pixel, and small fonts leave more room above their letters than below.
-local TEXT_Y = -2
+local TEXT_Y = -1.5
 local SEPARATOR_HEIGHT = 12
 local FLASH_SECONDS = 0.6
 
