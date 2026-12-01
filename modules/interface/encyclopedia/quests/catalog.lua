@@ -2,8 +2,10 @@
 -- of each zone and category, and who gives them, read as the tab first shows
 -- and kept until the part goes off (or our data changes).
 --
--- Built over frames (BATCH lines a frame, from a coroutine, as the search
--- index is), with the list saying it loads: one pass over QUESTS, then one
+-- Built over frames from a coroutine, as the search index is: it yields
+-- once it has used its share of a frame (BUDGET_MS, measured with
+-- debugprofilestop), most lines being cheap (a skipped item's), and the list
+-- says it loads meanwhile. One pass over QUESTS, then one
 -- over the givers, NPCS, OBJECTS and ITEMS, splitting only the lines of
 -- quest givers, and on a French client one over NAMES for the names in its
 -- language. Nothing else is read for a quest afterwards: a pass over every
@@ -36,7 +38,10 @@ Encyclopedia.QuestsTab = QuestsTab
 local Catalog = {}
 QuestsTab.Catalog = Catalog
 
-local BATCH = 300
+-- A frame's share for the build, in milliseconds, and how many lines
+-- between two looks at the clock.
+local BUDGET_MS = 4
+local CHECK_EVERY = 16
 local REFERENCES = { n = "npc", o = "object", i = "item" }
 local TABLES = { "QUESTS", "NPCS", "OBJECTS", "ITEMS", "NAMES", "SORTS" }
 
@@ -123,12 +128,15 @@ end
 
 -- Building ------------------------------------------------------------------------
 
-local count = 0
+-- Lines read since the build started, and when its frame's share began.
+local count, started = 0, 0
 
+-- After each line: past the frame's share, the rest waits for the next frame.
 local function Step()
     count = count + 1
-    if count % BATCH == 0 then
+    if count % CHECK_EVERY == 0 and debugprofilestop() - started > BUDGET_MS then
         coroutine.yield()
+        started = debugprofilestop()
     end
 end
 
@@ -178,11 +186,15 @@ end
 -- their dungeon. `columns`: { spawns, dungeon }, their places after the ID.
 local function ReadGivers(built, text, letter, columns)
     local wanted = built.wanted[letter]
-    -- Each match takes its whole line: the next one starts at the next line's ID.
-    for id, rest in (text or ""):gmatch("(%d+)\t([^\n]*)") do
+    text = text or ""
+    -- Each match takes its whole line (the next one starts at the next
+    -- line's ID), keeping only where its fields start: most lines aren't a
+    -- giver's, and copying them all would leave tens of thousands of strings
+    -- to collect.
+    for id, start in text:gmatch("(%d+)\t()[^\n]*") do
         local key = wanted[tonumber(id)]
         if key then
-            local fields = Fields(rest)
+            local fields = Fields(text:match("^[^\n]*", start))
             local giver = built.givers[key]
             giver.name = Text(fields[1])
             if columns then
@@ -285,6 +297,7 @@ local function FileQuests(built)
 end
 
 local function Build(built)
+    started = debugprofilestop()
     local data = Encyclopedia.Data
     ReadCategories(built)
     for line in (data.QUESTS or ""):gmatch("[^\n]+") do
