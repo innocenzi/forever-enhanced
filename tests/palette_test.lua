@@ -450,12 +450,17 @@ test("the empty text names the prefixes of plugins kept out of every search", fu
     Open(world)
     local placeholder = world.L["interface.palette.placeholder"]
         .. " "
-        .. PARENS_TEMPLATE:format("? " .. world.L["interface.encyclopedia.plugins.encyclopedia"])
+        .. PARENS_TEMPLATE:format(
+            "? "
+                .. world.L["interface.encyclopedia.plugins.encyclopedia"]
+                .. ", # "
+                .. world.L["interface.palette.plugins.settings"]
+        )
     local found = false
     for _, fontString in ipairs(world.fontStrings) do
         found = found or (fontString:IsVisible() and fontString.text == placeholder)
     end
-    expect(found, "the encyclopedia's")
+    expect(found, "the encyclopedia's and the options'")
 end)
 
 test("the longest prefix wins", function(world)
@@ -846,4 +851,95 @@ test("a quest is tracked or untracked from its actions, the palette left open", 
     equal(titles[2], world.L["interface.palette.actions.untrack"], "now untracked from there")
     Enter(world)
     expect(C_QuestLog.GetQuestWatchType(176) == nil, "untracked")
+end)
+
+-- Options -------------------------------------------------------------------------
+
+-- Types "#<label>" and picks the option at `path` among the results.
+local function PickOption(world, label, path)
+    Open(world)
+    world:Type("#" .. label)
+    local keys, picked = Results(world)
+    local target = "settings:" .. path
+    for _ = 1, #keys do
+        if picked == target then
+            return true
+        end
+        world:PressKey("DOWN")
+        _, picked = Results(world)
+    end
+    return false
+end
+
+local function PickedRow(world)
+    local _, picked = Palette(world).Window:GetResults()
+    for _, row in ipairs(Palette(world).Window:GetRows()) do
+        if row.entry.key == picked then
+            return row
+        end
+    end
+end
+
+-- The first setting of `settingType` the player can change now.
+local function FindSetting(world, settingType)
+    for _, setting in ipairs(world.ns.SettingsPanel:GetAllSettings()) do
+        local entry = setting.entry
+        if entry and entry.type == settingType and world.ns.SettingsPanel:IsSettingInEffect(setting.feature, entry) then
+            return setting, world.L[world.ns.SettingsPanel:GetLabelKey(setting.feature, entry)]
+        end
+    end
+end
+
+test("Enter flips an option's checkbox, the palette left open", function(world)
+    local path = "interface.encyclopedia.itemMenu"
+    expect(PickOption(world, world.L[path], path), "found by its label")
+    local row = PickedRow(world)
+    expect(row.Toggle:IsShown() and row.ToggleCheck:IsShown(), "its checkbox, checked")
+    equal(
+        row.Subtitle:GetText(),
+        world.L["interface.encyclopedia.title"] .. " " .. PARENS_TEMPLATE:format(world.L["core.pages.interface"]),
+        "its feature and page"
+    )
+    Enter(world)
+    equal(world:Setting(path):GetValue(), false, "unchecked")
+    expect(IsOpen(world), "still open")
+    expect(not PickedRow(world).ToggleCheck:IsShown(), "drawn unchecked")
+    Enter(world)
+    equal(world:Setting(path):GetValue(), true, "checked again")
+end)
+
+test("Enter lists a dropdown's choices, the one chosen picked, and picks another", function(world)
+    local setting, label = FindSetting(world, "dropdown")
+    local entry = setting.entry
+    expect(PickOption(world, label, setting.path), "found")
+    Enter(world)
+    local titles, picked = Palette(world).Actions:GetTitles()
+    local current
+    for index, option in ipairs(entry.options) do
+        if option == setting.feature.db[entry.key] then
+            current = index
+        end
+    end
+    equal(picked, current, "the choice made picked")
+    equal(#titles, #entry.options + 1, "every choice, and Open in Options")
+    local target = current % #entry.options + 1
+    for _ = current, target - 1 + (target < current and #entry.options or 0) do
+        world:PressKey("DOWN")
+    end
+    Enter(world)
+    equal(setting.feature.db[entry.key], entry.options[target], "another chosen")
+    expect(Palette(world).Actions:IsShown(), "the choices still listed")
+end)
+
+test("an option that can't be changed now is grey, and Enter opens its page of Options", function(world)
+    local path = "interface.palette.encyclopediaPrefix"
+    world:Setting("interface.palette.encyclopedia"):SetValue(false)
+    local label = world.L["interface.palette.pluginPrefix"]
+    expect(PickOption(world, label, path), "found")
+    local row = PickedRow(world)
+    local color = row.Name.textColor
+    equal(color.r .. " " .. color.g .. " " .. color.b, "0.5 0.5 0.5", "grey")
+    Enter(world)
+    equal(world.openedSettings, world.L["core.pages.interface"], "Options on its page")
+    expect(not IsOpen(world), "closed")
 end)

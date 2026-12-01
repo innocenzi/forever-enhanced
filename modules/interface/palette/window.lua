@@ -427,6 +427,11 @@ local function Run(key)
     if not action or not entry then
         return false
     end
+    -- A dropdown's choices: Enter lists them.
+    if entry.result.listsActions and not Palette.Actions:IsShown() then
+        Palette.Actions:Show()
+        return false
+    end
     Palette.Store:Remember(entry.plugin.id, tostring(entry.result.id))
     if action.run then
         if action.keepOpen then

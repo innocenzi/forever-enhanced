@@ -19,6 +19,10 @@ ns:RegisterLocale("enUS", {
     ["interface.palette.actions.questLog"] = "Show in quest log",
     ["interface.palette.actions.track"] = "Track",
     ["interface.palette.actions.untrack"] = "Untrack",
+    ["interface.palette.actions.options"] = "Open in Options",
+    ["interface.palette.actions.reset"] = "Reset to default",
+    ["interface.palette.actions.check"] = "Turn on",
+    ["interface.palette.actions.uncheck"] = "Turn off",
 
     ["interface.palette.plugins.commands"] = "Commands",
     ["interface.palette.plugins.commands.tooltip"] = "Finds windows, the interface's toggles and other features' windows.",
@@ -27,6 +31,13 @@ ns:RegisterLocale("enUS", {
     ["interface.palette.plugins.quests.tooltip"] = "Finds the quests in your quest log.",
     ["interface.palette.plugins.quests.placeholder"] = "Search your quest log",
     ["interface.palette.quests.complete"] = "Complete",
+    ["interface.palette.plugins.settings"] = "Options",
+    ["interface.palette.plugins.settings.tooltip"] = "Finds Forever Enhanced's options, and changes them from the palette.",
+    ["interface.palette.plugins.settings.placeholder"] = "Search the options",
+    -- A list of choices' value: how many are checked, of how many.
+    ["interface.palette.settings.chosen"] = "%d/%d",
+    -- A slider's value among its actions, changed with Left and Right.
+    ["interface.palette.settings.step"] = "Value: %s",
 
     -- A command's grey line: what it is.
     ["interface.palette.groups.window"] = "Window",
@@ -152,6 +163,10 @@ ns:RegisterLocale("frFR", {
     ["interface.palette.actions.questLog"] = "Afficher dans le journal de quêtes",
     ["interface.palette.actions.track"] = "Suivre",
     ["interface.palette.actions.untrack"] = "Ne plus suivre",
+    ["interface.palette.actions.options"] = "Ouvrir dans les Options",
+    ["interface.palette.actions.reset"] = "Rétablir la valeur par défaut",
+    ["interface.palette.actions.check"] = "Activer",
+    ["interface.palette.actions.uncheck"] = "Désactiver",
 
     ["interface.palette.plugins.commands"] = "Commandes",
     ["interface.palette.plugins.commands.tooltip"] = "Trouve les fenêtres, les éléments de l’interface et les fenêtres des autres fonctionnalités.",
@@ -160,6 +175,11 @@ ns:RegisterLocale("frFR", {
     ["interface.palette.plugins.quests.tooltip"] = "Trouve les quêtes de votre journal de quêtes.",
     ["interface.palette.plugins.quests.placeholder"] = "Chercher dans votre journal de quêtes",
     ["interface.palette.quests.complete"] = "Terminée",
+    ["interface.palette.plugins.settings"] = "Options",
+    ["interface.palette.plugins.settings.tooltip"] = "Trouve les options de Forever Enhanced, et les modifie depuis la palette.",
+    ["interface.palette.plugins.settings.placeholder"] = "Chercher dans les options",
+    ["interface.palette.settings.chosen"] = "%d/%d",
+    ["interface.palette.settings.step"] = "Valeur\194\160: %s",
 
     ["interface.palette.groups.window"] = "Fenêtre",
     ["interface.palette.groups.profession"] = "Métier",

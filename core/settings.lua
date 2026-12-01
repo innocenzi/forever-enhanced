@@ -455,6 +455,8 @@ local controls = {
 }
 
 local rootCategory
+-- Each page's category, by page id.
+local categoriesByPage = {}
 -- Registered settings by path ("<module>.<feature>.<key>"): Quick setup
 -- changes values through them, so controls and callbacks follow.
 local settingsByPath = {}
@@ -722,6 +724,7 @@ end
 -- they would read as settings of that header's feature.
 local function AddPage(page)
     local category = Settings.RegisterVerticalLayoutSubcategory(rootCategory, L["core.pages." .. page.id])
+    categoriesByPage[page.id] = category
     for _, feature in ipairs(page.sortedFeatures) do
         if #feature.settings == 0 then
             AddFeatureToggle(category, feature, L[feature:GetLocaleKey("title")])
@@ -842,6 +845,32 @@ function SettingsPanel:GetAddOnPages()
         end
     end
     return pages
+end
+
+-- Our page `pageID` (an id of ns.PAGES) of Options.
+function SettingsPanel:OpenPage(pageID)
+    self:Open(categoriesByPage[pageID]:GetID())
+end
+
+-- Every setting of the pages, in their order: { feature, entry, path, page }
+-- (entry nil for a feature's own checkbox, path "<module>.<feature>.enabled";
+-- page: its id). Key bindings aside: the game saves them.
+function SettingsPanel:GetAllSettings()
+    local all = {}
+    for _, page in ns:EnumeratePages() do
+        for _, feature in ipairs(page.sortedFeatures) do
+            table.insert(all, { feature = feature, path = feature:GetLocaleKey("enabled"), page = page.id })
+            for _, entry in ipairs(feature.settings) do
+                if entry.type ~= "binding" then
+                    table.insert(
+                        all,
+                        { feature = feature, entry = entry, path = feature:GetLocaleKey(entry.key), page = page.id }
+                    )
+                end
+            end
+        end
+    end
+    return all
 end
 
 -- Blizzard's Options, on the page `id` (GetAddOnPages), else where the player

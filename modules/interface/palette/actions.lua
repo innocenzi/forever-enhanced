@@ -127,8 +127,18 @@ function Actions:Select(index)
     Window():SyncOverride()
 end
 
--- Lists the picked result's actions, `index` picked (default the first).
--- Returns false when it has none but Enter's.
+-- The first action checked (the value chosen), else the first.
+local function DefaultIndex(found)
+    for index, action in ipairs(found) do
+        if action.checked == true then
+            return index
+        end
+    end
+    return 1
+end
+
+-- Lists the picked result's actions, `index` picked (default the value
+-- chosen, else the first). Returns false when it has none but Enter's.
 function Actions:Show(index)
     local picked = Window():GetSelected()
     local found = picked and Window():GetActions(picked) or {}
@@ -140,7 +150,7 @@ function Actions:Show(index)
     end
     entry, actions, offset = picked, found, 0
     frame:Show()
-    self:Select(index or 1)
+    self:Select(index or DefaultIndex(found))
     return true
 end
 

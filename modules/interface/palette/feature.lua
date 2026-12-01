@@ -26,6 +26,7 @@
 --   plugins/      the palette's own plugins:
 --     commands.lua  every command (ns:AddCommand): titles, search words, ranking
 --     quests.lua    the quest log's quests: shown in the log, tracked
+--     settings.lua  the addon's options, changed from the palette
 --   store.lua     recently run results
 --   search.lua    what the typed text lists: a plugin's alone after its
 --                 prefix, else every search's sections
