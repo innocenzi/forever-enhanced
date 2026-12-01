@@ -448,14 +448,12 @@ end)
 
 test("the empty text names the prefixes of plugins kept out of every search", function(world)
     Open(world)
-    local placeholder = world.L["interface.palette.placeholder"]
-        .. " "
-        .. PARENS_TEMPLATE:format(
-            "? "
-                .. world.L["interface.encyclopedia.plugins.encyclopedia"]
-                .. ", # "
-                .. world.L["interface.palette.plugins.options"]
-        )
+    local L = world.L
+    local placeholder = L["interface.palette.placeholder.prefixes"]:format(
+        L["interface.palette.placeholder.prefix"]:format("?", L["interface.encyclopedia.plugins.encyclopedia"])
+            .. ", "
+            .. L["interface.palette.placeholder.prefix"]:format("#", L["interface.palette.plugins.options"])
+    )
     local found = false
     for _, fontString in ipairs(world.fontStrings) do
         found = found or (fontString:IsVisible() and fontString.text == placeholder)
@@ -1167,9 +1165,10 @@ test("the empty text follows a plugin's mode changed while the palette is open",
     world:Setting("interface.palette.encyclopedia"):SetValue("root")
     world:Type("x")
     world:PressKey("BACKSPACE")
-    local placeholder = world.L["interface.palette.placeholder"]
-        .. " "
-        .. PARENS_TEMPLATE:format("# " .. world.L["interface.palette.plugins.options"])
+    local L = world.L
+    local placeholder = L["interface.palette.placeholder.prefixes"]:format(
+        L["interface.palette.placeholder.prefix"]:format("#", L["interface.palette.plugins.options"])
+    )
     local found = false
     for _, fontString in ipairs(world.fontStrings) do
         found = found or (fontString:IsVisible() and fontString.text == placeholder)

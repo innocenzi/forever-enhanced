@@ -356,16 +356,17 @@ local function Move(step)
 end
 
 -- The empty text: what every search finds, and the prefixes of the plugins
--- the player keeps out of it ("Search (? Encyclopedia)").
+-- the player keeps out of it ("Search, or start with ? for Encyclopedia").
 local function GetPlaceholder()
     local prefixes = {}
     for _, plugin in ipairs(Palette.Search:GetPrefixOnlyPlugins()) do
-        table.insert(prefixes, Palette:GetPluginPrefix(plugin) .. " " .. L[plugin.key])
+        local prefix = Palette:GetPluginPrefix(plugin)
+        table.insert(prefixes, L["interface.palette.placeholder.prefix"]:format(prefix, L[plugin.key]))
     end
     if #prefixes == 0 then
         return L["interface.palette.placeholder"]
     end
-    return L["interface.palette.placeholder"] .. " " .. PARENS_TEMPLATE:format(table.concat(prefixes, ", "))
+    return L["interface.palette.placeholder.prefixes"]:format(table.concat(prefixes, ", "))
 end
 
 -- The list for the typed text, its best result picked. `keepPicked`: the
