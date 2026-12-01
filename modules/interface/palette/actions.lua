@@ -1,15 +1,17 @@
 -- The picked result's actions: the palette key pressed again (or a Right
 -- Click on a result) lists what can be done with it, its own actions then
--- those other features add for what it is (ns:AddPaletteAction), beside the
--- palette, the first picked (or the value chosen, for a dropdown's choices).
--- It opens beside the picked result's row, titled with the result's name.
--- Up, Down, the mouse wheel and a click pick, Enter runs the picked one through the
--- palette's Enter override (window.lua: from the key press); the palette key
--- again or Escape closes the list, typing closes it and searches on. A
--- result with Enter's action alone lists it alone: the palette key does the
--- same on every result. A value
--- among others (an option of a dropdown) has a check mark or its empty box
--- before its title; a slider's value changes with Left and Right.
+-- those other features add for what it is (ns:AddPaletteAction), the first
+-- picked (or the value chosen, for a dropdown's choices). It opens beside
+-- the picked result's row, titled with the result's name. A result with
+-- Enter's action alone lists it alone: the palette key does the same on
+-- every result.
+--
+-- Up, Down, the mouse wheel and a click pick (the mouse over an action only
+-- lights it), Enter runs the picked one through the palette's Enter
+-- override (window.lua: from the key press); the palette key again or
+-- Escape closes the list, typing closes it and searches on. A value among
+-- others (an option of a dropdown) has a check mark or its empty box before
+-- its title; a slider's value changes with Left and Right.
 --
 -- The window owns the list's lifecycle (Show, Hide); the list tells it when
 -- the picked action changes (Window:SyncOverride) or a value stepped
