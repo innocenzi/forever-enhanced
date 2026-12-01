@@ -870,6 +870,36 @@ function SettingsPanel:GetAddOnPages()
     return pages
 end
 
+-- Calls callback(category, label) for each option of Options' Game tab,
+-- in its order, subcategories after their category: `category` the game's
+-- (its GetID for Open, GetQualifiedName "Advanced (Combat)"), `label` the
+-- option's row as it shows it. Only Blizzard's tables are read (as
+-- GetAddOnPages does), never its code run: an option's value isn't, its
+-- getter being the game's code. Rows without a setting (headers) and
+-- layouts that aren't lists (the key bindings') are left out.
+function SettingsPanel:ForEachGameSetting(callback)
+    local function Visit(category)
+        local layout = _G.SettingsPanel:GetLayout(category)
+        if layout and layout:GetLayoutType() == SettingsLayoutMixin.LayoutType.Vertical then
+            for _, initializer in ipairs(layout:GetInitializers()) do
+                local data = rawget(initializer, "data")
+                local label = type(data) == "table" and rawget(data, "name")
+                if type(label) == "string" and label ~= "" and rawget(data, "setting") then
+                    callback(category, label)
+                end
+            end
+        end
+        for _, subcategory in ipairs(category:GetSubcategories()) do
+            Visit(subcategory)
+        end
+    end
+    for _, category in ipairs(_G.SettingsPanel:GetAllCategories()) do
+        if category:GetCategorySet() == Settings.CategorySet.Game then
+            Visit(category)
+        end
+    end
+end
+
 -- Our page `pageID` (an id of ns.PAGES) of Options.
 function SettingsPanel:OpenPage(pageID)
     self:Open(categoriesByPage[pageID]:GetID())
@@ -896,11 +926,12 @@ function SettingsPanel:GetAllSettings()
     return all
 end
 
--- Blizzard's Options, on the page `id` (GetAddOnPages), else where the player
+-- Blizzard's Options, on the page `id` (GetAddOnPages, ForEachGameSetting),
+-- scrolled to the row labeled `scrollTo` if given, else where the player
 -- left them. Settings.OpenToCategory goes through the game's
 -- SETTINGS_PANEL_OPEN, which Blizzard's panel handles itself: it opens untainted.
-function SettingsPanel:Open(id)
-    Settings.OpenToCategory(id)
+function SettingsPanel:Open(id, scrollTo)
+    Settings.OpenToCategory(id, scrollTo)
 end
 
 function SettingsPanel:Build()

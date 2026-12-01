@@ -15,6 +15,12 @@
 --
 -- Every change goes through the panel's own settings (ns.SettingsPanel), so
 -- Options, the features and Quick setup follow.
+--
+-- The game's own options (Options' Game tab) come after ours, found by their
+-- label and their category, which is their grey line ("Advanced (Combat)").
+-- They're only read (ns.SettingsPanel:ForEachGameSetting), never changed
+-- from here, and their values aren't shown: Enter opens Options on one,
+-- scrolled to it, where the player changes it in the game's own panel.
 
 local _, ns = ...
 local L = ns.L
@@ -25,6 +31,8 @@ local Options = {}
 Palette.Options = Options
 
 local ICON = "Interface\\Icons\\Trade_Engineering"
+-- The game's options: its own gear.
+local GAME_ICON = "Interface\\Icons\\INV_Misc_Gear_01"
 
 local function Panel()
     return ns.SettingsPanel
@@ -218,8 +226,47 @@ local function Result(setting, title, score)
     }
 end
 
+-- One of the game's options: Options opened on it.
+local function GameResult(category, label, score)
+    local categoryID = category:GetID()
+    return {
+        id = "game:" .. tostring(categoryID) .. ":" .. label,
+        title = label,
+        subtitle = category:GetQualifiedName(),
+        icon = GAME_ICON,
+        score = score,
+        actions = {
+            {
+                id = "options",
+                title = L["interface.palette.actions.options"],
+                run = function()
+                    Panel():Open(categoryID, label)
+                end,
+            },
+        },
+    }
+end
+
+-- The game's options matching `prepared` (every one for nil), added to `found`.
+local function AddGameOptions(found, prepared)
+    Panel():ForEachGameSetting(function(category, label)
+        local score = 0
+        if prepared then
+            score = ns:ScoreSearchWithAliases(
+                prepared,
+                ns:FoldSearchText(label),
+                ns:FoldSearchText(category:GetQualifiedName()),
+                true
+            )
+        end
+        if not prepared or score > 0 then
+            table.insert(found, GameResult(category, label, score))
+        end
+    end)
+end
+
 -- Every option matching folded `query` (every one for ""), in the pages'
--- order.
+-- order, the game's after ours.
 function Options:Search(query)
     local prepared = query ~= "" and ns:PrepareSearch(query)
     local found = {}
@@ -239,6 +286,7 @@ function Options:Search(query)
             table.insert(found, Result(setting, title, score))
         end
     end
+    AddGameOptions(found, prepared)
     return found
 end
 

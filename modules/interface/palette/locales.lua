@@ -40,7 +40,7 @@ ns:RegisterLocale("enUS", {
     ["interface.palette.plugins.quests.placeholder"] = "Search your quest log",
     ["interface.palette.quests.complete"] = "Complete",
     ["interface.palette.plugins.options"] = "Options",
-    ["interface.palette.plugins.options.tooltip"] = "Finds Forever Enhanced's options and changes them right from the palette.",
+    ["interface.palette.plugins.options.tooltip"] = "Finds Forever Enhanced's options and changes them right from the palette, and the game's, opening Options on them.",
     ["interface.palette.plugins.options.placeholder"] = "Search the options",
     -- A list of choices' value: how many are checked, of how many.
     ["interface.palette.options.chosen"] = "%d/%d",
@@ -198,7 +198,7 @@ ns:RegisterLocale("frFR", {
     ["interface.palette.plugins.quests.placeholder"] = "Chercher dans votre journal des quêtes",
     ["interface.palette.quests.complete"] = "Terminée",
     ["interface.palette.plugins.options"] = "Options",
-    ["interface.palette.plugins.options.tooltip"] = "Trouve les options de Forever Enhanced et les modifie directement depuis la palette.",
+    ["interface.palette.plugins.options.tooltip"] = "Trouve les options de Forever Enhanced et les modifie directement depuis la palette, ainsi que celles du jeu, en ouvrant les Options dessus.",
     ["interface.palette.plugins.options.placeholder"] = "Chercher dans les options",
     ["interface.palette.options.chosen"] = "%d/%d",
     ["interface.palette.options.step"] = "Valeur\194\160: %s (flèche gauche ou droite pour changer)",

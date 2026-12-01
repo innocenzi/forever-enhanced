@@ -1843,8 +1843,9 @@ Settings = {
     -- Through C_SettingsUtil.OpenSettingsPanel, whose SETTINGS_PANEL_OPEN
     -- Blizzard's panel handles (Blizzard_SettingsPanel.lua): on that category,
     -- or where the player left it (world.openedSettings is then false).
-    OpenToCategory = function(categoryID)
+    OpenToCategory = function(categoryID, scrollToElementName)
         world.openedSettings = categoryID or false
+        world.openedSettingsRow = scrollToElementName
         SettingsPanel:Show()
     end,
     -- Options of a dropdown: radio buttons (Add), or checkboxes over a bit mask
@@ -9953,11 +9954,76 @@ world.settingsPages = {
         GetCategorySet = function()
             return Settings.CategorySet.Game
         end,
+        GetSubcategories = function()
+            return {}
+        end,
+        GetQualifiedName = function()
+            return "Controls"
+        end,
     },
 }
 
 function SettingsPanel:GetAllCategories()
     return world.settingsPages
+end
+
+-- Blizzard_SettingsLayouts.lua's layout types.
+SettingsLayoutMixin = { LayoutType = { Vertical = 1, Canvas = 2 } }
+
+-- The Game tab's lists of rows, by category (world:AddGameOption).
+world.gameLayouts = {}
+function SettingsPanel:GetLayout(category)
+    return world.gameLayouts[category]
+end
+
+-- The Game tab's categories, by name.
+local gameCategories = {}
+
+-- Like Blizzard's SettingsCategoryMixin, for the Game tab's categories.
+local function GameCategory(name, parent)
+    local category = {
+        subcategories = {},
+        GetID = function()
+            return name
+        end,
+        GetName = function()
+            return name
+        end,
+        GetCategorySet = function()
+            return Settings.CategorySet.Game
+        end,
+        GetSubcategories = function(self)
+            return self.subcategories
+        end,
+        GetQualifiedName = function()
+            return parent and ("%s (%s)"):format(name, parent:GetName()) or name
+        end,
+    }
+    world.gameLayouts[category] = {
+        initializers = {},
+        GetLayoutType = function()
+            return SettingsLayoutMixin.LayoutType.Vertical
+        end,
+        GetInitializers = function(self)
+            return self.initializers
+        end,
+    }
+    if parent then
+        table.insert(parent.subcategories, category)
+    else
+        table.insert(world.settingsPages, #world.settingsPages, category)
+    end
+    gameCategories[name] = category
+    return category
+end
+
+-- One of the game's options, labeled `label`, on the Game tab's page
+-- `categoryName` (created, under `parentName` if given): a row as Blizzard's
+-- layouts hold it ({ data = { name, setting } }).
+function world:AddGameOption(categoryName, label, parentName)
+    local parent = parentName and (gameCategories[parentName] or GameCategory(parentName))
+    local category = gameCategories[categoryName] or GameCategory(categoryName, parent)
+    table.insert(world.gameLayouts[category].initializers, { data = { name = label, setting = {} } })
 end
 
 -- Another addon's page of Options, named `name` (color codes and all).
