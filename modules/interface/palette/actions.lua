@@ -3,7 +3,7 @@
 -- those other features add for what it is (ns:AddPaletteAction), beside the
 -- palette, the first picked (or the value chosen, for a dropdown's choices).
 -- It opens beside the picked result's row, titled with the result's name.
--- Up, Down and the mouse wheel pick, Enter runs the picked one through the
+-- Up, Down, the mouse wheel and a click pick, Enter runs the picked one through the
 -- palette's Enter override (window.lua: from the key press); the palette key
 -- again or Escape closes the list, typing closes it and searches on. A
 -- result with Enter's action alone lists it alone: the palette key does the
@@ -47,7 +47,9 @@ local rows = {}
 -- and the first shown.
 local entry, actions, selected, offset = nil, {}, 1, 0
 
-local function OnRowEnter(row)
+-- A click picks the action (Enter runs it: a click can't reach the
+-- bindings); the mouse over it only lights it, as over the results.
+local function OnRowClick(row)
     Actions:Select(row.index)
 end
 
@@ -70,9 +72,7 @@ local function CreateRow(index)
     row.Title:SetPoint("RIGHT", row, "RIGHT", -4, 0)
     row.Title:SetJustifyH("LEFT")
     row.Title:SetWordWrap(false)
-    row:SetScript("OnEnter", OnRowEnter)
-    -- A click only picks: Enter runs it (a click can't reach the bindings).
-    row:SetScript("OnClick", OnRowEnter)
+    row:SetScript("OnClick", OnRowClick)
     return row
 end
 

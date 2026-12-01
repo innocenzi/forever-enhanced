@@ -259,14 +259,16 @@ end
 
 -- Rows ------------------------------------------------------------------------------
 
+-- The mouse over a row lights it and shows its tooltip, but never moves the
+-- pick: rows drawn under a still mouse (the palette opening, the list
+-- changing as the player types) would take it from the keyboard. A click
+-- picks it.
 local function OnRowEnter(row)
     local entry = row.entry
     if not entry then
         return
     end
-    -- While the actions show, the mouse leaves the pick alone.
     if not Palette.Actions:IsShown() then
-        Window:Select(row.index)
         -- A click on it runs what Enter would: through a secure button for
         -- a spell, an item or a frame's click (clicks.lua).
         local actions = entry.result.listsActions and {} or Window:GetActions(entry)
