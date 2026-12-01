@@ -101,8 +101,9 @@ test("takes every key but Enter while open, and gives them back once closed", fu
     equal(Ran(world), "TOGGLEWORLDMAP", "given back")
 end)
 
-test("its key closes it again", function(world)
+test("its key closes it again when nothing is picked", function(world)
     Open(world)
+    world:Type("zzqqxx")
     world:PressKey(KEY)
     expect(not IsOpen(world), "closed")
     equal(OwnOverrides(world), 0, "no override left")
@@ -708,10 +709,14 @@ test("typing closes the actions and searches on", function(world)
     expect(IsOpen(world), "still searching")
 end)
 
-test("with no action but Enter's, the palette key closes the palette", function(world)
+test("with no action but Enter's, the palette key lists it alone", function(world)
     Open(world)
+    world:Type("spellb")
     world:PressKey(KEY)
-    expect(not IsOpen(world), "closed")
+    expect(IsOpen(world), "still open")
+    equal(ActionTitles(world), world.L["interface.palette.actions.run"], "Enter's action alone")
+    world:PressKey(KEY)
+    expect(not Palette(world).Actions:IsShown() and IsOpen(world), "the key again closes the list only")
 end)
 
 test("an action keeping the palette open leaves the list on it", function(world)
@@ -1179,8 +1184,7 @@ end)
 -- Details -------------------------------------------------------------------------
 
 local function Footer(world)
-    local footer = Palette(world).Window.footer
-    return footer.Enter:GetText(), footer.More:GetText()
+    return Palette(world).Footer:GetTexts()
 end
 
 test("the footer says what Enter does, and that the palette key lists more actions", function(world)
@@ -1190,27 +1194,30 @@ test("the footer says what Enter does, and that the palette key lists more actio
     AddHogger(world, { Action("Open"), Action("Track") })
     Open(world)
     world:Type("spellb")
-    local enter, more = Footer(world)
-    expect(
-        enter:find(KEY_ENTER, 1, true) and enter:find(world.L["interface.palette.actions.run"], 1, true),
-        "Enter runs it"
-    )
-    equal(more, "", "nothing more for a command")
+    local from, enter, enterKey, more, moreKey = Footer(world)
+    equal(from, world.L["interface.palette.plugins.commands"], "where it comes from")
+    equal(enter, world.L["interface.palette.actions.run"], "Enter runs it")
+    equal(enterKey, KEY_ENTER, "Enter's key cap")
+    equal(more, world.L["interface.palette.footer.actions"], "the palette key's actions")
+    equal(moreKey, KEY, "its key cap")
 
     Reopen(world)
     world:Type("$hog")
-    enter, more = Footer(world)
-    expect(enter:find("Open", 1, true), "Enter's action: " .. enter)
-    expect(
-        more:find(KEY, 1, true) and more:find(world.L["interface.palette.footer.actions"], 1, true),
-        "the key's actions"
-    )
+    from, enter = Footer(world)
+    equal(enter, "Open", "Enter's action")
 
     world:PressKey(KEY)
     world:PressKey("DOWN")
-    enter, more = Footer(world)
-    expect(enter:find("Track", 1, true), "the action picked: " .. enter)
-    expect(more:find(KEY_ESCAPE, 1, true) and more:find(BACK, 1, true), "Escape goes back")
+    from, enter, enterKey, more, moreKey = Footer(world)
+    equal(enter, "Track", "the action picked")
+    equal(more, BACK, "Escape goes back")
+    equal(moreKey, world.L["interface.palette.keys.escape"], "Escape's key cap")
+
+    world:PressKey("ESCAPE") -- the actions first
+    Reopen(world)
+    world:Type(">zzqqxx")
+    from, enter, enterKey, more = Footer(world)
+    expect(enter == nil and more == nil, "nothing picked: no keys")
 end)
 
 test("the actions are titled with their result's name", function(world)
@@ -1260,4 +1267,70 @@ test("Page Down and Page Up move a page of results, stopping at the ends", funct
     world:PressKey("PAGEUP")
     _, picked = Results(world)
     equal(picked, keys[1], "back up, stopping at the first")
+end)
+
+-- Clicks --------------------------------------------------------------------------
+
+-- The row of the result `key` ("<plugin>:<id>"), shown.
+local function RowOf(world, key)
+    for _, row in ipairs(Palette(world).Window:GetRows()) do
+        if row.entry.key == key then
+            return row
+        end
+    end
+end
+
+test("a click runs a result running our own code", function(world)
+    local ran = 0
+    AddHogger(world, {
+        {
+            id = "open",
+            title = "Open",
+            run = function()
+                ran = ran + 1
+            end,
+        },
+    })
+    Open(world)
+    world:Type("$hog")
+    local row = RowOf(world, "test:hogger")
+    row:RunScript("OnEnter")
+    expect(not Palette(world).Clicks:GetOverlay(), "no secure button for our own code")
+    world:ClickFrame(row)
+    equal(ran, 1, "ran")
+    expect(not IsOpen(world), "closed")
+end)
+
+test("a click uses a bag item through the secure button laid over its row", function(world)
+    UseBags(world)
+    world:Setting("interface.palette.bagsEnter"):SetValue("use")
+    Open(world)
+    world:Type("@hearth")
+    RowOf(world, "bags:6948"):RunScript("OnEnter")
+    local overlay = Palette(world).Clicks:GetOverlay()
+    expect(overlay, "the secure button over the row")
+    world:MouseClick(overlay)
+    equal(world.itemUses[1], "0 3", "used, from the player's click")
+    expect(not IsOpen(world), "closed")
+end)
+
+test("a click on a key binding's result picks it and points to Enter", function(world)
+    Open(world)
+    world:Type("map")
+    local keys = Results(world)
+    local row = RowOf(world, "commands:" .. keys[#keys > 1 and 2 or 1])
+    world:ClickFrame(row)
+    equal(Ran(world), "", "a binding can't run from a click")
+    expect(IsOpen(world), "still open")
+    local _, picked = Palette(world).Window:GetResults()
+    equal(picked, row.entry.key, "picked")
+    expect(Palette(world).Footer:IsEnterFlashing(), "Enter's key cap lit")
+end)
+
+test("a Right Click lists a result's actions", function(world)
+    AddHogger(world, { { id = "a", title = "a", run = print }, { id = "b", title = "b", run = print } })
+    Open(world)
+    world:Type("$hog")
+    RowOf(world, "test:hogger"):RunScript("OnClick", "RightButton")
+    equal(ActionTitles(world), "a, b", "its actions")
 end)

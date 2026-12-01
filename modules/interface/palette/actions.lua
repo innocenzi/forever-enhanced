@@ -5,7 +5,9 @@
 -- It opens beside the picked result's row, titled with the result's name.
 -- Up, Down and the mouse wheel pick, Enter runs the picked one through the
 -- palette's Enter override (window.lua: from the key press); the palette key
--- again or Escape closes the list, typing closes it and searches on. A value
+-- again or Escape closes the list, typing closes it and searches on. A
+-- result with Enter's action alone lists it alone: the palette key does the
+-- same on every result. A value
 -- among others (an option of a dropdown) has a check mark or its empty box
 -- before its title; a slider's value changes with Left and Right.
 --
@@ -156,10 +158,11 @@ end
 
 -- Lists `found`, the actions of `shownEntry` (Window:GetActions), `index`
 -- picked (default: the value chosen, else the first), its first action
--- level with `anchor` (the result's row), else at the palette's top. Returns
--- false, listing nothing, when there are none but Enter's.
+-- level with `anchor` (the result's row), else at the palette's top: Enter's
+-- alone too, so the palette key always does the same. Returns false, listing
+-- nothing, when there are none.
 function Actions:Show(shownEntry, found, index, anchor)
-    if not shownEntry or #found <= 1 then
+    if not shownEntry or #found == 0 then
         return false
     end
     if not frame then

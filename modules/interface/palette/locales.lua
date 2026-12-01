@@ -23,6 +23,8 @@ ns:RegisterLocale("enUS", {
     -- The footer's hints, after a key's name: "Ctrl-K Actions", "Enter Choose".
     ["interface.palette.footer.actions"] = "Actions",
     ["interface.palette.footer.choose"] = "Choose",
+    -- Escape's name in the footer's key cap (the game's is long in French).
+    ["interface.palette.keys.escape"] = "Esc",
     ["interface.palette.actions.link"] = "Link to chat",
     ["interface.palette.actions.questLog"] = "Open Quest Details",
     ["interface.palette.actions.track"] = "Track Quest",
@@ -182,6 +184,7 @@ ns:RegisterLocale("frFR", {
     ["interface.palette.actions.run"] = "Exécuter",
     ["interface.palette.footer.actions"] = "Actions",
     ["interface.palette.footer.choose"] = "Choisir",
+    ["interface.palette.keys.escape"] = "Échap",
     ["interface.palette.actions.link"] = "Lier dans la discussion",
     ["interface.palette.actions.questLog"] = "Ouvrir les détails de la quête",
     ["interface.palette.actions.track"] = "Suivre quête",

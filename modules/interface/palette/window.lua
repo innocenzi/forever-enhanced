@@ -4,9 +4,11 @@
 -- on the right; every search's sections are labeled with their plugin's
 -- title. While a prefix limits the search to one plugin, its title shows at
 -- the right of the typed text. A thin thumb on the right says where the rows
--- shown sit when there are more; Page Up and Page Down move a page. A footer
--- says what Enter does on the picked result and, when it has more actions,
--- that the palette key lists them (Escape goes back from them).
+-- shown sit when there are more; Page Up and Page Down move a page. The
+-- footer (footer.lua) says what Enter does on the picked result and that
+-- the palette key lists its actions (Escape goes back from them); the
+-- palette key with nothing picked closes the palette. Clicks (clicks.lua):
+-- Left Click runs what Enter would, Right Click lists the actions.
 --
 -- The text is an edit box with the keyboard focus while the palette shows:
 -- it types, repeats held keys, selects, cuts and pastes on its own, and
@@ -22,9 +24,8 @@
 -- palette closes on the next frame, and its overrides go once Enter is
 -- released (buttons may click on the release): measured, the release of a
 -- key let through goes to the bindings too, never to the edit box, and
--- IsKeyDown tells instead. Clicking a row only picks it: a click can't reach
--- the bindings. The edit box losing the focus (a click elsewhere) closes the
--- palette.
+-- IsKeyDown tells instead. The edit box losing the focus (a click
+-- elsewhere) closes the palette.
 --
 -- Override bindings, key passthrough and secure attributes can't change in
 -- combat: combat closes the palette as it starts (PLAYER_REGEN_DISABLED
@@ -53,9 +54,10 @@ local LABEL_HEIGHT = 18
 local LIST_HEIGHT = ROW_HEIGHT * 8
 local PADDING = 8
 Window.PADDING = PADDING
--- The footer under the rows: its keys' hints.
-local FOOTER_HEIGHT = 18
-local FOOTER_GAP = 4
+-- Between the rows and the footer (footer.lua), and from the footer to
+-- the palette's border.
+local FOOTER_GAP = 6
+local FOOTER_INSET = 4
 -- The scroll thumb, in the padding right of the rows.
 local THUMB_WIDTH = 3
 local THUMB_MIN_HEIGHT = 16
@@ -181,48 +183,38 @@ local function GetEnterAction()
     return entry and Window:GetActions(entry)[1], entry
 end
 
--- A key's name, white, then what it does, grey ("Enter Open Quest Details").
-local function KeyHint(key, text)
-    return "|cffffffff" .. key .. "|r " .. text
-end
-
 -- The palette key's name, as the Key Bindings show it, or nil.
 local function PaletteKeyText()
     local key = GetBindingKey(Palette.BINDING)
     return key and GetBindingText(key)
 end
 
--- What Enter does on the pick, and what else there is: the palette key's
--- actions, or Escape back from them.
-local function DrawFooter(action, entry, actionCount)
-    local enter, more = "", ""
+-- The footer for the pick: its plugin, what Enter does, and the palette
+-- key's actions (Escape back from them while they show).
+local function DrawFooter(action, entry)
+    if not entry then
+        Palette.Footer:Set(nil)
+        return
+    end
+    local from = L[entry.plugin.key]
+    local enterText = action and ns:GetPaletteActionKind(action) and action.title or nil
     if Palette.Actions:IsShown() then
-        more = KeyHint(KEY_ESCAPE, BACK)
-    elseif entry and actionCount > 1 and PaletteKeyText() then
-        more = KeyHint(PaletteKeyText(), L["interface.palette.footer.actions"])
+        Palette.Footer:Set(from, enterText, KEY_ENTER, BACK, L["interface.palette.keys.escape"])
+        return
     end
-    if entry and entry.result.listsActions and not Palette.Actions:IsShown() then
-        enter = KeyHint(KEY_ENTER, L["interface.palette.footer.choose"])
-    elseif action and ns:GetPaletteActionKind(action) then
-        enter = KeyHint(KEY_ENTER, action.title or "")
+    if entry.result.listsActions then
+        enterText = L["interface.palette.footer.choose"]
     end
-    footer.Enter:SetText(enter)
-    footer.More:SetText(more)
+    local key = PaletteKeyText()
+    Palette.Footer:Set(from, enterText, KEY_ENTER, key and L["interface.palette.footer.actions"], key)
 end
 
 -- Enter runs the picked action: the game's binding or click, from the key
 -- press. The footer follows.
 function Window:SyncOverride()
     ClearOverrideBindings(frame)
-    local action, entry, actionCount = nil, nil, 0
-    if Palette.Actions:IsShown() then
-        action, entry = (Palette.Actions:GetSelected()), Palette.Actions:GetEntry()
-    else
-        entry = GetSelected()
-        local actions = entry and self:GetActions(entry) or {}
-        action, actionCount = actions[1], #actions
-    end
-    DrawFooter(action, entry, actionCount)
+    local action, entry = GetEnterAction()
+    DrawFooter(action, entry)
     if not action or action.run then
         return
     end
@@ -253,6 +245,10 @@ local function OnRowEnter(row)
     -- While the actions show, the mouse leaves the pick alone.
     if not Palette.Actions:IsShown() then
         Window:Select(row.index)
+        -- A click on it runs what Enter would: through a secure button for
+        -- a spell, an item or a frame's click (clicks.lua).
+        local actions = entry.result.listsActions and {} or Window:GetActions(entry)
+        Palette.Clicks:Place(row, actions[1])
     end
     if entry.result.OnEnter then
         securecallfunction(entry.result.OnEnter, row)
@@ -263,11 +259,10 @@ local function OnRowClick(row, mouseButton)
     if not row.entry then
         return
     end
-    Palette.Actions:Hide()
-    Window:Select(row.index)
-    -- Right Click: its actions (Enter runs one: a click can't reach the bindings).
     if mouseButton == "RightButton" then
-        Window:ShowActions()
+        Window:OnRowRightClick(row)
+    else
+        Window:RunByMouse(row)
     end
 end
 
@@ -349,6 +344,8 @@ local function DrawThumb()
 end
 
 local function Draw()
+    -- Rows may show other results now: the secure button goes with them.
+    Palette.Clicks:Hide()
     local y, results, labels = 0, 0, 0
     local index = offset + 1
     while items[index] do
@@ -387,7 +384,7 @@ local function Draw()
         y = ROW_HEIGHT
     end
     DrawThumb()
-    frame:SetHeight(INPUT_HEIGHT + INPUT_GAP + y + FOOTER_GAP + FOOTER_HEIGHT + PADDING * 2)
+    frame:SetHeight(PADDING + INPUT_HEIGHT + INPUT_GAP + y + FOOTER_GAP + Palette.Footer.HEIGHT + FOOTER_INSET)
     frame.Placeholder:SetShown(input:GetText() == "")
 end
 
@@ -572,6 +569,26 @@ local function HideForRelease()
     end
 end
 
+local function Remember(entry)
+    if entry.plugin.remember then
+        Palette.Store:Remember(entry.plugin.id, tostring(entry.result.id))
+    end
+end
+
+-- Runs our own code (a `run` action), from a key press or a click: the
+-- palette closes first, or redraws for an action keeping it open.
+local function RunOwn(entry, action)
+    Remember(entry)
+    if action.keepOpen then
+        -- An error is reported, and the palette stays.
+        securecallfunction(action.run)
+        Window:Refresh()
+        return
+    end
+    Window:Close()
+    securecallfunction(action.run)
+end
+
 -- Enter: the game runs a binding or secure action once the key passes
 -- through, our own code runs from here. Returns whether the key passes.
 local function Run(key)
@@ -589,20 +606,11 @@ local function Run(key)
     if ns:GetPaletteActionKind(action) == nil then
         return false
     end
-    if entry.plugin.remember then
-        Palette.Store:Remember(entry.plugin.id, tostring(entry.result.id))
-    end
     if action.run then
-        if action.keepOpen then
-            -- An error is reported, and the palette stays.
-            securecallfunction(action.run)
-            Window:Refresh()
-            return false
-        end
-        Window:Close()
-        securecallfunction(action.run)
+        RunOwn(entry, action)
         return false
     end
+    Remember(entry)
     closing = true
     pendingAfter = action.after
     releaseKey = key
@@ -620,7 +628,8 @@ local function OnKeyDown(self, key)
     elseif ENTER_KEYS[key] and not HasModifier() then
         passThrough = Run(key)
     elseif IsPaletteKey(key) then
-        -- Again: the picked result's actions, closed again, else the palette closes.
+        -- Again: the picked result's actions (closed again); with nothing
+        -- picked, the palette closes.
         if actions:IsShown() then
             actions:Hide()
             Window:SyncOverride()
@@ -668,6 +677,7 @@ end
 
 -- The wheel picks among the actions while they show.
 local function OnMouseWheel(_, delta)
+    Palette.Clicks:Hide()
     local actions = Palette.Actions
     if actions:IsShown() then
         actions:Select(select(2, actions:GetSelected()) - delta)
@@ -728,25 +738,11 @@ local function Create()
     thumb:SetColorTexture(1, 0.82, 0, 0.35)
     thumb:Hide()
 
-    footer = CreateFrame("Frame", nil, frame)
-    footer:SetHeight(FOOTER_HEIGHT)
-    footer:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", PADDING, PADDING)
-    footer:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -PADDING, PADDING)
-    local divider = footer:CreateTexture(nil, "ARTWORK")
-    divider:SetColorTexture(1, 1, 1, 0.1)
-    divider:SetHeight(1)
-    divider:SetPoint("TOPLEFT", footer, "TOPLEFT", 0, 0)
-    divider:SetPoint("TOPRIGHT", footer, "TOPRIGHT", 0, 0)
-    -- Centered below the divider; Enter's hint cut before the other's.
-    footer.More = footer:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
-    footer.More:SetPoint("RIGHT", footer, "RIGHT", -TEXT_INSET, -1)
-    footer.More:SetJustifyH("RIGHT")
-    footer.Enter = footer:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
-    footer.Enter:SetPoint("LEFT", footer, "LEFT", TEXT_INSET, -1)
-    footer.Enter:SetPoint("RIGHT", footer.More, "LEFT", -SCOPE_GAP, 0)
-    footer.Enter:SetJustifyH("LEFT")
-    footer.Enter:SetWordWrap(false)
-    Window.footer, Window.scope, Window.thumb = footer, scope, thumb
+    -- Along the palette's bottom, inside its border.
+    footer = Palette.Footer:Create(frame)
+    footer:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", FOOTER_INSET, FOOTER_INSET)
+    footer:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -FOOTER_INSET, FOOTER_INSET)
+    Window.scope, Window.thumb = scope, thumb
 
     releaseWatcher = CreateFrame("Frame", nil, UIParent)
     releaseWatcher:Hide()
@@ -830,10 +826,55 @@ function Window:Close()
     listener:Stop()
     releaseWatcher:Hide()
     Palette.Actions:Hide()
+    Palette.Clicks:Hide()
     ClearOverrideBindings(frame)
     frame:Hide()
     input:ClearFocus()
     items, selected = {}, nil
+end
+
+-- Clicks (clicks.lua) -------------------------------------------------------------
+
+-- Right Click: the row picked, its actions listed.
+function Window:OnRowRightClick(row)
+    Palette.Actions:Hide()
+    self:Select(row.index)
+    self:ShowActions()
+end
+
+-- Left Click on a row the secure button doesn't cover: our own code runs, a
+-- dropdown's choices are listed; a key binding, which only Enter can run,
+-- lights Enter's key cap up.
+function Window:RunByMouse(row)
+    local entry = row.entry
+    Palette.Actions:Hide()
+    self:Select(row.index)
+    if entry.result.listsActions then
+        self:ShowActions()
+        return
+    end
+    local action = self:GetActions(entry)[1]
+    if action and action.run then
+        RunOwn(entry, action)
+    elseif action then
+        Palette.Footer:FlashEnter()
+    end
+end
+
+-- The secure button ran Enter's action from the player's click: the palette
+-- closes, then the action's own code after it, if any.
+function Window:OnSecureClick(entry, action)
+    Remember(entry)
+    self:Close()
+    if action and action.after then
+        -- An error is reported.
+        securecallfunction(action.after)
+    end
+end
+
+-- The wheel over the secure button, as over the palette.
+function Window:OnMouseWheel(delta)
+    OnMouseWheel(nil, delta)
 end
 
 function Window:Toggle()

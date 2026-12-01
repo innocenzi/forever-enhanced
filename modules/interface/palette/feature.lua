@@ -27,9 +27,12 @@
 --   store.lua     recently run results (plugins that remember)
 --   search.lua    what the typed text lists: a plugin's alone after its
 --                 prefix, else every search's sections
+--   footer.lua    the bar under the list: what Enter and the palette key do
 --   window.lua    the palette: text, results, keys, the Enter override
 --   actions.lua   the picked result's actions (the palette key again), and
 --                 Link to chat for anything with a link
+--   clicks.lua    mouse clicks: Left runs what Enter would (a secure button
+--                 over the row for spells, items, frames), Right lists actions
 --   plugins/      the palette's own plugins:
 --     commands.lua  every command (ns:AddCommand): titles, search words, ranking
 --     quests.lua    the quest log's quests: their details opened, tracked
