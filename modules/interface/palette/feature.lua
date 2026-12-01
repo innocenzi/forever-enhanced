@@ -27,6 +27,7 @@
 --     commands.lua  every command (ns:AddCommand): titles, search words, ranking
 --     quests.lua    the quest log's quests: shown in the log, tracked
 --     settings.lua  the addon's options, changed from the palette
+--     bags.lua      bag items: shown in the bags, used, linked (Enter's a setting)
 --   store.lua     recently run results
 --   search.lua    what the typed text lists: a plugin's alone after its
 --                 prefix, else every search's sections
@@ -154,6 +155,8 @@ end
 
 function Palette:OnDisable()
     self.Window:Close()
+    self.Bags:Disable()
+    ns:RefreshItemButtons()
 end
 
 -- The key binding's name, in the player's language once it's known.

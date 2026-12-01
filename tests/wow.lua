@@ -1986,10 +1986,10 @@ local function ItemLink(guid)
     return "|cffffffff|Hitem:" .. guid .. "|h[" .. guid .. "]|h|r"
 end
 
--- world.itemIcons[guid]: an item's icon file ID (default: a made-up "icon:<guid>").
+-- world.itemIcons[guid]: an item's icon (default: a made-up "Interface\Icons\<guid>").
 world.itemIcons = {}
 local function ItemIcon(guid)
-    return world.itemIcons[guid] or "icon:" .. guid
+    return world.itemIcons[guid] or "Interface\\Icons\\" .. guid
 end
 
 local function ItemQuality(guid)
@@ -7805,7 +7805,7 @@ end
 function world:SavedBankSlots()
     local slots = {}
     for _, button in ipairs(SavedBankButtons(false)) do
-        local slot = button.icon and button.icon:gsub("^icon:", "") or "-"
+        local slot = button.icon and button.icon:gsub("^Interface\\Icons\\", "") or "-"
         if button.count and button.count > 1 then
             slot = slot .. "(" .. button.count .. ")"
         end
@@ -7825,7 +7825,7 @@ end
 function world:SavedBankBags()
     local slots = {}
     for _, button in ipairs(SavedBankButtons(true)) do
-        local slot = button.icon and button.icon:gsub("^icon:", "") or "-"
+        local slot = button.icon and button.icon:gsub("^Interface\\Icons\\", "") or "-"
         table.insert(slots, FindTexture(button, "bankslot-icon-lock").shown and "x" or slot)
     end
     return table.concat(slots, " ")
@@ -8793,6 +8793,8 @@ end
 
 -- SecureButton_GetModifiedAttribute, without modifiers: "<name>1" for the left
 -- button, "<name>-<button>" for others, then the bare name.
+world.itemUses = {}
+
 local function ButtonAttribute(frame, name, button)
     local suffix = button == "LeftButton" and "1" or "-" .. button
     local value = frame:GetAttribute(name .. suffix)
@@ -8819,6 +8821,9 @@ local function PerformAction(frame, actionType, button)
                 delegate:Click(button)
             end)
         end
+    elseif actionType == "item" then
+        -- Like SECURE_ACTIONS.item: "bag slot" used (world.itemUses).
+        table.insert(world.itemUses, ButtonAttribute(frame, "item", button))
     elseif actionType ~= nil then
         error("unmodelled action type " .. tostring(actionType))
     end

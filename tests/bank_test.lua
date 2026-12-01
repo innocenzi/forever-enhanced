@@ -33,7 +33,12 @@ local function SaveAlt(world, key, name, realm)
         name = name,
         class = "WARRIOR",
         realm = realm,
-        tabs = { { size = 2, items = { { link = "|Hitem:A1|h[A1]|h", icon = "icon:A1", count = 1, name = "A1" } } } },
+        tabs = {
+            {
+                size = 2,
+                items = { { link = "|Hitem:A1|h[A1]|h", icon = "Interface\\Icons\\A1", count = 1, name = "A1" } },
+            },
+        },
         bags = {},
     }
 end

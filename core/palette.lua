@@ -52,6 +52,8 @@
 --                actions other features add (ns:AddPaletteAction)
 --   actions = { action, ... } or GetActions(): the first is Enter's, the
 --                others listed by the palette key
+--   primary     the id of the action Enter runs, put first, when it isn't
+--                its own first (one other features add: Link in chat)
 --   listsActions  Enter lists its actions instead of running the first
 --                (a dropdown's choices)
 --   Draw(row)   draws the result on its row instead (an EntryRows row: the

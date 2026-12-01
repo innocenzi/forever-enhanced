@@ -23,6 +23,8 @@ ns:RegisterLocale("enUS", {
     ["interface.palette.actions.reset"] = "Reset to default",
     ["interface.palette.actions.check"] = "Turn on",
     ["interface.palette.actions.uncheck"] = "Turn off",
+    ["interface.palette.actions.showInBags"] = "Show in bags",
+    ["interface.palette.actions.use"] = "Use",
 
     ["interface.palette.plugins.commands"] = "Commands",
     ["interface.palette.plugins.commands.tooltip"] = "Finds windows, the interface's toggles and other features' windows.",
@@ -38,6 +40,14 @@ ns:RegisterLocale("enUS", {
     ["interface.palette.settings.chosen"] = "%d/%d",
     -- A slider's value among its actions, changed with Left and Right.
     ["interface.palette.settings.step"] = "Value: %s",
+    ["interface.palette.plugins.bags"] = "Bags",
+    ["interface.palette.plugins.bags.tooltip"] = "Finds the items in your bags, by name or type.",
+    ["interface.palette.plugins.bags.placeholder"] = "Search your bags",
+    ["interface.palette.plugins.bags.enter"] = "Enter",
+    ["interface.palette.plugins.bags.enter.tooltip"] = "Sets what Enter does with an item. The other choices are among its actions.",
+    ["interface.palette.plugins.bags.enter.show"] = "Show in bags",
+    ["interface.palette.plugins.bags.enter.use"] = "Use",
+    ["interface.palette.plugins.bags.enter.link"] = "Link in chat",
 
     -- A command's grey line: what it is.
     ["interface.palette.groups.window"] = "Window",
@@ -167,6 +177,8 @@ ns:RegisterLocale("frFR", {
     ["interface.palette.actions.reset"] = "Rétablir la valeur par défaut",
     ["interface.palette.actions.check"] = "Activer",
     ["interface.palette.actions.uncheck"] = "Désactiver",
+    ["interface.palette.actions.showInBags"] = "Afficher dans les sacs",
+    ["interface.palette.actions.use"] = "Utiliser",
 
     ["interface.palette.plugins.commands"] = "Commandes",
     ["interface.palette.plugins.commands.tooltip"] = "Trouve les fenêtres, les éléments de l’interface et les fenêtres des autres fonctionnalités.",
@@ -180,6 +192,14 @@ ns:RegisterLocale("frFR", {
     ["interface.palette.plugins.settings.placeholder"] = "Chercher dans les options",
     ["interface.palette.settings.chosen"] = "%d/%d",
     ["interface.palette.settings.step"] = "Valeur\194\160: %s",
+    ["interface.palette.plugins.bags"] = "Sacs",
+    ["interface.palette.plugins.bags.tooltip"] = "Trouve les objets de vos sacs, par nom ou par type.",
+    ["interface.palette.plugins.bags.placeholder"] = "Chercher dans vos sacs",
+    ["interface.palette.plugins.bags.enter"] = "Entrée",
+    ["interface.palette.plugins.bags.enter.tooltip"] = "Définit ce que fait Entrée sur un objet. Les autres choix figurent parmi ses actions.",
+    ["interface.palette.plugins.bags.enter.show"] = "Afficher dans les sacs",
+    ["interface.palette.plugins.bags.enter.use"] = "Utiliser",
+    ["interface.palette.plugins.bags.enter.link"] = "Lier dans la discussion",
 
     ["interface.palette.groups.window"] = "Fenêtre",
     ["interface.palette.groups.profession"] = "Métier",

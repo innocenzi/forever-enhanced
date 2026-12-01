@@ -943,3 +943,80 @@ test("an option that can't be changed now is grey, and Enter opens its page of O
     equal(world.openedSettings, world.L["core.pages.interface"], "Options on its page")
     expect(not IsOpen(world), "closed")
 end)
+
+-- Bags ------------------------------------------------------------------------------
+
+local function UseBags(world)
+    world.bags[0] = { "LINEN", "LINEN2", "HEARTH" }
+    world.itemIDs.LINEN, world.itemIDs.LINEN2, world.itemIDs.HEARTH = 2589, 2589, 6948
+    world.counts.LINEN, world.counts.LINEN2 = 20, 7
+    world.itemNames[2589], world.itemNames[6948] = "Linen Cloth", "Hearthstone"
+end
+
+test("the bags plugin finds bag items by name, one result per item", function(world)
+    UseBags(world)
+    Open(world)
+    world:Type("@")
+    equal(table.concat(Results(world), " "), "bags:2589 bags:6948", "every item, in the bags' order")
+    equal(Palette(world).Window:GetRows()[1].Value:GetText(), "27", "its stacks counted together")
+    Reopen(world)
+    world:Type("hearth")
+    equal(Results(world)[1], "bags:6948", "in every search")
+end)
+
+local function Glowing(world)
+    local glowing = {}
+    for slot, button in ipairs(world.buttons) do
+        for _, texture in ipairs(world.textures) do
+            local frame = texture.atlas == "bags-glow-white" and texture:GetParent()
+            if frame and frame:IsShown() and frame:GetParent() == button then
+                table.insert(glowing, slot)
+            end
+        end
+    end
+    return table.concat(glowing, " ")
+end
+
+test("Enter shows a bag item in the bags, its slot glowing", function(world)
+    UseBags(world)
+    world:CloseBags()
+    Open(world)
+    world:Type("@hearth")
+    Enter(world)
+    equal(Ran(world), "OPENALLBAGS", "the game opens the bags")
+    world:OpenBags()
+    world.ns:RefreshItemButtons()
+    equal(Glowing(world), "3", "its slot glows")
+    world:Elapse(5)
+    equal(Glowing(world), "", "for a few seconds")
+
+    world:PressKey(KEY)
+    world:Type("@linen")
+    Enter(world)
+    equal(Ran(world), "OPENALLBAGS", "the bags open already: not closed")
+    equal(Glowing(world), "1", "its first stack glows")
+end)
+
+test("Enter uses a bag item or links it, as the player chose", function(world)
+    UseBags(world)
+    world:Bind("ENTER", "OPENCHAT")
+    world:Setting("interface.palette.bagsEnter"):SetValue("use")
+    Open(world)
+    world:Type("@hearth")
+    Enter(world)
+    equal(world.itemUses[1], "0 3", "used through the secure button, from the key press")
+
+    world:Setting("interface.palette.bagsEnter"):SetValue("link")
+    world:PressKey(KEY)
+    world:Type("@linen")
+    Enter(world)
+    equal(world.chatLinks[#world.chatLinks], C_Container.GetContainerItemInfo(0, 1).hyperlink, "linked")
+    world:PressKey(KEY)
+    world:Type("@linen")
+    world:PressKey(KEY)
+    local titles = Palette(world).Actions:GetTitles()
+    equal(titles[1], world.L["interface.palette.actions.link"], "Link in chat first")
+    expect(tContains(titles, world.L["interface.palette.actions.showInBags"]), "shown in the bags")
+    expect(tContains(titles, world.L["interface.palette.actions.use"]), "used")
+    expect(tContains(titles, world.L["interface.encyclopedia.open"]), "opened in the encyclopedia")
+end)

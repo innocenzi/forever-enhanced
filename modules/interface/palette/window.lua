@@ -117,6 +117,13 @@ function Window:GetActions(entry)
             table.insert(found, action)
         end
     end
+    -- The one the result names first (the player's choice for Enter).
+    for index, action in ipairs(found) do
+        if result.primary and action.id == result.primary and index > 1 then
+            table.insert(found, 1, table.remove(found, index))
+            break
+        end
+    end
     actionsCache[entry] = found
     return found
 end
