@@ -18,6 +18,8 @@ export type WowheadPage = {
     found: boolean;
     title: string;
     tabs: Record<string, Row[]>;
+    /** An NPC's model (its CreatureDisplayInfo ID: its "View in 3D" button's), when it has one. */
+    displayID?: number;
 };
 
 export const pageFile = (kind: Kind, id: number) => path.join(CACHE, kind, `${id}.json`);

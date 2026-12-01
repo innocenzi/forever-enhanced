@@ -22,6 +22,11 @@
 //   bun run wowhead item 288206 6291        those items' pages
 //   bun run wowhead fished                  every item Wowhead says is fished ("Obtained
 //                                           through fishing"), then their pages
+//   bun run wowhead faces                   the pages of the encyclopedia's NPCs without a
+//                                           face (encyclopedia/npcs.lua: no displayID; most
+//                                           are Forever's own, unknown to CMaNGOS), quest
+//                                           givers and enders first: an NPC page keeps its
+//                                           model (displayID)
 //   options: --refresh (read cached pages again), --delay <seconds> between pages
 //            (default 5, at least 2), each wait random within a quarter of it either way,
 //            --limit <count> pages at most, --headless (Cloudflare usually refuses it)
@@ -169,7 +174,15 @@ function parseTabs(html: string): Record<string, Row[]> {
         if (end < 0) {
             throw new Error(`tab ${id}: unterminated data`);
         }
-        const rows = JSON.parse(block.slice(start, end + 1)) as Row[];
+        // Some tabs' data is a script's object literal, not JSON (an NPC page's, measured):
+        // left out, the page's other tabs and model kept.
+        let rows: Row[];
+        try {
+            rows = JSON.parse(block.slice(start, end + 1)) as Row[];
+        } catch {
+            console.log(`  tab ${id}: not JSON, left out`);
+            continue;
+        }
         tabs[id] = rows.map((row) => {
             const kept: Row = { id: row.id };
             for (const [key, value] of Object.entries(row)) {
@@ -181,6 +194,17 @@ function parseTabs(html: string): Record<string, Row[]> {
         });
     }
     return tabs;
+}
+
+/**
+ * An NPC page's model: the display ID its "View in 3D" button opens
+ * (`data-mv-type="1" data-mv-type-id="<npc>" data-mv-display-id="<display>"`), or undefined
+ * for an NPC without one.
+ */
+function parseDisplayID(html: string, id: number): number | undefined {
+    const match = new RegExp(`data-mv-type="1" data-mv-type-id="${id}" data-mv-display-id="(\\d+)"`).exec(html);
+    const displayID = Number(match?.[1]);
+    return displayID > 0 ? displayID : undefined;
 }
 
 const titleOf = (html: string) =>
@@ -269,8 +293,14 @@ async function readPages(page: Page, kind: Kind, ids: number[], options: Options
             title,
             tabs: found ? parseTabs(html) : {},
         };
+        if (found && kind === "npc") {
+            result.displayID = parseDisplayID(html, id);
+        }
         await writeFile(pageFile(kind, id), `${JSON.stringify(result)}\n`);
         const summary = Object.entries(result.tabs).map(([tab, rows]) => `${tab} ${rows.length}`);
+        if (kind === "npc") {
+            summary.unshift(result.displayID ? `display ${result.displayID}` : "no display");
+        }
         console.log(`${line}: ${found ? summary.join(", ") || "no tabs" : `not found (${status})`}`);
         if ((index + 1) % 50 === 0 && index + 1 < pages.length) {
             const left = ((Date.now() - started) / (index + 1)) * (pages.length - index - 1);
@@ -292,6 +322,32 @@ async function listItems(page: Page, filter: string): Promise<number[]> {
         console.warn(`${url}: 1,000 items or more, the rest left out (narrow the filter)`);
     }
     return [...new Set(ids)].sort((a, b) => a - b);
+}
+
+// The encyclopedia's NPCs (its generated npcs.lua, database.lua's NPCS lines) without a
+// display ID, those starting or ending quests first, each part by ID.
+const NPCS_FILE = path.join(import.meta.dir, "..", "encyclopedia", "npcs.lua");
+const NPC_FIELDS = { questStarts: 8, questEnds: 9, displayID: 19 };
+
+async function facelessNpcs(): Promise<number[]> {
+    const lua = await readFile(NPCS_FILE, "utf8");
+    const block = /Encyclopedia\.Data\.NPCS = \[=+\[\n([\s\S]*?)\]=+\]/.exec(lua)?.[1];
+    if (!block) {
+        throw new Error(`${NPCS_FILE}: no NPCS block (bun run encyclopedia first)`);
+    }
+    const givers: number[] = [];
+    const others: number[] = [];
+    for (const line of block.split("\n")) {
+        const fields = line.split("\t");
+        const id = Number(fields[0]);
+        if (!(id > 0) || fields[NPC_FIELDS.displayID]) {
+            continue;
+        }
+        (fields[NPC_FIELDS.questStarts] || fields[NPC_FIELDS.questEnds] ? givers : others).push(id);
+    }
+    const byID = (a: number, b: number) => a - b;
+    console.log(`NPCs without a face: ${givers.length} giving or ending quests, ${others.length} others`);
+    return [...givers.sort(byID), ...others.sort(byID)];
 }
 
 // Command line ---------------------------------------------------------------------------
@@ -325,10 +381,15 @@ function parseArgs(argv: string[]): { command: string; ids: number[]; options: O
 
 async function main() {
     const { command, ids, options } = parseArgs(process.argv.slice(2));
-    if (!["item", "npc", "object", "quest", "fished"].includes(command) || (command !== "fished" && ids.length === 0)) {
-        console.log("usage: bun run wowhead <item|npc|object|quest> <id>... | fished [--refresh] [--delay s] [--limit n] [--headless]");
+    const listed = command === "fished" || command === "faces";
+    if (!["item", "npc", "object", "quest", "fished", "faces"].includes(command) || (!listed && ids.length === 0)) {
+        console.log(
+            "usage: bun run wowhead <item|npc|object|quest> <id>... | fished | faces [--refresh] [--delay s] [--limit n] [--headless]",
+        );
         process.exit(1);
     }
+    // Read before the browser opens: a missing npcs.lua stops the run there.
+    const faceless = command === "faces" ? await facelessNpcs() : [];
     const context = await openBrowser(options.headless);
     try {
         const page = context.pages()[0] ?? (await context.newPage());
@@ -349,6 +410,8 @@ async function main() {
             }
             console.log(`fished items: ${fished.length}`);
             await readPages(page, "item", fished, options);
+        } else if (command === "faces") {
+            await readPages(page, "npc", faceless, options);
         } else {
             await readPages(page, command as Kind, ids, options);
         }
