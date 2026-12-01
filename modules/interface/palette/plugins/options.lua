@@ -1,9 +1,11 @@
 -- The Options plugin: every option of the addon (each feature's checkbox and
 -- its settings, as the Options pages list them), found by its label, its
 -- feature's title or its English label, each with its feature and page as
--- its grey line and its value on the right: a checkbox for a toggle, the
--- option chosen, the slider's value, the text. One that can't be changed now
--- (its feature off, the setting it needs unchecked) is grey, as in Options.
+-- its grey line (and the setting it sits under, for a label several share:
+-- the palette's "Prefix") and its value on the right: a checkbox for a
+-- toggle, the option chosen, the slider's value, the text. One that can't be
+-- changed now (its feature off, the setting it needs unchecked) is grey, as
+-- in Options.
 --
 -- Enter flips a toggle, the palette left open; on a dropdown, a list of
 -- choices or a slider, it lists them among its actions (a check mark on
@@ -19,8 +21,8 @@ local L = ns.L
 
 local Palette = ns:GetFeature("interface", "palette")
 
-local OptionsPlugin = {}
-Palette.OptionsPlugin = OptionsPlugin
+local Options = {}
+Palette.Options = Options
 
 local ICON = "Interface\\Icons\\Trade_Engineering"
 
@@ -39,6 +41,13 @@ local function GetValue(setting)
     return setting.feature.db[setting.entry and setting.entry.key or "enabled"]
 end
 
+local function GetDefault(setting)
+    if setting.entry then
+        return setting.entry.default
+    end
+    return setting.feature.enabledByDefault
+end
+
 local function SetValue(setting, value)
     Panel():SetValue(setting.path, value)
 end
@@ -48,9 +57,8 @@ local function IsEditable(setting)
     return not setting.entry or Panel():IsSettingInEffect(setting.feature, setting.entry)
 end
 
--- An option's label in a dropdown or a list of choices.
 local function OptionText(setting, option)
-    return L[(setting.entry.optionStrings or GetLabelKey(setting)) .. "." .. option]
+    return L[Panel():GetOptionKey(setting.feature, setting.entry, option)]
 end
 
 -- The value shown on the right, for what isn't a toggle.
@@ -59,17 +67,37 @@ local function ValueText(setting)
     if entry.type == "dropdown" then
         return OptionText(setting, value)
     elseif entry.type == "slider" then
-        local format = rawget(L, GetLabelKey(setting) .. ".format") or "%d"
-        return format:format(value)
+        return Panel():FormatValue(setting.feature, entry, value)
     elseif entry.type == "multiselect" then
         local count = 0
         for _, option in ipairs(entry.options) do
             count = count + (value[option] and 1 or 0)
         end
-        return L["interface.palette.settings.chosen"]:format(count, #entry.options)
+        return L["interface.palette.options.chosen"]:format(count, #entry.options)
     elseif entry.type == "text" then
         return value
     end
+end
+
+-- Its grey line: its feature, its page if named otherwise, and for a label
+-- several settings share (`strings`), the setting it sits under.
+local function GetSubtitle(setting)
+    local feature, entry = setting.feature, setting.entry
+    local page = L["core.pages." .. setting.page]
+    if not entry then
+        return page
+    end
+    local featureTitle = L[feature:GetLocaleKey("title")]
+    local where = featureTitle == page and page or featureTitle .. " " .. PARENS_TEMPLATE:format(page)
+    local parentKey = entry.strings and entry.requires and next(entry.requires)
+    if parentKey then
+        for _, parent in ipairs(feature.settings) do
+            if parent.key == parentKey then
+                return L[Panel():GetLabelKey(feature, parent)] .. " " .. PARENS_TEMPLATE:format(where)
+            end
+        end
+    end
+    return where
 end
 
 local function OpenAction(setting)
@@ -82,13 +110,10 @@ local function OpenAction(setting)
     }
 end
 
+-- Reset to default, while it can be changed and isn't at its default.
 local function ResetAction(setting)
-    local entry = setting.entry
-    local default = entry and entry.default or setting.feature.enabledByDefault
-    if entry and entry.type == "multiselect" then
-        return nil
-    end
-    if GetValue(setting) == default or not IsEditable(setting) then
+    local entry, default = setting.entry, GetDefault(setting)
+    if (entry and entry.type == "multiselect") or GetValue(setting) == default or not IsEditable(setting) then
         return nil
     end
     return {
@@ -124,14 +149,12 @@ local function ChoiceActions(setting)
     return actions
 end
 
--- A slider's value, changed with Left and Right.
+-- A slider's value, changed with Left and Right (Enter leaves it).
 local function StepAction(setting)
     local entry = setting.entry
     return {
         id = "value",
-        title = L["interface.palette.settings.step"]:format(ValueText(setting)),
-        keepOpen = true,
-        run = function() end,
+        title = L["interface.palette.options.step"]:format(ValueText(setting)),
         OnStep = function(delta)
             local value = math.max(entry.min, math.min(entry.max, GetValue(setting) + delta * entry.step))
             SetValue(setting, value)
@@ -142,8 +165,7 @@ end
 local function GetActions(setting)
     local actions = {}
     local entry = setting.entry
-    local editable = IsEditable(setting)
-    if not editable then
+    if not IsEditable(setting) then
         table.insert(actions, OpenAction(setting))
     elseif not entry or entry.type == "toggle" then
         table.insert(actions, {
@@ -174,19 +196,17 @@ local function GetActions(setting)
 end
 
 local function Result(setting, title, score)
-    local feature, entry = setting.feature, setting.entry
-    local featureTitle = L[feature:GetLocaleKey("title")]
-    local page = L["core.pages." .. setting.page]
+    local entry = setting.entry
     local editable = IsEditable(setting)
     local toggle = not entry or entry.type == "toggle"
     local listed = entry and (entry.type == "dropdown" or entry.type == "multiselect" or entry.type == "slider")
     return {
         id = setting.path,
         title = title,
-        subtitle = entry and featureTitle .. " " .. PARENS_TEMPLATE:format(page) or page,
+        subtitle = GetSubtitle(setting),
         icon = ICON,
         disabled = not editable,
-        control = toggle and { type = "toggle", checked = GetValue(setting) == true, disabled = not editable } or nil,
+        checked = toggle and GetValue(setting) == true or nil,
         value = not toggle and ValueText(setting) or nil,
         valueColor = ns.EntryRows.SUBTITLE_COLOR,
         score = score,
@@ -198,14 +218,14 @@ local function Result(setting, title, score)
     }
 end
 
--- Every option matching folded `query`, best first, then in the pages' order.
-function OptionsPlugin:Search(query)
+-- Every option matching folded `query`, in the pages' order (none for "").
+function Options:Search(query)
     if query == "" then
         return {}
     end
     local prepared = ns:PrepareSearch(query)
-    local found, scores, order = {}, {}, {}
-    for index, setting in ipairs(Panel():GetAllSettings()) do
+    local found = {}
+    for _, setting in ipairs(Panel():GetAllSettings()) do
         local labelKey = GetLabelKey(setting)
         local title = L[labelKey]
         local aliases = { ns:FoldSearchText(L[setting.feature:GetLocaleKey("title")]) }
@@ -215,28 +235,20 @@ function OptionsPlugin:Search(query)
         end
         local score = ns:ScoreSearchWithAliases(prepared, ns:FoldSearchText(title), aliases, true)
         if score > 0 then
-            local result = Result(setting, title, score)
-            scores[result], order[result] = score, index
-            table.insert(found, result)
+            table.insert(found, Result(setting, title, score))
         end
     end
-    table.sort(found, function(a, b)
-        if scores[a] ~= scores[b] then
-            return scores[a] > scores[b]
-        end
-        return order[a] < order[b]
-    end)
     return found
 end
 
 ns:AddPalettePlugin(Palette, {
-    id = "settings",
+    id = "options",
     order = 40,
     prefix = "#",
     -- Every feature's own checkbox is named like the feature: in every
     -- search, it would come before the feature's commands.
     root = false,
     Search = function(query)
-        return OptionsPlugin:Search(query)
+        return Options:Search(query)
     end,
 })

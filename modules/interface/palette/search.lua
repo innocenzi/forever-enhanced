@@ -10,6 +10,9 @@
 -- A plugin is prepared the first time it searches after the palette opened
 -- (with text, in every search: its data may be costly); one not ready yet
 -- says the list is loading after its prefix, and is left out of every search.
+-- Without text, every search lists only the plugins that list something then
+-- (listsWithoutText: Commands). A plugin's results are listed by score, its
+-- own order kept between equal scores.
 
 local _, ns = ...
 
@@ -34,20 +37,46 @@ local function Prepare(plugin)
     end
 end
 
--- The plugin's results for folded `query`, or nil while it isn't ready (or
--- on an error, reported).
+local NOT_READY = {}
+
+local function CallSearch(plugin, query, context)
+    return plugin.Search(query, context) or NOT_READY
+end
+
+-- The best score first, the plugin's order kept between equal ones.
+local function SortByScore(results)
+    local order = {}
+    for index, result in ipairs(results) do
+        order[result] = index
+    end
+    table.sort(results, function(a, b)
+        local aScore, bScore = a.score or 0, b.score or 0
+        if aScore ~= bScore then
+            return aScore > bScore
+        end
+        return order[a] < order[b]
+    end)
+end
+
+-- The plugin's results for folded `query`, by score, or nil while it isn't
+-- ready. An error is reported, and finds nothing.
 local function Collect(plugin, query, root)
-    local context = { root = root, lastRun = Palette.Store:GetLastRun(plugin.id) }
-    local results = securecallfunction(plugin.Search, query, context)
-    if type(results) ~= "table" then
+    local context = {
+        root = root,
+        settings = Palette:GetPluginSettings(plugin),
+        lastRun = plugin.remember and Palette.Store:GetLastRun(plugin.id) or {},
+    }
+    local results = securecallfunction(CallSearch, plugin, query, context)
+    if results == NOT_READY then
         return nil
     end
     local valid = {}
-    for _, result in ipairs(results) do
+    for _, result in ipairs(type(results) == "table" and results or {}) do
         if result.id ~= nil and result.title then
             table.insert(valid, result)
         end
     end
+    SortByScore(valid)
     return valid
 end
 
@@ -116,10 +145,11 @@ local function SearchRoot(text)
     local query = ns:FoldSearchText(text)
     local sections = {}
     for _, plugin in ipairs(RootPlugins()) do
-        if query ~= "" then
+        local results
+        if query ~= "" or plugin.listsWithoutText then
             Prepare(plugin)
+            results = Collect(plugin, query, true)
         end
-        local results = (query ~= "" or prepared[plugin] or not plugin.Prepare) and Collect(plugin, query, true)
         if results and #results > 0 then
             local limit = query == "" and #results or math.min(#results, plugin.rootLimit)
             local section = { plugin = plugin, best = results[1].score or 0, entries = {} }

@@ -383,11 +383,11 @@ local controls = {
     -- { key, type = "dropdown", default = option, options = { option, ... } }
     dropdown = {
         varType = Settings.VarType.String,
-        create = function(category, setting, tooltip, entry, labelKey)
+        create = function(category, setting, tooltip, entry, _, feature)
             local function GetOptions()
                 local container = Settings.CreateControlTextContainer()
                 for _, option in ipairs(entry.options) do
-                    container:Add(option, L[(entry.optionStrings or labelKey) .. "." .. option])
+                    container:Add(option, L[SettingsPanel:GetOptionKey(feature, entry, option)])
                 end
                 return container:GetData()
             end
@@ -399,11 +399,10 @@ local controls = {
     -- or the plain number.
     slider = {
         varType = Settings.VarType.Number,
-        create = function(category, setting, tooltip, entry, labelKey)
+        create = function(category, setting, tooltip, entry, _, feature)
             local options = Settings.CreateSliderOptions(entry.min, entry.max, entry.step)
-            local format = OptionalText(labelKey .. ".format") or "%d"
             options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value)
-                return format:format(value)
+                return SettingsPanel:FormatValue(feature, entry, value)
             end)
             return AddControl(category, "slider", setting, options, tooltip)
         end,
@@ -415,11 +414,11 @@ local controls = {
     multiselect = {
         varType = Settings.VarType.Number,
         mask = true,
-        create = function(category, setting, tooltip, entry, labelKey)
+        create = function(category, setting, tooltip, entry, _, feature)
             local function GetOptions()
                 local container = Settings.CreateControlTextContainer()
                 for index, option in ipairs(entry.options) do
-                    local optionKey = (entry.optionStrings or labelKey) .. "." .. option
+                    local optionKey = SettingsPanel:GetOptionKey(feature, entry, option)
                     local data = container:AddCheckbox(index, L[optionKey], OptionalText(optionKey .. ".tooltip"))
                     data.displayCheckboxTooltip = true
                 end
@@ -584,6 +583,17 @@ end
 -- several entries share.
 function SettingsPanel:GetLabelKey(feature, entry)
     return entry.strings or feature:GetLocaleKey(entry.key)
+end
+
+-- The locale key of an option of a dropdown or a multiselect.
+function SettingsPanel:GetOptionKey(feature, entry, option)
+    return (entry.optionStrings or self:GetLabelKey(feature, entry)) .. "." .. option
+end
+
+-- A slider's value as its label shows it: <label key>.format, else the number.
+function SettingsPanel:FormatValue(feature, entry, value)
+    local format = OptionalText(self:GetLabelKey(feature, entry) .. ".format") or "%d"
+    return format:format(value)
 end
 
 -- Whether the entry's value is in effect: its feature on, its requirement met.

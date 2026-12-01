@@ -30,7 +30,8 @@ local APOSTROPHE = "\226\128\153" -- ’
 local NO_BREAK_SPACES = { "\194\160", "\226\128\175" }
 
 -- How well a text matches, from the best to the worst (ns:ScoreSearch).
-ns.SEARCH_MATCH = { prefix = 4, words = 3, substring = 2, letters = 1 }
+-- `other`: a match on something besides the text (an item's type), below all.
+ns.SEARCH_MATCH = { prefix = 4, words = 3, substring = 2, letters = 1, other = 0.25 }
 local MATCH = ns.SEARCH_MATCH
 -- An alias (an NPC's title, a command's search words) ranks a match just
 -- below the same match on the name.

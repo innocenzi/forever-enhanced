@@ -254,9 +254,10 @@ end
 
 -- Drawing from data ----------------------------------------------------------------
 
--- The toggle in place of a row's value: a checkbox, created on first use.
-local function SetToggle(row, control)
-    local shown = control ~= nil and control.type == "toggle"
+-- The checkbox in place of a row's value (`checked`: nil for none), created
+-- on first use.
+local function SetToggle(row, checked, disabled)
+    local shown = checked ~= nil
     if shown and not row.Toggle then
         row.Toggle = row:CreateTexture(nil, "ARTWORK")
         row.Toggle:SetSize(TOGGLE_SIZE, TOGGLE_SIZE)
@@ -267,9 +268,9 @@ local function SetToggle(row, control)
     end
     if row.Toggle then
         row.Toggle:SetShown(shown)
-        row.Toggle:SetDesaturated(shown and control.disabled == true)
-        row.ToggleCheck:SetShown(shown and control.checked == true)
-        row.ToggleCheck:SetTexture(shown and control.disabled and TOGGLE_CHECK_DISABLED or TOGGLE_CHECK)
+        row.Toggle:SetDesaturated(disabled)
+        row.ToggleCheck:SetShown(checked == true)
+        row.ToggleCheck:SetTexture(disabled and TOGGLE_CHECK_DISABLED or TOGGLE_CHECK)
     end
 end
 
@@ -301,8 +302,9 @@ end
 -- atlas) or markTexture instead of the icon, unframed (markDesaturated:
 -- grey), borderColor (an item's quality), known (the corner check), title,
 -- titleColor, subtitle, subtitleColor, value, valueColor, note, noteColor,
--- control = { type = "toggle", checked, disabled }, disabled (texts grey) }.
--- Colors: ColorMixin or { r, g, b }.
+-- checked (a checkbox in place of the value, nil for none), disabled (all
+-- grey) }. Colors: ColorMixin or { r, g, b }. Everything it doesn't name is
+-- reset: drawing { } clears a row for another drawing (Describe's).
 function EntryRows:Draw(row, data)
     if row.Icon then
         DrawIcon(row, data)
@@ -313,8 +315,8 @@ function EntryRows:Draw(row, data)
     row.Subtitle:SetText(data.subtitle or "")
     row.Subtitle:SetTextColor(self:RGB(disabled and DISABLED_COLOR or data.subtitleColor or self.SUBTITLE_COLOR))
     self:SetCrest(row, nil)
-    SetToggle(row, data.control)
-    local toggle = data.control and data.control.type == "toggle"
+    SetToggle(row, data.checked, disabled)
+    local toggle = data.checked ~= nil
     row.Value:SetText(not toggle and data.value or "")
     row.Value:SetTextColor(self:RGB(disabled and DISABLED_COLOR or data.valueColor))
     row.Note:SetText(not toggle and data.note or "")

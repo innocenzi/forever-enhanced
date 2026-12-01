@@ -243,46 +243,19 @@ local GLOWS = {
     },
 }
 
--- Per glowing destination, per Blizzard item button: our glow, { frame, pulse }.
+-- Per glowing destination, per Blizzard item button: our glow (ns:CreatePulsingGlow).
 local glows = {}
 
 local GLOW_ATLAS = "bags-glow-orange"
-local PULSE_SECONDS = 0.5
-local PULSE_LOW_ALPHA = 0.2
-
-local function CreateGlow(button)
-    local frame = CreateFrame("Frame", nil, button)
-    frame:SetAllPoints()
-    frame:SetFrameLevel(button:GetFrameLevel() + 1)
-    local texture = frame:CreateTexture(nil, "OVERLAY", nil, 2)
-    texture:SetAtlas(GLOW_ATLAS, TextureKitConstants.UseAtlasSize)
-    texture:SetBlendMode("ADD")
-    texture:SetPoint("CENTER")
-    local pulse = frame:CreateAnimationGroup()
-    pulse:SetLooping("REPEAT")
-    for order, alphas in ipairs({ { 1, PULSE_LOW_ALPHA }, { PULSE_LOW_ALPHA, 1 } }) do
-        local fade = pulse:CreateAnimation("Alpha")
-        fade:SetTarget(texture)
-        fade:SetFromAlpha(alphas[1])
-        fade:SetToAlpha(alphas[2])
-        fade:SetDuration(PULSE_SECONDS)
-        fade:SetOrder(order)
-    end
-    return { frame = frame, pulse = pulse }
-end
 
 local function ShowGlow(destination, button, shown)
     local glow = glows[destination][button]
     if shown and not glow then
-        glow = CreateGlow(button)
+        glow = ns:CreatePulsingGlow(button, GLOW_ATLAS)
         glows[destination][button] = glow
     end
-    if not glow then
-        return
-    end
-    glow.frame:SetShown(shown)
-    if shown and not glow.pulse:IsPlaying() then
-        glow.pulse:Play()
+    if glow then
+        glow:SetShown(shown)
     end
 end
 

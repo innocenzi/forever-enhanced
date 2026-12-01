@@ -17,8 +17,6 @@ Cheapest.Buttons = Buttons
 
 local GLOW_ATLAS = "bags-glow-white"
 local GLOW_COLOR = CreateColor(1, 0.15, 0.15)
-local PULSE_SECONDS = 0.5
-local PULSE_LOW_ALPHA = 0.2
 
 -- Icon indicators, keyed by the "indicator" dropdown options ("glow" draws the glow).
 local ICONS = {
@@ -36,7 +34,7 @@ for _, entry in ipairs(Cheapest.settings) do
     end
 end
 
--- Per Blizzard item button: { frame, glow, pulse, icon }.
+-- Per Blizzard item button: our glow (ns:CreatePulsingGlow) and its icon.
 local decorations = setmetatable({}, { __mode = "k" })
 
 -- GUIDs of the items to mark, gathered when the bags or what they're worth change.
@@ -48,36 +46,16 @@ local refreshQueued = false
 local lastQuestLog
 
 local function CreateDecoration(button)
-    local frame = CreateFrame("Frame", nil, button)
-    frame:SetAllPoints()
-    frame:SetFrameLevel(button:GetFrameLevel() + 1)
-
-    local glow = frame:CreateTexture(nil, "OVERLAY", nil, 2)
-    glow:SetAtlas(GLOW_ATLAS, TextureKitConstants.UseAtlasSize)
-    glow:SetBlendMode("ADD")
-    glow:SetVertexColor(GLOW_COLOR:GetRGB())
-    glow:SetPoint("CENTER")
-
-    local pulse = frame:CreateAnimationGroup()
-    pulse:SetLooping("REPEAT")
-    for order, alphas in ipairs({ { 1, PULSE_LOW_ALPHA }, { PULSE_LOW_ALPHA, 1 } }) do
-        local fade = pulse:CreateAnimation("Alpha")
-        fade:SetTarget(glow)
-        fade:SetFromAlpha(alphas[1])
-        fade:SetToAlpha(alphas[2])
-        fade:SetDuration(PULSE_SECONDS)
-        fade:SetOrder(order)
-    end
-
-    local icon = frame:CreateTexture(nil, "OVERLAY", nil, 5)
-    icon:SetPoint("BOTTOMLEFT", ICON_OFFSET_X, ICON_OFFSET_Y)
-
-    return { frame = frame, glow = glow, pulse = pulse, icon = icon }
+    local decoration = ns:CreatePulsingGlow(button, GLOW_ATLAS)
+    decoration.texture:SetVertexColor(GLOW_COLOR:GetRGB())
+    decoration.icon = decoration.frame:CreateTexture(nil, "OVERLAY", nil, 5)
+    decoration.icon:SetPoint("BOTTOMLEFT", ICON_OFFSET_X, ICON_OFFSET_Y)
+    return decoration
 end
 
 local function ShowMark(decoration, indicator)
     local icon = ICONS[indicator]
-    decoration.glow:SetShown(icon == nil)
+    decoration.texture:SetShown(icon == nil)
     decoration.icon:SetShown(icon ~= nil)
     if icon then
         decoration.pulse:Stop()

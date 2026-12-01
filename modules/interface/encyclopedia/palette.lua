@@ -14,10 +14,13 @@ local _, ns = ...
 local Encyclopedia = ns:GetFeature("interface", "encyclopedia")
 
 local MAX_ENTRIES = 30
+-- Open in encyclopedia, added to other plugins' items and quests below: an
+-- entry's own Enter stands for it (the same id), so it isn't listed twice.
+local OPEN_ACTION = Encyclopedia:GetLocaleKey("actions.open")
 
 local function OpenAction(kind, id, ids)
     return {
-        id = "open",
+        id = OPEN_ACTION,
         title = ns.L["interface.encyclopedia.open"],
         run = function()
             Encyclopedia:Open(kind, id, ids)
@@ -79,7 +82,7 @@ ns:AddPaletteAction(Encyclopedia, {
     text = "interface.encyclopedia.open",
     kinds = { item = true, quest = true },
     IsShown = function(subject)
-        return subject.plugin ~= "encyclopedia" and type(subject.id) == "number"
+        return type(subject.id) == "number"
     end,
     run = function(subject)
         Encyclopedia:Open(subject.kind, subject.id)

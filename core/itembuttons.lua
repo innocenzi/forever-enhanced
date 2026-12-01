@@ -176,6 +176,12 @@ local function IsSinkOpen()
     return false
 end
 
+-- Whether using a bag item now hands it over or moves it instead (a merchant
+-- buys it, the bank takes it...): the same windows, and the bank.
+function ns:IsItemUseRedirected()
+    return IsSinkOpen() or (BankFrame ~= nil and BankFrame:IsShown())
+end
+
 local function IsProtecting()
     return CursorHasItem() or IsSinkOpen()
 end

@@ -53,18 +53,6 @@ local function LoggedQuestID(record)
     return nil
 end
 
--- The tracker's header of the quest, while it shows it.
-local function TrackerHeader(questID)
-    for _, tracker in ipairs({ QuestObjectiveTracker, CampaignQuestObjectiveTracker }) do
-        local block = tracker:GetExistingBlock(questID)
-        local header = block and block.HeaderButton
-        if header and header:IsVisible() then
-            return header
-        end
-    end
-    return nil
-end
-
 -- The secure button's click: the tracker's header, or none.
 local function SetClickButton(header)
     overlay:SetAttribute("type", header and "click" or nil)
@@ -84,7 +72,7 @@ local function PlaceOverlay()
         return
     end
     local questID = button:IsVisible() and LoggedQuestID()
-    local header = questID and TrackerHeader(questID)
+    local header = questID and ns:GetQuestTrackerHeader(questID)
     SetClickButton(header)
     if header then
         overlay:ClearAllPoints()
@@ -116,7 +104,7 @@ end
 -- secure click dropped (PlaceOverlay puts it back).
 local function OnOverlayPreClick()
     local questID = LoggedQuestID()
-    local header = questID and not IsModifierKeyDown() and TrackerHeader(questID) or nil
+    local header = questID and not IsModifierKeyDown() and ns:GetQuestTrackerHeader(questID) or nil
     if header ~= overlay:GetAttribute("clickbutton") then
         SetClickButton(header)
     end

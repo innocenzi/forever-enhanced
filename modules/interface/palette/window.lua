@@ -81,8 +81,8 @@ local releaseDeadline = 0
 local releaseWatcher
 -- What an action passed through to the game runs once it did (its `after`).
 local pendingAfter
--- Each entry's actions, resolved once per list.
-local actionsCache = setmetatable({}, { __mode = "k" })
+-- Drawing it clears a pooled row before a result draws itself (its Draw).
+local BLANK = {}
 
 local listener
 
@@ -94,26 +94,38 @@ local function GetSelected()
     return selected and items[selected]
 end
 
--- The entry's actions: its result's own, then those other features add for
--- its subject (ns:GetPaletteActions).
+-- Whether a result's own action is well formed: one kind, or none with
+-- OnStep (ns:GetPaletteActionKind). An error is reported.
+local function IsValidAction(action)
+    local ok = false
+    securecallfunction(function()
+        ns:GetPaletteActionKind(action)
+        ok = true
+    end)
+    return ok
+end
+
+-- The entry's actions, resolved now (what they do can change while the
+-- palette is open: a quest tracked, the tracker's header shown): its
+-- result's own (a malformed one left out), then those other features add
+-- for its subject (ns:GetPaletteActions), unless one of its own already
+-- stands for them (the same id).
 function Window:GetActions(entry)
-    if actionsCache[entry] then
-        return actionsCache[entry]
-    end
     local result = entry.result
-    local found = {}
+    local found, ids = {}, {}
     local own = result.actions
     if not own and result.GetActions then
         -- An error is reported, and leaves it without actions of its own.
         own = securecallfunction(result.GetActions, result)
     end
     for _, action in ipairs(own or {}) do
-        table.insert(found, action)
+        if IsValidAction(action) then
+            table.insert(found, action)
+            ids[action.id] = true
+        end
     end
-    if result.subject then
-        local subject = CopyTable(result.subject)
-        subject.plugin = entry.plugin.id
-        for _, action in ipairs(ns:GetPaletteActions(subject)) do
+    for _, action in ipairs(ns:GetPaletteActions(result.subject)) do
+        if not ids[action.id] then
             table.insert(found, action)
         end
     end
@@ -124,15 +136,21 @@ function Window:GetActions(entry)
             break
         end
     end
-    actionsCache[entry] = found
     return found
+end
+
+-- Lists the picked result's actions, `index` picked (actions.lua); returns
+-- false when it has none but Enter's.
+function Window:ShowActions(index)
+    local entry = GetSelected()
+    return entry ~= nil and Palette.Actions:Show(entry, self:GetActions(entry), index)
 end
 
 -- The action Enter runs now: the one picked among the actions while they
 -- show, else the picked result's first.
 local function GetEnterAction()
     if Palette.Actions:IsShown() then
-        return Palette.Actions:GetSelected()
+        return (Palette.Actions:GetSelected()), Palette.Actions:GetEntry()
     end
     local entry = GetSelected()
     return entry and Window:GetActions(entry)[1], entry
@@ -182,13 +200,11 @@ local function OnRowClick(row, mouseButton)
     if not row.entry then
         return
     end
-    if Palette.Actions:IsShown() then
-        Palette.Actions:Hide()
-    end
+    Palette.Actions:Hide()
     Window:Select(row.index)
     -- Right Click: its actions (Enter runs one: a click can't reach the bindings).
     if mouseButton == "RightButton" then
-        Palette.Actions:Show()
+        Window:ShowActions()
     end
 end
 
@@ -224,7 +240,8 @@ end
 local function DrawEntry(row, entry)
     local result = entry.result
     if result.Draw then
-        -- An error is reported, and leaves the row as it was.
+        EntryRows:Draw(row, BLANK)
+        -- An error is reported, and leaves the row blank.
         securecallfunction(result.Draw, row)
     else
         EntryRows:Draw(row, result)
@@ -338,6 +355,19 @@ local function Move(step)
     Window:Select(target)
 end
 
+-- The empty text: what every search finds, and the prefixes of the plugins
+-- the player keeps out of it ("Search (? Encyclopedia)").
+local function GetPlaceholder()
+    local prefixes = {}
+    for _, plugin in ipairs(Palette.Search:GetPrefixOnlyPlugins()) do
+        table.insert(prefixes, Palette:GetPluginPrefix(plugin) .. " " .. L[plugin.key])
+    end
+    if #prefixes == 0 then
+        return L["interface.palette.placeholder"]
+    end
+    return L["interface.palette.placeholder"] .. " " .. PARENS_TEMPLATE:format(table.concat(prefixes, ", "))
+end
+
 -- The list for the typed text, its best result picked. `keepPicked`: the
 -- picked entry stays picked if still listed (what a plugin finds changed,
 -- or an action kept the palette open), and the list stays where it was.
@@ -345,10 +375,12 @@ local function Update(keepPicked)
     local picked = keepPicked and GetSelected()
     local keptOffset = offset
     -- An action keeping the palette open leaves its list open, on it.
-    local _, keptAction = Palette.Actions:GetTitles()
+    local _, keptAction = Palette.Actions:GetSelected()
     keptAction = keepPicked and keptAction
     Palette.Actions:Hide()
     items, emptyStatus, searchedPlugin = Palette.Search:Find(input:GetText())
+    -- A plugin's mode or prefix may have changed (from the Options plugin).
+    frame.Placeholder:SetText(GetPlaceholder())
     selected, offset = NextEntry(1, 1), 0
     for index, item in ipairs(picked and items or {}) do
         if item.key == picked.key then
@@ -360,8 +392,7 @@ local function Update(keepPicked)
     end
     Draw()
     if keptAction and picked and GetSelected() and GetSelected().key == picked.key then
-        actionsCache[GetSelected()] = nil
-        if Palette.Actions:Show(keptAction) then
+        if Window:ShowActions(keptAction) then
             return
         end
     end
@@ -436,10 +467,16 @@ local function Run(key)
     end
     -- A dropdown's choices: Enter lists them.
     if entry.result.listsActions and not Palette.Actions:IsShown() then
-        Palette.Actions:Show()
+        Window:ShowActions()
         return false
     end
-    Palette.Store:Remember(entry.plugin.id, tostring(entry.result.id))
+    -- A slider's value: Left and Right change it, Enter leaves it.
+    if ns:GetPaletteActionKind(action) == nil then
+        return false
+    end
+    if entry.plugin.remember then
+        Palette.Store:Remember(entry.plugin.id, tostring(entry.result.id))
+    end
     if action.run then
         if action.keepOpen then
             -- An error is reported, and the palette stays.
@@ -468,8 +505,11 @@ local function OnKeyDown(self, key)
     elseif ENTER_KEYS[key] and not HasModifier() then
         passThrough = Run(key)
     elseif IsPaletteKey(key) then
-        -- Again: the picked result's actions, else the palette closes.
-        if not actions:Toggle() then
+        -- Again: the picked result's actions, closed again, else the palette closes.
+        if actions:IsShown() then
+            actions:Hide()
+            Window:SyncOverride()
+        elseif not Window:ShowActions() then
             Window:Close()
         end
     elseif actions:IsShown() and actions:OnKeyDown(key) then
@@ -507,21 +547,14 @@ local function OnFocusLost()
     end
 end
 
+-- The wheel picks among the actions while they show.
 local function OnMouseWheel(_, delta)
-    Move(-delta)
-end
-
--- The empty text: what every search finds, and the prefixes of the plugins
--- the player keeps out of it ("Search (? Encyclopedia)").
-local function GetPlaceholder()
-    local prefixes = {}
-    for _, plugin in ipairs(Palette.Search:GetPrefixOnlyPlugins()) do
-        table.insert(prefixes, Palette:GetPluginPrefix(plugin) .. " " .. L[plugin.key])
+    local actions = Palette.Actions
+    if actions:IsShown() then
+        actions:Select(select(2, actions:GetSelected()) - delta)
+    else
+        Move(-delta)
     end
-    if #prefixes == 0 then
-        return L["interface.palette.placeholder"]
-    end
-    return L["interface.palette.placeholder"] .. " " .. PARENS_TEMPLATE:format(table.concat(prefixes, ", "))
 end
 
 local function Create()
@@ -629,7 +662,6 @@ function Window:Open()
     closing = false
     input:SetText("")
     Palette.Search:Reset()
-    frame.Placeholder:SetText(GetPlaceholder())
     Update()
     frame:Show()
     input:SetFocus()

@@ -1,23 +1,29 @@
 -- The picked result's actions: the palette key pressed again (or a Right
 -- Click on a result) lists what can be done with it, its own actions then
 -- those other features add for what it is (ns:AddPaletteAction), beside the
--- palette, the first picked. Up and Down pick, Enter runs the picked one
--- through the palette's Enter override (window.lua: from the key press);
--- the palette key again or Escape closes the list, typing closes it and
--- searches on. A value among others (an option of a dropdown) has a check
--- mark or its empty box before its title; a slider's value changes with
--- Left and Right.
+-- palette, the first picked (or the value chosen, for a dropdown's choices).
+-- Up, Down and the mouse wheel pick, Enter runs the picked one through the
+-- palette's Enter override (window.lua: from the key press); the palette key
+-- again or Escape closes the list, typing closes it and searches on. A value
+-- among others (an option of a dropdown) has a check mark or its empty box
+-- before its title; a slider's value changes with Left and Right.
 --
--- A result with no action but Enter's lists nothing: the palette key then
--- closes the palette, as without the list.
+-- The window owns the list's lifecycle (Show, Hide); the list tells it when
+-- the picked action changes (Window:SyncOverride) or a value stepped
+-- (Window:Refresh).
 
 local _, ns = ...
 
 local Palette = ns:GetFeature("interface", "palette")
+local Window = Palette.Window
 local EntryRows = ns.EntryRows
 
 local Actions = {}
 Palette.Actions = Actions
+
+-- Link to chat, which the palette adds to anything with a link: its id,
+-- for a result naming it as Enter's (`primary`).
+Actions.LINK = Palette:GetLocaleKey("actions.link")
 
 local WIDTH = 220
 local ROW_HEIGHT = 22
@@ -35,10 +41,6 @@ local rows = {}
 -- The entry whose actions are listed, the actions, the picked one's index
 -- and the first shown.
 local entry, actions, selected, offset = nil, {}, 1, 0
-
-local function Window()
-    return Palette.Window
-end
 
 local function OnRowEnter(row)
     Actions:Select(row.index)
@@ -70,10 +72,10 @@ local function CreateRow(index)
 end
 
 local function Create()
-    frame = CreateFrame("Frame", nil, Window().frame, "TooltipBackdropTemplate")
+    frame = CreateFrame("Frame", nil, Window.frame, "TooltipBackdropTemplate")
     frame:Hide()
     frame:SetWidth(WIDTH)
-    frame:SetPoint("TOPLEFT", Window().frame, "TOPRIGHT", GAP, 0)
+    frame:SetPoint("TOPLEFT", Window.frame, "TOPRIGHT", GAP, 0)
     frame:SetFrameStrata("DIALOG")
     frame:SetClampedToScreen(true)
     frame:EnableMouse(true)
@@ -104,13 +106,30 @@ local function Draw()
     frame:SetHeight(shown * ROW_HEIGHT + PADDING * 2)
 end
 
+-- The first action checked (the value chosen), else the first.
+local function DefaultIndex(found)
+    for index, action in ipairs(found) do
+        if action.checked == true then
+            return index
+        end
+    end
+    return 1
+end
+
 function Actions:IsShown()
     return frame ~= nil and frame:IsShown()
 end
 
--- The picked action, while the list shows.
+-- The entry whose actions are listed, while the list shows.
+function Actions:GetEntry()
+    return self:IsShown() and entry or nil
+end
+
+-- The picked action, and its index, while the list shows.
 function Actions:GetSelected()
-    return self:IsShown() and actions[selected] or nil
+    if self:IsShown() then
+        return actions[selected], selected
+    end
 end
 
 function Actions:Select(index)
@@ -124,31 +143,20 @@ function Actions:Select(index)
         offset = selected - MAX_ROWS
     end
     Draw()
-    Window():SyncOverride()
+    Window:SyncOverride()
 end
 
--- The first action checked (the value chosen), else the first.
-local function DefaultIndex(found)
-    for index, action in ipairs(found) do
-        if action.checked == true then
-            return index
-        end
-    end
-    return 1
-end
-
--- Lists the picked result's actions, `index` picked (default the value
--- chosen, else the first). Returns false when it has none but Enter's.
-function Actions:Show(index)
-    local picked = Window():GetSelected()
-    local found = picked and Window():GetActions(picked) or {}
-    if #found <= 1 then
+-- Lists `found`, the actions of `shownEntry` (Window:GetActions), `index`
+-- picked (default: the value chosen, else the first). Returns false, listing
+-- nothing, when there are none but Enter's.
+function Actions:Show(shownEntry, found, index)
+    if not shownEntry or #found <= 1 then
         return false
     end
     if not frame then
         Create()
     end
-    entry, actions, offset = picked, found, 0
+    entry, actions, offset = shownEntry, found, 0
     frame:Show()
     self:Select(index or DefaultIndex(found))
     return true
@@ -159,17 +167,6 @@ function Actions:Hide()
         frame:Hide()
     end
     entry, actions = nil, {}
-end
-
--- The palette key: lists the actions, or hides them. Returns false when
--- there is nothing to list (the palette closes instead).
-function Actions:Toggle()
-    if self:IsShown() then
-        self:Hide()
-        Window():SyncOverride()
-        return true
-    end
-    return self:Show()
 end
 
 -- The list's keys while it shows; returns whether it took the key.
@@ -185,15 +182,10 @@ function Actions:OnKeyDown(key)
     if STEP_KEYS[key] and action and action.OnStep then
         -- An error is reported, and the value stays.
         securecallfunction(action.OnStep, STEP_KEYS[key])
-        Window():Refresh()
+        Window:Refresh()
         return true
     end
     return false
-end
-
--- The entry listed (Window:Refresh shows its actions again).
-function Actions:GetEntry()
-    return entry
 end
 
 -- The titles of the actions listed, and the picked one's index (for tests).
@@ -205,7 +197,7 @@ function Actions:GetTitles()
     return titles, self:IsShown() and selected or nil
 end
 
--- Link in chat, among the actions of anything with a link (an item, a
+-- Link to chat, among the actions of anything with a link (an item, a
 -- quest): Enter opens the chat box (the game's OPENCHAT, from the key press:
 -- opened from our code, it would run tainted), then the link goes in it.
 ns:AddPaletteAction(Palette, {

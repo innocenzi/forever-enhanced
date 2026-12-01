@@ -9,8 +9,9 @@
 -- bags (the default: the game's Open All Bags passed Enter, unless a bag is
 -- open already, then the item's slot glowing a few seconds), use it (the
 -- palette's secure button, like a /use macro, from the key press), or link
--- it in chat. The two others are among its actions, with what other features
--- add to items (Open in encyclopedia).
+-- it to chat. The two others are among its actions, with what other
+-- features add to items (Open in encyclopedia). Using it is left out while
+-- a window would take the item instead (a merchant buying it, the bank).
 
 local _, ns = ...
 
@@ -21,14 +22,12 @@ Palette.Bags = Bags
 
 local GLOW_ATLAS = "bags-glow-white"
 local GLOW_SECONDS = 4
-local PULSE_SECONDS = 0.5
-local PULSE_LOW_ALPHA = 0.2
--- Link in chat, which the palette adds to anything with a link (actions.lua).
-local LINK_ACTION = "interface.palette.actions.link"
+-- Above other features' glows on the same button.
+local GLOW_LEVELS = 2
 
 -- The slot shown in the bags, glowing: { bagID, slot }, until glowTimer ends.
 local glowing, glowTimer
--- Per Blizzard item button: { frame, pulse }.
+-- Per Blizzard item button: our glow (ns:CreatePulsingGlow).
 local glows = setmetatable({}, { __mode = "k" })
 
 local function AreBagsOpen()
@@ -56,40 +55,15 @@ local function Glow(bagID, slot)
     end)
 end
 
-local function CreateGlow(button)
-    local frame = CreateFrame("Frame", nil, button)
-    frame:SetAllPoints()
-    frame:SetFrameLevel(button:GetFrameLevel() + 2)
-    local glow = frame:CreateTexture(nil, "OVERLAY", nil, 3)
-    glow:SetAtlas(GLOW_ATLAS, TextureKitConstants.UseAtlasSize)
-    glow:SetBlendMode("ADD")
-    glow:SetPoint("CENTER")
-    local pulse = frame:CreateAnimationGroup()
-    pulse:SetLooping("REPEAT")
-    for order, alphas in ipairs({ { 1, PULSE_LOW_ALPHA }, { PULSE_LOW_ALPHA, 1 } }) do
-        local fade = pulse:CreateAnimation("Alpha")
-        fade:SetTarget(glow)
-        fade:SetFromAlpha(alphas[1])
-        fade:SetToAlpha(alphas[2])
-        fade:SetDuration(PULSE_SECONDS)
-        fade:SetOrder(order)
-    end
-    return { frame = frame, pulse = pulse }
-end
-
 ns:AddItemButtonHandler(Palette, {
     Update = function(button, itemLocation)
         local bagID, slot = itemLocation:GetBagAndSlot()
         local shown = glowing ~= nil and glowing.bagID == bagID and glowing.slot == slot
-        local glow = glows[button]
-        if shown then
-            glow = glow or CreateGlow(button)
-            glows[button] = glow
-            glow.frame:Show()
-            glow.pulse:Play()
-        elseif glow then
-            glow.pulse:Stop()
-            glow.frame:Hide()
+        if shown and not glows[button] then
+            glows[button] = ns:CreatePulsingGlow(button, GLOW_ATLAS, GLOW_LEVELS)
+        end
+        if glows[button] then
+            glows[button]:SetShown(shown)
         end
     end,
 })
@@ -101,8 +75,7 @@ function Bags:Disable()
     end
     glowing, glowTimer = nil, nil
     for _, glow in pairs(glows) do
-        glow.pulse:Stop()
-        glow.frame:Hide()
+        glow:SetShown(false)
     end
 end
 
@@ -121,7 +94,11 @@ local function ShowAction(bagID, slot)
     return action
 end
 
+-- Nil while using it would hand it over or move it (ns:IsItemUseRedirected).
 local function UseAction(bagID, slot)
+    if ns:IsItemUseRedirected() then
+        return nil
+    end
     return { id = "use", title = ns.L["interface.palette.actions.use"], item = bagID .. " " .. slot }
 end
 
@@ -144,7 +121,7 @@ local function GatherItems()
     return items
 end
 
-local function Result(item, name, score)
+local function Result(item, name, score, enter)
     local info = item.info
     local _, itemType, itemSubType = C_Item.GetItemInfoInstant(item.itemID)
     local r, g, b = C_Item.GetItemQualityColor(info.quality or 1)
@@ -153,7 +130,6 @@ local function Result(item, name, score)
     if itemSubType and itemSubType ~= "" and itemSubType ~= itemType then
         subtitle = itemType and itemType .. " " .. PARENS_TEMPLATE:format(itemSubType) or itemSubType
     end
-    local enter = Palette.BagsPlugin:GetSetting("enter")
     return {
         id = item.itemID,
         title = name,
@@ -164,10 +140,10 @@ local function Result(item, name, score)
         value = item.count > 1 and tostring(item.count) or nil,
         score = score,
         subject = { kind = "item", id = item.itemID, link = info.hyperlink },
-        primary = enter == "link" and LINK_ACTION or nil,
+        primary = enter == "link" and Palette.Actions.LINK or nil,
         GetActions = function()
             local show, use = ShowAction(item.bagID, item.slot), UseAction(item.bagID, item.slot)
-            if enter == "use" then
+            if enter == "use" and use then
                 return { use, show }
             end
             return { show, use }
@@ -180,37 +156,34 @@ local function Result(item, name, score)
     }
 end
 
--- The bag items matching folded `query` (every one for ""), the name's
--- matches first, then the bags' order.
-function Bags:Search(query)
-    local found, scores, order = {}, {}, {}
+-- The item's name: the client's, once loaded, else its link's.
+local function GetName(item)
+    local link = item.info.hyperlink
+    return C_Item.GetItemNameByID(item.itemID) or item.info.itemName or (link and link:match("%[(.-)%]"))
+end
+
+-- The bag items matching folded `query` (every one for ""), in the bags'
+-- order: by name, else by type, subtype or slot (a lesser match).
+function Bags:Search(query, enter)
+    local found = {}
     local prepared = query ~= "" and ns:PrepareSearch(query)
-    for index, item in ipairs(GatherItems()) do
-        local name = C_Item.GetItemNameByID(item.itemID) or item.info.itemName
+    for _, item in ipairs(GatherItems()) do
+        local name = GetName(item)
         local score = 0
         if prepared and name then
             score = ns:ScoreSearch(prepared, ns:FoldSearchText(name), true)
-        end
-        -- Its type, subtype or slot: below any match of a name.
-        if prepared and score == 0 and ns:MatchesItemSearch(query, name, item.itemID) then
-            score = 0.5
+            if score == 0 and ns:MatchesItemSearch(query, name, item.itemID) then
+                score = ns.SEARCH_MATCH.other
+            end
         end
         if name and (not prepared or score > 0) then
-            local result = Result(item, name, score)
-            scores[result], order[result] = score, index
-            table.insert(found, result)
+            table.insert(found, Result(item, name, score, enter))
         end
     end
-    table.sort(found, function(a, b)
-        if scores[a] ~= scores[b] then
-            return scores[a] > scores[b]
-        end
-        return order[a] < order[b]
-    end)
     return found
 end
 
-Palette.BagsPlugin = ns:AddPalettePlugin(Palette, {
+ns:AddPalettePlugin(Palette, {
     id = "bags",
     order = 50,
     prefix = "@",
@@ -218,9 +191,6 @@ Palette.BagsPlugin = ns:AddPalettePlugin(Palette, {
         { key = "enter", type = "dropdown", default = "show", options = { "show", "use", "link" } },
     },
     Search = function(query, context)
-        if query == "" and context.root then
-            return {}
-        end
-        return Bags:Search(query)
+        return Bags:Search(query, context.settings.enter)
     end,
 })

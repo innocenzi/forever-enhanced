@@ -454,7 +454,7 @@ test("the empty text names the prefixes of plugins kept out of every search", fu
             "? "
                 .. world.L["interface.encyclopedia.plugins.encyclopedia"]
                 .. ", # "
-                .. world.L["interface.palette.plugins.settings"]
+                .. world.L["interface.palette.plugins.options"]
         )
     local found = false
     for _, fontString in ipairs(world.fontStrings) do
@@ -748,7 +748,7 @@ test("other features' actions follow a result's own, by what it is", function(wo
         id = "test",
         kinds = { item = true },
         run = function(about)
-            opened = about.id .. " " .. about.plugin
+            opened = about.id .. " " .. about.kind
         end,
     })
     world.ns:AddPaletteAction(Palette(world), { id = "never", kinds = { quest = true }, run = print })
@@ -766,7 +766,7 @@ test("other features' actions follow a result's own, by what it is", function(wo
     )
     world:PressKey("UP")
     Enter(world)
-    equal(opened, "2589 test", "run with its subject")
+    equal(opened, "2589 item", "run with its subject")
 end)
 
 test("Link in chat opens the chat box from Enter, then puts the link in it", function(world)
@@ -860,7 +860,7 @@ local function PickOption(world, label, path)
     Open(world)
     world:Type("#" .. label)
     local keys, picked = Results(world)
-    local target = "settings:" .. path
+    local target = "options:" .. path
     for _ = 1, #keys do
         if picked == target then
             return true
@@ -1033,4 +1033,146 @@ test("a plugin's prefix can be changed while it's searched, in every search or a
         world:Setting("interface.palette.encyclopedia"):SetValue(mode)
         equal(panel:IsSettingInEffect(palette, prefix), editable, mode)
     end
+end)
+
+-- Found in review -----------------------------------------------------------------
+
+test("Reset to default is offered only away from the default, an unchecked default too", function(world)
+    local setting, label
+    for _, candidate in ipairs(world.ns.SettingsPanel:GetAllSettings()) do
+        local entry = candidate.entry
+        if
+            not setting
+            and entry
+            and entry.type == "toggle"
+            and entry.default == false
+            and world.ns.SettingsPanel:IsSettingInEffect(candidate.feature, entry)
+        then
+            setting = candidate
+            label = world.L[world.ns.SettingsPanel:GetLabelKey(candidate.feature, entry)]
+        end
+    end
+    local reset = world.L["interface.palette.actions.reset"]
+    expect(PickOption(world, label, setting.path), "found")
+    world:PressKey(KEY)
+    expect(not tContains((Palette(world).Actions:GetTitles()), reset), "not at its default")
+    world:PressKey(KEY)
+    Enter(world)
+    equal(setting.feature.db[setting.entry.key], true, "checked")
+    world:PressKey(KEY)
+    local titles = Palette(world).Actions:GetTitles()
+    for _ = 1, #titles - 1 do
+        world:PressKey("DOWN")
+    end
+    equal(titles[#titles], reset, "offered once changed")
+    Enter(world)
+    equal(setting.feature.db[setting.entry.key], false, "back to its default, unchecked")
+end)
+
+test("a row drawn by its result shows nothing left from the last one drawn there", function(world)
+    AddTestPlugin(world, {
+        Search = function()
+            return { { id = "plain", title = "Plain", Draw = function() end } }
+        end,
+    })
+    local path = "interface.encyclopedia.itemMenu"
+    expect(PickOption(world, world.L[path], path), "an option with its checkbox")
+    expect(PickedRow(world).Toggle:IsShown(), "its checkbox")
+    world:Type("")
+    for _ = 1, 40 do
+        world:PressKey("BACKSPACE")
+    end
+    world:Type("$x")
+    local row = Palette(world).Window:GetRows()[1]
+    equal(row.entry.key, "test:plain", "drawn on the same row")
+    expect(not row.Toggle:IsShown(), "no checkbox left")
+end)
+
+test("the mouse wheel picks among the actions while they show", function(world)
+    local actions = {
+        { id = "a", title = "a", run = print },
+        { id = "b", title = "b", run = print },
+        { id = "c", title = "c", run = print },
+    }
+    AddTestPlugin(world, {
+        Search = function()
+            return {
+                { id = "first", title = "First", actions = actions },
+                { id = "second", title = "Second", actions = actions },
+            }
+        end,
+    })
+    Open(world)
+    world:Type("$x")
+    local _, picked = Results(world)
+    equal(picked, "test:first", "the first result")
+    world:PressKey(KEY)
+    Palette(world).Window.frame:RunScript("OnMouseWheel", -1)
+    local _, action = Palette(world).Actions:GetTitles()
+    equal(action, 2, "the next action")
+    local _, still = Results(world)
+    equal(still, picked, "the result stays picked")
+end)
+
+test("a bag item isn't used while a merchant would buy it instead", function(world)
+    UseBags(world)
+    world:OpenMerchant()
+    world:Setting("interface.palette.bagsEnter"):SetValue("use")
+    Open(world)
+    world:Type("@hearth")
+    world:PressKey(KEY)
+    local titles = Palette(world).Actions:GetTitles()
+    expect(not tContains(titles, world.L["interface.palette.actions.use"]), "no Use")
+    world:PressKey(KEY)
+    Enter(world)
+    equal(#world.itemUses, 0, "not used")
+end)
+
+test("only plugins that remember fill the recently run commands", function(world)
+    UseBags(world)
+    Open(world)
+    world:Type("@hearth")
+    Enter(world)
+    local recent = Palette(world):GetCharacterStore().recent or {}
+    equal(#recent, 0, "a bag item isn't remembered")
+end)
+
+test("an option sharing its label with others names the one it sits under", function(world)
+    local path = "interface.palette.encyclopediaPrefix"
+    expect(PickOption(world, world.L["interface.palette.pluginPrefix"], path), "found")
+    equal(
+        PickedRow(world).Subtitle:GetText(),
+        world.L["interface.encyclopedia.plugins.encyclopedia"]
+            .. " "
+            .. PARENS_TEMPLATE:format(world.L["core.pages.palette"]),
+        "its plugin, on the palette's page"
+    )
+end)
+
+test("an action a result has of its own leaves out the one another feature adds", function(world)
+    local open = "interface.encyclopedia.actions.open"
+    AddHogger(world, {
+        { id = open, title = "Mine", run = print },
+        { id = "other", title = "Other", run = print },
+    }, { kind = "item", id = 2589 })
+    Open(world)
+    world:Type("$hog")
+    world:PressKey(KEY)
+    local titles = Palette(world).Actions:GetTitles()
+    equal(table.concat(titles, ", "), "Mine, Other", "the encyclopedia's own left out")
+end)
+
+test("the empty text follows a plugin's mode changed while the palette is open", function(world)
+    Open(world)
+    world:Setting("interface.palette.encyclopedia"):SetValue("root")
+    world:Type("x")
+    world:PressKey("BACKSPACE")
+    local placeholder = world.L["interface.palette.placeholder"]
+        .. " "
+        .. PARENS_TEMPLATE:format("# " .. world.L["interface.palette.plugins.options"])
+    local found = false
+    for _, fontString in ipairs(world.fontStrings) do
+        found = found or (fontString:IsVisible() and fontString.text == placeholder)
+    end
+    expect(found, "the encyclopedia's prefix gone")
 end)

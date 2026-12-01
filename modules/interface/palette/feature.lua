@@ -23,18 +23,18 @@
 --   feature.lua   registration, schema (built from the plugins), lifecycle,
 --                 each plugin's options (this file)
 --   locales.lua   strings
---   commands.lua  Blizzard's commands (ns:AddCommand)
---   plugins/      the palette's own plugins:
---     commands.lua  every command (ns:AddCommand): titles, search words, ranking
---     quests.lua    the quest log's quests: shown in the log, tracked
---     settings.lua  the addon's options, changed from the palette
---     bags.lua      bag items: shown in the bags, used, linked (Enter's a setting)
---   store.lua     recently run results
+--   blizzard.lua  Blizzard's commands (ns:AddCommand)
+--   store.lua     recently run results (plugins that remember)
 --   search.lua    what the typed text lists: a plugin's alone after its
 --                 prefix, else every search's sections
 --   window.lua    the palette: text, results, keys, the Enter override
 --   actions.lua   the picked result's actions (the palette key again), and
---                 Link in chat for anything with a link
+--                 Link to chat for anything with a link
+--   plugins/      the palette's own plugins:
+--     commands.lua  every command (ns:AddCommand): titles, search words, ranking
+--     quests.lua    the quest log's quests: their details opened, tracked
+--     options.lua   the addon's options, changed from the palette
+--     bags.lua      bag items: shown in the bags, used, linked (Enter's a setting)
 
 local _, ns = ...
 
@@ -55,16 +55,6 @@ local function PluginNeeds(plugin)
     end
     local path = plugin.feature:GetLocaleKey()
     return plugin.part and path .. "." .. plugin.part or path
-end
-
--- A plugin's own setting, from the palette's (registered after the options
--- were built, as in tests: its default).
-local function GetPluginSetting(plugin, key)
-    local value = Palette.db[PluginKey(plugin, key)]
-    if value == nil then
-        return plugin.settingsByKey[key].default
-    end
-    return value
 end
 
 -- What the player does with a plugin: its results in every search, only
@@ -104,7 +94,6 @@ local function BuildSettings()
             copy.requires = requires
             table.insert(settings, copy)
         end
-        plugin.getSetting = GetPluginSetting
     end
     return settings
 end
@@ -117,10 +106,28 @@ Palette = ns:RegisterFeature("interface", "palette", {
 
 Palette.BINDING = BINDING
 
--- What the player does with the plugin: "root", "prefix" or "off" (one
--- registered after the options were built, as in tests: its default).
+-- A plugin's saved value of `key` in the palette's schema, or `default`:
+-- a plugin registered after the options were built has none.
+local function GetSaved(key, default)
+    local value = Palette.db[key]
+    if value == nil then
+        return default
+    end
+    return value
+end
+
+-- What the player does with the plugin: "root", "prefix" or "off".
 local function GetMode(plugin)
-    return Palette.db[plugin.id] or (plugin.root and "root" or "prefix")
+    return GetSaved(plugin.id, plugin.root and "root" or "prefix")
+end
+
+-- The values of the plugin's own settings, by their key ({ enter = "show" }).
+function Palette:GetPluginSettings(plugin)
+    local values = {}
+    for _, entry in ipairs(plugin.settings) do
+        values[entry.key] = GetSaved(PluginKey(plugin, entry.key), entry.default)
+    end
+    return values
 end
 
 -- Whether the player has the plugin on (and it is active).

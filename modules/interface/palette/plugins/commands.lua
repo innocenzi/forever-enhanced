@@ -124,6 +124,9 @@ ns:AddPalettePlugin(Palette, {
     order = 10,
     prefix = ">",
     rootLimit = 6,
+    -- Without text: every command, the recently run first.
+    listsWithoutText = true,
+    remember = true,
     Search = function(query, context)
         return Commands:Search(query, context.lastRun)
     end,

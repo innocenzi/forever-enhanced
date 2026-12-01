@@ -56,3 +56,18 @@ function ns:ShieldObjectiveTracker(func)
         error(err, 0)
     end
 end
+
+-- The objective tracker's header of the quest, while it shows it: a click on
+-- it opens the quest's details, Blizzard's code running untainted when the
+-- click comes from a secure button of ours (type "click", from the player's
+-- click or key press). Nil when the tracker doesn't show the quest.
+function ns:GetQuestTrackerHeader(questID)
+    for _, tracker in ipairs({ QuestObjectiveTracker, CampaignQuestObjectiveTracker }) do
+        local block = tracker:GetExistingBlock(questID)
+        local header = block and block.HeaderButton
+        if header and header:IsVisible() then
+            return header
+        end
+    end
+    return nil
+end
