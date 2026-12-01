@@ -20,10 +20,15 @@
 // `dungeon` field (a quest's too) names the dungeon's AreaID. Coordinates
 // QuestieDB doesn't vouch for are left out: entrances its audit left unconverted, and
 // its synthetic continent and world areas. A quest's tags come from its zone (a dungeon,
-// raid or battleground, by the instance type of the dungeon's Map); `elite` and `group`
-// are never set, QuestieDB holding no quest type. A quest QuestieDB files under a
+// raid or battleground, by the instance type of the dungeon's Map), `elite` from CMaNGOS's
+// quest type (quest_template.Type 1, of the quest it names the same) and `repeatable` from
+// QuestieDB's specialFlags (bit 0). A quest QuestieDB files under a
 // category (its zoneOrSort negative: a class, a profession, a holiday) names it (SORTS,
 // from the client's QuestSort), its zone then being its first placed starter's (else ender's).
+// What a quest asks of the character comes from QuestieDB too: the races it is for (only
+// when some, not all, of a faction's), the quests it excludes (exclusiveTo), the quest
+// it is a breadcrumb for, the profession skill, the reputation (at least, below) and the
+// maximum level it needs.
 //
 // Entries nothing ties to the game world are left out: NPCs and objects with no spawn,
 // quest, drop, sale or content (totems, spell visuals, placeholders, doodads), quests
@@ -183,9 +188,17 @@ const INSTANCE_PVP = 3;
 // QuestieDB's zoneOrSort for battleground quests.
 const SORT_BATTLEGROUNDS = -25;
 
+// CMaNGOS quest_template.Type of elite quests (QuestInfo 1).
+const QUEST_TYPE_ELITE = 1;
+// QuestieDB's specialFlags bit of repeatable quests.
+const SPECIAL_FLAG_REPEATABLE = 1;
+
 // requiredRaces bits (QuestieDB's raceMaskById; Forever's Skyborne on bits 32 and 33).
 const ALLIANCE_RACES = [1n, 4n, 8n, 64n, 1024n, 2097152n, 16777216n, 1n << 32n].reduce((a, b) => a | b);
 const HORDE_RACES = [2n, 16n, 32n, 128n, 256n, 512n, 33554432n, 1n << 33n].reduce((a, b) => a | b);
+// The races Forever's players are, by faction (its quests' usual masks: 4294967373 and 8589934770).
+const FOREVER_ALLIANCE_RACES = [1n, 4n, 8n, 64n, 1n << 32n].reduce((a, b) => a | b);
+const FOREVER_HORDE_RACES = [2n, 16n, 32n, 128n, 1n << 33n].reduce((a, b) => a | b);
 
 // Inputs --------------------------------------------------------------------------------
 
@@ -238,10 +251,27 @@ type Quest = {
     requiredClasses?: number;
     objectivesText?: string[];
     objectiveItems?: number[];
+    /**
+     * Negative IDs are ignored: QuestieDB negates the other quest of a choice, which
+     * exclusiveTo already names (The Completed Orb of Dar'Orahil: -4962 beside exclusiveTo
+     * 4963; read as "not done", both orbs would be closed to everyone).
+     */
     preQuestGroup?: number[];
     preQuestSingle?: number[];
     zoneOrSort?: number;
     nextQuestInChain?: number;
+    /** The quests of which one taken or done closes this one. */
+    exclusiveTo?: number[];
+    /** [skillLine, rank]. */
+    requiredSkill?: [number, number];
+    /** [factionID, points]: at least that much reputation. */
+    requiredMinRep?: [number, number];
+    /** [factionID, points]: less reputation than that. */
+    requiredMaxRep?: [number, number];
+    /** Bit 0: repeatable. */
+    specialFlags?: number;
+    breadcrumbForQuestId?: number;
+    requiredMaxLevel?: number;
 };
 
 type Dungeon = { alternatives?: number[]; entrances: [number, number, number][] };
@@ -313,6 +343,7 @@ class Cmangos {
     readonly creatures: Map<number, Row>;
     readonly gameobjects: Map<number, Row>;
     readonly items: Map<number, Row>;
+    readonly quests: Map<number, Row>;
     /** What trainers teach and quests reward (encyclopedia/spells.ts). */
     readonly spellRows: SpellRows;
     private readonly loot: Loot;
@@ -322,6 +353,7 @@ class Cmangos {
         this.creatures = new Map(tables.creature_template.map((row) => [Number(row.Entry), row]));
         this.gameobjects = new Map(tables.gameobject_template.map((row) => [Number(row.entry), row]));
         this.items = new Map(tables.item_template.map((row) => [Number(row.entry), row]));
+        this.quests = new Map(tables.quest_template.map((row) => [Number(row.entry), row]));
         this.spellRows = {
             npcTrainer: tables.npc_trainer,
             npcTrainerTemplate: tables.npc_trainer_template,
@@ -677,6 +709,30 @@ function side(requiredRaces: string | undefined): string {
         return "AH";
     }
     return ((mask & ALLIANCE_RACES) !== 0n ? "A" : "") + ((mask & HORDE_RACES) !== 0n ? "H" : "");
+}
+
+/**
+ * The races a quest is for, as a decimal mask of Forever's races, only when its side doesn't
+ * say it all: some, not all, of a faction's races. "" for every race of its side (or sides).
+ */
+function races(requiredRaces: string | undefined): string {
+    const mask = BigInt(requiredRaces ?? "0");
+    const alliance = mask & FOREVER_ALLIANCE_RACES;
+    const horde = mask & FOREVER_HORDE_RACES;
+    const whole = (part: bigint, all: bigint) => part === 0n || part === all;
+    return whole(alliance, FOREVER_ALLIANCE_RACES) && whole(horde, FOREVER_HORDE_RACES)
+        ? ""
+        : String(alliance | horde);
+}
+
+/** `<id>:<points>` of a QuestieDB [factionID, points] or [skillLine, rank] pair, or "". */
+function pair(value: [number, number] | undefined): string {
+    return value && value[0] > 0 && Number.isInteger(value[1]) ? `${value[0]}:${value[1]}` : "";
+}
+
+/** A name without case or punctuation, to compare a quest's names across sources. */
+function bare(name: string | undefined): string {
+    return (name ?? "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 }
 
 // Foci and locks ------------------------------------------------------------------------
@@ -1158,7 +1214,7 @@ function questSorts(tables: Tables): Map<number, SortName> {
     return sortNames;
 }
 
-/** QUESTS, and the categories they are filed under. */
+/** QUESTS, the categories they are filed under, and how many quests have each tag and requirement. */
 function questLines(
     ctx: Context,
     kept: Kept,
@@ -1170,6 +1226,8 @@ function questLines(
     const { zones, dropped } = ctx;
     const usedSorts = new Set<number>();
     const lines: string[] = [];
+    /** The quests with each tag and requirement. */
+    const counted: Counts = {};
     // The quests each one opens (unlocks): those listing it in previous or previousAny,
     // and its own next.
     const unlocks = new Map<number, Set<number>>();
@@ -1204,6 +1262,26 @@ function questLines(
         if (instance === INSTANCE_PVP || area === SORT_BATTLEGROUNDS) {
             tags.push("pvp");
         }
+        // CMaNGOS's quest type, when CMaNGOS names it the same, but for case and punctuation
+        // ("Wanted:  \"Hogger\""), not one Forever's ID reused.
+        const classic = ctx.cmangos.quests.get(id);
+        const elite = classic !== undefined && Number(classic.Type) === QUEST_TYPE_ELITE;
+        const sameQuest = classic !== undefined && bare(classic.Title) === bare(quest.name);
+        if (elite && sameQuest) {
+            tags.push("elite");
+        } else if (elite) {
+            count(counted, "elite in CMaNGOS, named otherwise");
+        }
+        if ((quest.specialFlags ?? 0) & SPECIAL_FLAG_REPEATABLE) {
+            tags.push("repeatable");
+        }
+        tags.forEach((tag) => count(counted, tag));
+        // Counted, so a QuestieDB update adding a negative prerequisite that isn't a
+        // choice's other quest shows in the summary (preQuestGroup's comment).
+        const negated = [...(quest.preQuestGroup ?? []), ...(quest.preQuestSingle ?? [])].filter((ref) => ref < 0);
+        if (negated.length > 0) {
+            count(counted, "negative prerequisites ignored", negated.length);
+        }
         const startNpcs = idList(kept.npcs, quest.startNpcs, dropped, "npcs");
         const startObjects = idList(kept.objects, quest.startObjects, dropped, "objects");
         const startItems = idList(kept.items, quest.startItems, dropped, "items");
@@ -1227,6 +1305,22 @@ function questLines(
             usedSorts.add(category);
         }
         const letters = (letter: string, ids: number[]) => ids.map((ref) => letter + ref);
+        // The quests that close it.
+        const exclusive = idList(kept.quests, quest.exclusiveTo, dropped, "quests").filter((ref) => ref !== id);
+        const requirements: [string, string][] = [
+            ["races", races(quest.requiredRaces)],
+            ["exclusive", exclusive.join(",")],
+            ["breadcrumbFor", idList(kept.quests, quest.breadcrumbForQuestId, dropped, "quests").join(",")],
+            ["skill", pair(quest.requiredSkill)],
+            ["minRep", pair(quest.requiredMinRep)],
+            ["maxRep", pair(quest.requiredMaxRep)],
+            ["maxLevel", positive(quest.requiredMaxLevel)],
+        ];
+        for (const [what, value] of requirements) {
+            if (value !== "") {
+                count(counted, what);
+            }
+        }
         lines.push(
             record([
                 String(id),
@@ -1250,10 +1344,11 @@ function questLines(
                 (spells.rewardSpellsOfQuest.get(id) ?? []).join(","),
                 [...(unlocks.get(id) ?? [])].sort((a, b) => a - b).join(","),
                 positive(quest.requiredClasses),
+                ...requirements.map(([, value]) => value),
             ]),
         );
     }
-    return { lines, usedSorts };
+    return { lines, usedSorts, counted };
 }
 
 function objectLines(ctx: Context, kept: Kept, relations: Relations, placed: Placed): string[] {
@@ -1383,6 +1478,8 @@ type Output = {
     qualities: Counts;
     fishing: Counts;
     spells: Counts;
+    /** The quests with each tag and requirement. */
+    quests: Counts;
     unplaced: Map<number, Set<string>>;
 };
 
@@ -1485,7 +1582,17 @@ function generate(
         "frFR names": names.length,
     };
     const { dropped, chances, qualities, fishing } = ctx;
-    return { files, counts, dropped, chances, qualities, fishing, spells: spells.counts, unplaced: ctx.zones.unplaced };
+    return {
+        files,
+        counts,
+        dropped,
+        chances,
+        qualities,
+        fishing,
+        spells: spells.counts,
+        quests: questsOut.counted,
+        unplaced: ctx.zones.unplaced,
+    };
 }
 
 // Files ---------------------------------------------------------------------------------
@@ -1640,7 +1747,7 @@ if (import.meta.main) {
         `-- Generated by tools/encyclopedia.ts from Forever's DB2 tables (build ${build},` +
         ` Classic Era's ${CLASSIC_ERA_BUILD}),` +
         ` QuestieDB (${questie})${wowhead} and CMaNGOS (${mangos}). Do not edit.`;
-    const { files, counts, dropped, chances, qualities, fishing, spells, unplaced } = generate(
+    const { files, counts, dropped, chances, qualities, fishing, spells, quests, unplaced } = generate(
         dump,
         tables,
         cmangos,
@@ -1670,6 +1777,7 @@ if (import.meta.main) {
     console.log(`drop pairs (both directions): ${JSON.stringify(chances)}`);
     console.log(`qualities outside ItemSparse: ${JSON.stringify(qualities)}`);
     console.log(`spells: ${JSON.stringify(spells)}`);
+    console.log(`quests' tags and requirements: ${JSON.stringify(quests)}`);
     console.log(`fished items' places: ${JSON.stringify(fishing)}${wowhead ? "" : " (no Wowhead pages cached: bun run wowhead fished)"}`);
     const unplacedAreas = [...unplaced]
         .map(([area, placed]): [number, number] => [area, placed.size])

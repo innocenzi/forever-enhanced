@@ -171,6 +171,19 @@ local function lines(list)
     return #result > 0 and result or nil
 end
 
+-- A `{id, value}` pair of numbers (a skill and its rank, a faction and its
+-- points), or nil.
+local function pair(value)
+    if type(value) == "table" and type(value[1]) == "number" and type(value[2]) == "number" then
+        return { value[1], value[2] }
+    end
+    return nil
+end
+
+local function number(value)
+    return type(value) == "number" and value or nil
+end
+
 local npcs = map()
 for id, row in pairs(entities("Npc")) do
     npcs[id] = {
@@ -229,10 +242,18 @@ for id, row in pairs(entities("Quest")) do
         requiredClasses = row[7],
         objectivesText = lines(row[8]),
         objectiveItems = objectiveIDs(objectives[3]),
+        -- (negative IDs too, which the generator ignores)
         preQuestGroup = ids(row[12]),
         preQuestSingle = ids(row[13]),
+        exclusiveTo = ids(row[16]),
         zoneOrSort = row[17],
+        requiredSkill = pair(row[18]),
+        requiredMinRep = pair(row[19]),
+        requiredMaxRep = pair(row[20]),
         nextQuestInChain = row[22],
+        specialFlags = number(row[24]),
+        breadcrumbForQuestId = number(row[27]),
+        requiredMaxLevel = number(row[32]),
     }
 end
 
