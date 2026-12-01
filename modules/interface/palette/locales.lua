@@ -20,6 +20,9 @@ ns:RegisterLocale("enUS", {
     ["interface.palette.pluginPrefix"] = "Prefix",
     ["interface.palette.pluginPrefix.tooltip"] = "Limits a palette search to these results when you start it with this.",
     ["interface.palette.actions.run"] = "Run",
+    -- The footer's hints, after a key's name: "Ctrl-K Actions", "Enter Choose".
+    ["interface.palette.footer.actions"] = "Actions",
+    ["interface.palette.footer.choose"] = "Choose",
     ["interface.palette.actions.link"] = "Link to chat",
     ["interface.palette.actions.questLog"] = "Open Quest Details",
     ["interface.palette.actions.track"] = "Track Quest",
@@ -177,6 +180,8 @@ ns:RegisterLocale("frFR", {
     ["interface.palette.pluginPrefix"] = "Préfixe",
     ["interface.palette.pluginPrefix.tooltip"] = "Limite une recherche de la palette à ces résultats quand vous la commencez par celui-ci.",
     ["interface.palette.actions.run"] = "Exécuter",
+    ["interface.palette.footer.actions"] = "Actions",
+    ["interface.palette.footer.choose"] = "Choisir",
     ["interface.palette.actions.link"] = "Lier dans la discussion",
     ["interface.palette.actions.questLog"] = "Ouvrir les détails de la quête",
     ["interface.palette.actions.track"] = "Suivre quête",

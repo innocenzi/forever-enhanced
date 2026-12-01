@@ -1175,3 +1175,89 @@ test("the empty text follows a plugin's mode changed while the palette is open",
     end
     expect(found, "the encyclopedia's prefix gone")
 end)
+
+-- Details -------------------------------------------------------------------------
+
+local function Footer(world)
+    local footer = Palette(world).Window.footer
+    return footer.Enter:GetText(), footer.More:GetText()
+end
+
+test("the footer says what Enter does, and that the palette key lists more actions", function(world)
+    local function Action(id)
+        return { id = id, title = id, run = print }
+    end
+    AddHogger(world, { Action("Open"), Action("Track") })
+    Open(world)
+    world:Type("spellb")
+    local enter, more = Footer(world)
+    expect(
+        enter:find(KEY_ENTER, 1, true) and enter:find(world.L["interface.palette.actions.run"], 1, true),
+        "Enter runs it"
+    )
+    equal(more, "", "nothing more for a command")
+
+    Reopen(world)
+    world:Type("$hog")
+    enter, more = Footer(world)
+    expect(enter:find("Open", 1, true), "Enter's action: " .. enter)
+    expect(
+        more:find(KEY, 1, true) and more:find(world.L["interface.palette.footer.actions"], 1, true),
+        "the key's actions"
+    )
+
+    world:PressKey(KEY)
+    world:PressKey("DOWN")
+    enter, more = Footer(world)
+    expect(enter:find("Track", 1, true), "the action picked: " .. enter)
+    expect(more:find(KEY_ESCAPE, 1, true) and more:find(BACK, 1, true), "Escape goes back")
+end)
+
+test("the actions are titled with their result's name", function(world)
+    AddHogger(world, { { id = "a", title = "a", run = print }, { id = "b", title = "b", run = print } })
+    Open(world)
+    world:Type("$hog")
+    world:PressKey(KEY)
+    local title
+    for _, fontString in ipairs(world.fontStrings) do
+        if
+            fontString:IsVisible()
+            and fontString.text == "Hogger"
+            and fontString:GetParent() ~= Palette(world).Window.frame
+        then
+            title = fontString
+        end
+    end
+    expect(title, "Hogger above its actions")
+end)
+
+test("a prefix names the plugin searched at the right of the typed text", function(world)
+    Open(world)
+    local scope = Palette(world).Window.scope
+    expect(not scope:IsShown(), "none in every search")
+    world:Type(">")
+    expect(scope:IsShown(), "shown")
+    equal(scope:GetText(), world.L["interface.palette.plugins.commands"], "the plugin's title")
+    world:PressKey("BACKSPACE")
+    expect(not scope:IsShown(), "gone with the prefix")
+end)
+
+test("a thumb shows where the rows sit when they don't all fit", function(world)
+    Open(world)
+    local thumb = Palette(world).Window.thumb
+    expect(thumb:IsShown(), "every command: more than fit")
+    world:Type("spellb")
+    expect(not thumb:IsShown(), "one result: none")
+end)
+
+test("Page Down and Page Up move a page of results, stopping at the ends", function(world)
+    Open(world)
+    local keys = Results(world)
+    world:PressKey("PAGEDOWN")
+    local _, picked = Results(world)
+    equal(picked, keys[9], "a page down")
+    world:PressKey("PAGEUP")
+    world:PressKey("PAGEUP")
+    _, picked = Results(world)
+    equal(picked, keys[1], "back up, stopping at the first")
+end)

@@ -2,6 +2,7 @@
 -- Click on a result) lists what can be done with it, its own actions then
 -- those other features add for what it is (ns:AddPaletteAction), beside the
 -- palette, the first picked (or the value chosen, for a dropdown's choices).
+-- It opens beside the picked result's row, titled with the result's name.
 -- Up, Down and the mouse wheel pick, Enter runs the picked one through the
 -- palette's Enter override (window.lua: from the key press); the palette key
 -- again or Escape closes the list, typing closes it and searches on. A value
@@ -27,6 +28,8 @@ Actions.LINK = Palette:GetLocaleKey("actions.link")
 
 local WIDTH = 220
 local ROW_HEIGHT = 22
+-- The result's name, above its actions.
+local TITLE_HEIGHT = 20
 local ICON_SIZE = 16
 local PADDING = 6
 local MAX_ROWS = 12
@@ -49,7 +52,7 @@ end
 local function CreateRow(index)
     local row = CreateFrame("Button", nil, frame)
     row:SetHeight(ROW_HEIGHT)
-    local top = PADDING + (index - 1) * ROW_HEIGHT
+    local top = PADDING + TITLE_HEIGHT + (index - 1) * ROW_HEIGHT
     row:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, -top)
     row:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PADDING, -top)
     row:SetHighlightTexture(EntryRows.HIGHLIGHT_TEXTURE, "ADD")
@@ -75,7 +78,6 @@ local function Create()
     frame = CreateFrame("Frame", nil, Window.frame, "TooltipBackdropTemplate")
     frame:Hide()
     frame:SetWidth(WIDTH)
-    frame:SetPoint("TOPLEFT", Window.frame, "TOPRIGHT", GAP, 0)
     frame:SetFrameStrata("DIALOG")
     frame:SetClampedToScreen(true)
     frame:EnableMouse(true)
@@ -83,6 +85,12 @@ local function Create()
     frame:SetScript("OnMouseWheel", function(_, delta)
         Actions:Select(selected - delta)
     end)
+    frame.Title = frame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    frame.Title:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING + 4, -PADDING)
+    frame.Title:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PADDING - 4, -PADDING)
+    frame.Title:SetHeight(TITLE_HEIGHT)
+    frame.Title:SetJustifyH("LEFT")
+    frame.Title:SetWordWrap(false)
     for index = 1, MAX_ROWS do
         rows[index] = CreateRow(index)
     end
@@ -103,7 +111,7 @@ local function Draw()
             row.Selected:SetShown(offset + index == selected)
         end
     end
-    frame:SetHeight(shown * ROW_HEIGHT + PADDING * 2)
+    frame:SetHeight(TITLE_HEIGHT + shown * ROW_HEIGHT + PADDING * 2)
 end
 
 -- The first action checked (the value chosen), else the first.
@@ -147,9 +155,10 @@ function Actions:Select(index)
 end
 
 -- Lists `found`, the actions of `shownEntry` (Window:GetActions), `index`
--- picked (default: the value chosen, else the first). Returns false, listing
--- nothing, when there are none but Enter's.
-function Actions:Show(shownEntry, found, index)
+-- picked (default: the value chosen, else the first), its first action
+-- level with `anchor` (the result's row), else at the palette's top. Returns
+-- false, listing nothing, when there are none but Enter's.
+function Actions:Show(shownEntry, found, index, anchor)
     if not shownEntry or #found <= 1 then
         return false
     end
@@ -157,6 +166,13 @@ function Actions:Show(shownEntry, found, index)
         Create()
     end
     entry, actions, offset = shownEntry, found, 0
+    frame.Title:SetText(shownEntry.result.title or "")
+    frame:ClearAllPoints()
+    if anchor then
+        frame:SetPoint("TOPLEFT", anchor, "TOPRIGHT", Window.PADDING + GAP, PADDING + TITLE_HEIGHT)
+    else
+        frame:SetPoint("TOPLEFT", Window.frame, "TOPRIGHT", GAP, 0)
+    end
     frame:Show()
     self:Select(index or DefaultIndex(found))
     return true

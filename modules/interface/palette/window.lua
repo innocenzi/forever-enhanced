@@ -2,7 +2,11 @@
 -- result highlighted. Each result is a row like the encyclopedia's: its icon,
 -- its title and a grey line under it, a value (a command's key) or a toggle
 -- on the right; every search's sections are labeled with their plugin's
--- title.
+-- title. While a prefix limits the search to one plugin, its title shows at
+-- the right of the typed text. A thin thumb on the right says where the rows
+-- shown sit when there are more; Page Up and Page Down move a page. A footer
+-- says what Enter does on the picked result and, when it has more actions,
+-- that the palette key lists them (Escape goes back from them).
 --
 -- The text is an edit box with the keyboard focus while the palette shows:
 -- it types, repeats held keys, selects, cuts and pastes on its own, and
@@ -48,6 +52,17 @@ local LABEL_HEIGHT = 18
 -- The rows' room: eight results.
 local LIST_HEIGHT = ROW_HEIGHT * 8
 local PADDING = 8
+Window.PADDING = PADDING
+-- The footer under the rows: its keys' hints.
+local FOOTER_HEIGHT = 18
+local FOOTER_GAP = 4
+-- The scroll thumb, in the padding right of the rows.
+local THUMB_WIDTH = 3
+local THUMB_MIN_HEIGHT = 16
+-- How many results Page Up and Page Down move.
+local PAGE = 8
+-- Between the typed text and the searched plugin's title.
+local SCOPE_GAP = 8
 local MAX_LETTERS = 60
 local ENTER_KEYS = { ENTER = true, NUMPADENTER = true }
 local RELEASE_TIMEOUT = 1
@@ -61,7 +76,7 @@ local SECURE_TYPES = {
     clickButton = { type = "click", attribute = "clickbutton" },
 }
 
-local frame, input, secureButton, status
+local frame, input, secureButton, status, scope, thumb, footer
 local resultRows, labelRows = {}, {}
 -- The list: entries { key, plugin, result } and labels { label = true, text }.
 local items = {}
@@ -143,7 +158,17 @@ end
 -- false when it has none but Enter's.
 function Window:ShowActions(index)
     local entry = GetSelected()
-    return entry ~= nil and Palette.Actions:Show(entry, self:GetActions(entry), index)
+    if not entry then
+        return false
+    end
+    -- Beside the picked row (shown: it's scrolled to).
+    local anchor
+    for _, row in ipairs(resultRows) do
+        if row:IsShown() and row.entry == entry then
+            anchor = row
+        end
+    end
+    return Palette.Actions:Show(entry, self:GetActions(entry), index, anchor)
 end
 
 -- The action Enter runs now: the one picked among the actions while they
@@ -156,10 +181,48 @@ local function GetEnterAction()
     return entry and Window:GetActions(entry)[1], entry
 end
 
--- Enter runs the picked action: the game's binding or click, from the key press.
+-- A key's name, white, then what it does, grey ("Enter Open Quest Details").
+local function KeyHint(key, text)
+    return "|cffffffff" .. key .. "|r " .. text
+end
+
+-- The palette key's name, as the Key Bindings show it, or nil.
+local function PaletteKeyText()
+    local key = GetBindingKey(Palette.BINDING)
+    return key and GetBindingText(key)
+end
+
+-- What Enter does on the pick, and what else there is: the palette key's
+-- actions, or Escape back from them.
+local function DrawFooter(action, entry, actionCount)
+    local enter, more = "", ""
+    if Palette.Actions:IsShown() then
+        more = KeyHint(KEY_ESCAPE, BACK)
+    elseif entry and actionCount > 1 and PaletteKeyText() then
+        more = KeyHint(PaletteKeyText(), L["interface.palette.footer.actions"])
+    end
+    if entry and entry.result.listsActions and not Palette.Actions:IsShown() then
+        enter = KeyHint(KEY_ENTER, L["interface.palette.footer.choose"])
+    elseif action and ns:GetPaletteActionKind(action) then
+        enter = KeyHint(KEY_ENTER, action.title or "")
+    end
+    footer.Enter:SetText(enter)
+    footer.More:SetText(more)
+end
+
+-- Enter runs the picked action: the game's binding or click, from the key
+-- press. The footer follows.
 function Window:SyncOverride()
     ClearOverrideBindings(frame)
-    local action = GetEnterAction()
+    local action, entry, actionCount = nil, nil, 0
+    if Palette.Actions:IsShown() then
+        action, entry = (Palette.Actions:GetSelected()), Palette.Actions:GetEntry()
+    else
+        entry = GetSelected()
+        local actions = entry and self:GetActions(entry) or {}
+        action, actionCount = actions[1], #actions
+    end
+    DrawFooter(action, entry, actionCount)
     if not action or action.run then
         return
     end
@@ -258,6 +321,33 @@ local function GetEmptyText()
     return L["interface.palette.noResults"]
 end
 
+-- Where the rows shown sit among the items, when they don't all fit.
+local function DrawThumb()
+    local total, above = 0, 0
+    for index, item in ipairs(items) do
+        total = total + HeightOf(item)
+        if index <= offset then
+            above = above + HeightOf(item)
+        end
+    end
+    if total <= LIST_HEIGHT then
+        thumb:Hide()
+        return
+    end
+    local height = math.max(THUMB_MIN_HEIGHT, LIST_HEIGHT * LIST_HEIGHT / total)
+    local top = (LIST_HEIGHT - height) * math.min(1, above / (total - LIST_HEIGHT))
+    thumb:SetHeight(height)
+    thumb:ClearAllPoints()
+    thumb:SetPoint(
+        "TOPRIGHT",
+        frame,
+        "TOPRIGHT",
+        -(PADDING - THUMB_WIDTH) / 2,
+        -(PADDING + INPUT_HEIGHT + INPUT_GAP + top)
+    )
+    thumb:Show()
+end
+
 local function Draw()
     local y, results, labels = 0, 0, 0
     local index = offset + 1
@@ -296,7 +386,8 @@ local function Draw()
         status:SetText(GetEmptyText())
         y = ROW_HEIGHT
     end
-    frame:SetHeight(INPUT_HEIGHT + INPUT_GAP + y + PADDING * 2)
+    DrawThumb()
+    frame:SetHeight(INPUT_HEIGHT + INPUT_GAP + y + FOOTER_GAP + FOOTER_HEIGHT + PADDING * 2)
     frame.Placeholder:SetShown(input:GetText() == "")
 end
 
@@ -343,6 +434,24 @@ function Window:Select(index)
     self:SyncOverride()
 end
 
+-- Page Up (-PAGE) and Page Down (PAGE): that many results, stopping at
+-- the first or the last.
+local function MoveBy(count)
+    if not selected then
+        return
+    end
+    local step = count > 0 and 1 or -1
+    local target = selected
+    for _ = 1, math.abs(count) do
+        local nextIndex = NextEntry(target + step, step)
+        if not nextIndex then
+            break
+        end
+        target = nextIndex
+    end
+    Window:Select(target)
+end
+
 -- Up (-1) and Down (1), wrapping around.
 local function Move(step)
     if not selected then
@@ -382,6 +491,11 @@ local function Update(keepPicked)
     items, emptyStatus, searchedPlugin = Palette.Search:Find(input:GetText())
     -- A plugin's mode or prefix may have changed (from the Options plugin).
     frame.Placeholder:SetText(GetPlaceholder())
+    -- The plugin searched alone, named at the right of the typed text.
+    scope:SetText(searchedPlugin and L[searchedPlugin.key] or "")
+    scope:SetShown(searchedPlugin ~= nil)
+    local right = searchedPlugin and scope:GetStringWidth() + SCOPE_GAP or 0
+    input:SetTextInsets(TEXT_INSET, TEXT_INSET + right, 0, 0)
     selected, offset = NextEntry(1, 1), 0
     for index, item in ipairs(picked and items or {}) do
         if item.key == picked.key then
@@ -515,6 +629,10 @@ local function OnKeyDown(self, key)
         end
     elseif actions:IsShown() and actions:OnKeyDown(key) then
         passThrough = false
+    elseif key == "PAGEUP" then
+        MoveBy(-PAGE)
+    elseif key == "PAGEDOWN" then
+        MoveBy(PAGE)
     elseif key == "UP" or (key == "TAB" and IsShiftKeyDown()) then
         Move(-1)
     elseif key == "DOWN" or key == "TAB" then
@@ -599,6 +717,36 @@ local function Create()
     status:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PADDING, -(PADDING + INPUT_HEIGHT + INPUT_GAP))
     status:SetHeight(ROW_HEIGHT)
     status:SetJustifyH("LEFT")
+
+    scope = input:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    scope:SetPoint("RIGHT", input, "RIGHT", -TEXT_INSET, 0)
+    scope:Hide()
+
+    -- Gold like the encyclopedia list's thumb, faint.
+    thumb = frame:CreateTexture(nil, "OVERLAY")
+    thumb:SetWidth(THUMB_WIDTH)
+    thumb:SetColorTexture(1, 0.82, 0, 0.35)
+    thumb:Hide()
+
+    footer = CreateFrame("Frame", nil, frame)
+    footer:SetHeight(FOOTER_HEIGHT)
+    footer:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", PADDING, PADDING)
+    footer:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -PADDING, PADDING)
+    local divider = footer:CreateTexture(nil, "ARTWORK")
+    divider:SetColorTexture(1, 1, 1, 0.1)
+    divider:SetHeight(1)
+    divider:SetPoint("TOPLEFT", footer, "TOPLEFT", 0, 0)
+    divider:SetPoint("TOPRIGHT", footer, "TOPRIGHT", 0, 0)
+    -- Centered below the divider; Enter's hint cut before the other's.
+    footer.More = footer:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    footer.More:SetPoint("RIGHT", footer, "RIGHT", -TEXT_INSET, -1)
+    footer.More:SetJustifyH("RIGHT")
+    footer.Enter = footer:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    footer.Enter:SetPoint("LEFT", footer, "LEFT", TEXT_INSET, -1)
+    footer.Enter:SetPoint("RIGHT", footer.More, "LEFT", -SCOPE_GAP, 0)
+    footer.Enter:SetJustifyH("LEFT")
+    footer.Enter:SetWordWrap(false)
+    Window.footer, Window.scope, Window.thumb = footer, scope, thumb
 
     releaseWatcher = CreateFrame("Frame", nil, UIParent)
     releaseWatcher:Hide()
