@@ -5,10 +5,12 @@
 -- title. While a prefix limits the search to one plugin, its title shows at
 -- the right of the typed text. A thin thumb on the right says where the rows
 -- shown sit when there are more; Page Up and Page Down move a page. The
--- footer (footer.lua) says what Enter does on the picked result and that
--- the palette key lists its actions (Escape goes back from them); the
--- palette key with nothing picked closes the palette. Clicks (clicks.lua):
--- Left Click runs what Enter would, Right Click lists the actions.
+-- box's empty text is just "Search": the footer (footer.lua) names the
+-- prefixes while nothing is typed, then what Enter does on the picked
+-- result and that the palette key lists its actions (Escape goes back from
+-- them), and goes when it has nothing to say. The palette key with nothing
+-- picked closes the palette. Clicks (clicks.lua): Left Click runs what Enter
+-- would, Right Click lists the actions.
 --
 -- The text is an edit box with the keyboard focus while the palette shows:
 -- it types, repeats held keys, selects, cuts and pastes on its own, and
@@ -759,6 +761,7 @@ local function Create()
     footer = Palette.Footer:Create(frame)
     footer:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", FOOTER_INSET, FOOTER_INSET)
     footer:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -FOOTER_INSET, FOOTER_INSET)
+    -- For tests.
     Window.scope, Window.thumb = scope, thumb
 
     releaseWatcher = CreateFrame("Frame", nil, UIParent)

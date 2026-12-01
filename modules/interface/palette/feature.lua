@@ -27,7 +27,8 @@
 --   store.lua     recently run results (plugins that remember)
 --   search.lua    what the typed text lists: a plugin's alone after its
 --                 prefix, else every search's sections
---   footer.lua    the bar under the list: what Enter and the palette key do
+--   footer.lua    the bar under the list: the prefixes, what Enter and the
+--                 palette key do
 --   window.lua    the palette: text, results, keys, the Enter override
 --   actions.lua   the picked result's actions (the palette key again), and
 --                 Link to chat for anything with a link
