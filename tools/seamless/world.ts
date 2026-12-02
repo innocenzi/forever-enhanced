@@ -129,7 +129,10 @@ export class World {
     private readonly arts = new Map<number, Art>();
     private readonly rects = new Map<number, Rect | null>();
     readonly pieces = new Map<number, Piece[]>();
-    /** UiMapArtID -> its explored-area overlays, the same as its pieces. */
+    /**
+     * UiMapArtID -> its explored-area overlays: its pieces, plus those the client draws
+     * nothing for (Zul'Gurub's, on Stranglethorn Vale) but still counts as areas to explore.
+     */
     readonly overlays = new Map<number, Overlay[]>();
 
     constructor(tables: Tables) {
@@ -205,21 +208,25 @@ export class World {
         for (const row of parseCsv(tables.WorldMapOverlay)) {
             const art = integer(row, "UiMapArtID");
             const list = tiles.get(integer(row, "ID"));
-            if (!worldArts.has(art) || !list) continue;
-            list.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-            const piece: Piece = [
+            if (!worldArts.has(art)) continue;
+            const rect = [
                 integer(row, "TextureWidth"),
                 integer(row, "TextureHeight"),
                 integer(row, "OffsetX"),
                 integer(row, "OffsetY"),
-                ...list.map((tile) => tile[2]),
-            ];
-            const pieces = this.pieces.get(art) ?? [];
-            pieces.push(piece);
-            this.pieces.set(art, pieces);
+            ] as const;
+            // Without tiles, an overlay is drawn nothing; without a size, it isn't an area
+            // to explore either (hit rectangles only).
+            if (!list && (rect[0] === 0 || rect[1] === 0)) continue;
+            if (list) {
+                list.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+                const pieces = this.pieces.get(art) ?? [];
+                pieces.push([...rect, ...list.map((tile) => tile[2])]);
+                this.pieces.set(art, pieces);
+            }
             const areas = [0, 1, 2, 3].map((index) => integer(row, `AreaID_${index}`)).filter((id) => id > 0);
             const overlays = this.overlays.get(art) ?? [];
-            overlays.push([piece[0], piece[1], piece[2], piece[3], ...areas]);
+            overlays.push([...rect, ...areas]);
             this.overlays.set(art, overlays);
         }
         for (const list of [...this.pieces.values(), ...this.overlays.values()]) {
