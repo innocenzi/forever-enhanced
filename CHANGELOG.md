@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.1.0 - 2026-12-02
+
+
+### Features
+- **interface:** show the faces of Forever's own NPCs in the encyclopedia
+- **interface:** find and cast the player's spells from the command palette
+- **interface:** show the cooldown left on bag items in the command palette
+- **interface:** count cooldowns down live in the command palette
+
+
+### Fixes
+- **interface:** draw a quest giver object's map marker without the portrait ring
+- **map:** count Zul'Gurub among Stranglethorn Vale's explored areas
+
 ## 2.0.0 - 2026-12-01
 
 
