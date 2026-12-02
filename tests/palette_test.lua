@@ -990,6 +990,23 @@ test("a bag item on cooldown shows the time left, under its count", function(wor
     equal(Palette(world).Window:GetRows()[2].Value:GetText(), "", "the global cooldown isn't shown")
 end)
 
+test("the countdown stops with the palette", function(world)
+    local function Tickers()
+        local count = 0
+        for _, timer in ipairs(world.timers) do
+            if timer.interval and not timer.cancelled then
+                count = count + 1
+            end
+        end
+        return count
+    end
+    local before = Tickers()
+    Open(world)
+    equal(Tickers(), before + 1, "ticking while open")
+    world:PressKey("ESCAPE")
+    equal(Tickers(), before, "stopped once closed")
+end)
+
 local function Glowing(world)
     local glowing = {}
     for slot, button in ipairs(world.buttons) do
