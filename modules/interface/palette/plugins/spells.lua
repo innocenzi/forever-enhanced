@@ -89,11 +89,7 @@ local function GetCooldownText(spellID)
     if not cooldown or not cooldown.isActive or cooldown.isOnGCD then
         return nil
     end
-    local left = cooldown.startTime + cooldown.duration - GetTime()
-    if left <= 0 then
-        return nil
-    end
-    return string.format(SecondsToTimeAbbrev(math.ceil(left)))
+    return Palette:FormatTimeLeft(cooldown.startTime, cooldown.duration)
 end
 
 local function Result(spell, score)

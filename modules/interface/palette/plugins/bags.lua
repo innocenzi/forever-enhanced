@@ -2,8 +2,9 @@
 -- stacks counted together), found by name, item type, subtype or equipment
 -- slot (ns:MatchesItemSearch), the name's matches first; each with its icon
 -- in its quality's border, its name in its quality's color, its type as its
--- grey line and how many the bags hold on the right. After its prefix alone,
--- every item in the bags' order; in every search, those matching.
+-- grey line, how many the bags hold on the right, and the time left on its
+-- cooldown in grey (under the count, else in its place). After its prefix
+-- alone, every item in the bags' order; in every search, those matching.
 --
 -- Enter does what the player chose (a setting of the plugin): show it in the
 -- bags (the default: the game's Open All Bags passed Enter, unless a bag is
@@ -24,6 +25,8 @@ local GLOW_ATLAS = "bags-glow-white"
 local GLOW_SECONDS = 4
 -- Above other features' glows on the same button.
 local GLOW_LEVELS = 2
+-- A cooldown this short is the global cooldown an item's use started: not shown.
+local GLOBAL_COOLDOWN = 1.5
 
 -- The slot shown in the bags, glowing: { bagID, slot }, until glowTimer ends.
 local glowing, glowTimer
@@ -121,6 +124,15 @@ local function GatherItems()
     return items
 end
 
+-- The time left on the item's cooldown, or nil.
+local function GetCooldownText(item)
+    local startTime, duration, enable = C_Container.GetContainerItemCooldown(item.bagID, item.slot)
+    if enable == 0 or duration <= GLOBAL_COOLDOWN then
+        return nil
+    end
+    return Palette:FormatTimeLeft(startTime, duration)
+end
+
 local function Result(item, name, score, enter)
     local info = item.info
     local _, itemType, itemSubType = C_Item.GetItemInfoInstant(item.itemID)
@@ -130,6 +142,8 @@ local function Result(item, name, score, enter)
     if itemSubType and itemSubType ~= "" and itemSubType ~= itemType then
         subtitle = itemType and itemType .. " " .. PARENS_TEMPLATE:format(itemSubType) or itemSubType
     end
+    local count = item.count > 1 and tostring(item.count) or nil
+    local cooldown = GetCooldownText(item)
     return {
         id = item.itemID,
         title = name,
@@ -137,7 +151,10 @@ local function Result(item, name, score, enter)
         subtitle = subtitle,
         icon = info.iconFileID,
         borderColor = color,
-        value = item.count > 1 and tostring(item.count) or nil,
+        value = count or cooldown,
+        valueColor = not count and ns.EntryRows.SUBTITLE_COLOR or nil,
+        note = count and cooldown,
+        noteColor = ns.EntryRows.SUBTITLE_COLOR,
         score = score,
         subject = { kind = "item", id = item.itemID, link = info.hyperlink },
         primary = enter == "link" and Palette.Actions.LINK or nil,

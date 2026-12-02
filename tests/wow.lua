@@ -2329,6 +2329,16 @@ C_Container = {
                 stackCount = StackCount(guid),
             }
     end,
+    -- The item's cooldown (world.itemCooldowns: item ID -> when it ends) from
+    -- now, else 0, 0, as the client gives it (enable a number).
+    GetContainerItemCooldown = function(bagID, slot)
+        local guid = world.bags[bagID][slot]
+        local ends = guid and world.itemCooldowns[ItemID(guid)]
+        if ends and world.now < ends then
+            return world.now, ends - world.now, 1
+        end
+        return 0, 0, 1
+    end,
     -- Items in world.startsQuest start that quest; active while it is in the log.
     GetContainerItemQuestInfo = function(bagID, slot)
         local guid = world.bags[bagID][slot]
@@ -8586,6 +8596,7 @@ world.noPowerSpells = {}
 world.noPowerRanks = {}
 world.highestRanks = {} -- spell (base) -> the highest rank known, when not the base
 world.cooldowns = {} -- spell (base) -> when its own cooldown ends
+world.itemCooldowns = {} -- item ID -> when its cooldown ends
 
 local SPELL_NAMES = {
     enUS = {

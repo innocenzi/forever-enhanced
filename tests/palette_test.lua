@@ -966,6 +966,24 @@ test("the bags plugin finds bag items by name, one result per item", function(wo
     equal(Results(world)[1], "bags:6948", "in every search")
 end)
 
+test("a bag item on cooldown shows the time left, under its count", function(world)
+    UseBags(world)
+    world.itemCooldowns[6948] = world.now + 1800
+    world.itemCooldowns[2589] = world.now + 90
+    Open(world)
+    world:Type("@")
+    local linen, hearth = unpack(Palette(world).Window:GetRows())
+    equal(hearth.Value:GetText(), MINUTE_ONELETTER_ABBR:format(30), "in place of a count")
+    equal(hearth.Note:GetText(), "", "alone")
+    equal(linen.Value:GetText(), "27", "the count stays")
+    equal(linen.Note:GetText(), MINUTE_ONELETTER_ABBR:format(2), "under it")
+
+    world.itemCooldowns[6948] = world.now + 1
+    Reopen(world)
+    world:Type("@")
+    equal(Palette(world).Window:GetRows()[2].Value:GetText(), "", "the global cooldown isn't shown")
+end)
+
 local function Glowing(world)
     local glowing = {}
     for slot, button in ipairs(world.buttons) do
