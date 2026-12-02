@@ -1023,6 +1023,90 @@ test("Enter uses a bag item or links it, as the player chose", function(world)
     expect(tContains(titles, world.L["interface.encyclopedia.open"]), "opened in the encyclopedia")
 end)
 
+-- Spells ----------------------------------------------------------------------------
+
+-- A mage's tab: the Teleport flyout (Stormwind known, Ironforge not yet) and
+-- the Portal one, its Stormwind portal out of runes.
+local function UseMage(world)
+    table.insert(world.spellBook, { name = "Arcane", icon = 135932, spells = { { flyoutID = 1 }, { flyoutID = 2 } } })
+    world.flyouts[1] = {
+        name = "Teleport",
+        icon = 135763,
+        slots = { { spellID = 3561 }, { spellID = 3562, known = false } },
+    }
+    world.flyouts[2] = { name = "Portal", icon = 135748, slots = { { spellID = 10059 } } }
+    world.unusableSpells[10059] = true
+end
+
+-- The spells plugin's result for the spell, as it finds it now.
+local function SpellResult(world, spellID)
+    for _, result in ipairs(Palette(world).Spells:Search("", {})) do
+        if result.id == spellID then
+            return result
+        end
+    end
+end
+
+test("the spells plugin lists the spellbook's castable spells, its flyouts' known ones", function(world)
+    UseMage(world)
+    Open(world)
+    world:Type("/")
+    equal(
+        table.concat(Results(world), " "),
+        "spells:1766 spells:53 spells:8676 spells:1752 spells:703 spells:5277 spells:3561 spells:10059",
+        "no passive spell, hidden tab nor unknown teleport, in the spellbook's order"
+    )
+    equal(SpellResult(world, 3561).subtitle, "Teleport", "a flyout's spell under its name")
+    equal(SpellResult(world, 1766).subtitle, "General", "a tab's under the tab's")
+end)
+
+test("Enter casts a spell found in every search, from the key press", function(world)
+    UseMage(world)
+    Open(world)
+    -- Stormwind, Hurlevent.
+    world:Type(C_Spell.GetSpellName(3561):match("(%S+)$"))
+    equal(Results(world)[1], "spells:3561", "found by a word of its name")
+    Enter(world)
+    equal(table.concat(world.casts, ", "), C_Spell.GetSpellName(3561), "cast")
+    expect(not IsOpen(world), "closed")
+    equal(OwnOverrides(world), 0, "no override left")
+end)
+
+test("the spells cast recently come first", function(world)
+    Open(world)
+    world:Type("/evas")
+    Enter(world)
+    world:PressKey(KEY)
+    world:Type("/")
+    equal(Results(world)[1], "spells:5277", "Evasion first")
+end)
+
+test("a spell that can't be cast is grey, one on cooldown shows the time left", function(world)
+    UseMage(world)
+    world.cooldowns[5277] = world.now + 300
+    world.gcdUntil = world.now + 1
+    expect(SpellResult(world, 10059).disabled, "a portal without runes")
+    expect(not SpellResult(world, 3561).disabled, "a teleport")
+    equal(SpellResult(world, 5277).value, MINUTE_ONELETTER_ABBR:format(5), "5 minutes left")
+    equal(SpellResult(world, 1766).value, nil, "the global cooldown isn't shown")
+end)
+
+test("lists a profession's spells, but the one opening its window", function(world)
+    world.professions[1] = { skillLine = 186, spell = 2575, crafting = true, spells = { 2580 } }
+    expect(not SpellResult(world, 2575), "the window's (a command)")
+    equal(SpellResult(world, 2580).subtitle, GetProfessionInfo(1), "Find Minerals, under its profession")
+end)
+
+test("a spell's actions: cast, then link to chat", function(world)
+    UseMage(world)
+    Open(world)
+    world:Type("/" .. C_Spell.GetSpellName(3561):match("(%S+)$"))
+    world:PressKey(KEY)
+    local titles = Palette(world).Actions:GetTitles()
+    equal(titles[1], world.L["interface.palette.actions.cast"], "cast first")
+    expect(tContains(titles, world.L["interface.palette.actions.link"]), "linked")
+end)
+
 test("a plugin's prefix can be changed while it's searched, in every search or after it", function(world)
     local panel, palette = world.ns.SettingsPanel, Palette(world)
     local prefix

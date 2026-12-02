@@ -39,6 +39,7 @@
 --     quests.lua    the quest log's quests: their details opened, tracked
 --     options.lua   the addon's options, changed from the palette
 --     bags.lua      bag items: shown in the bags, used, linked (Enter's a setting)
+--     spells.lua    the spellbook's spells, its flyouts' too (teleports): cast
 
 local _, ns = ...
 

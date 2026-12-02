@@ -31,6 +31,7 @@ ns:RegisterLocale("enUS", {
     ["interface.palette.actions.uncheck"] = "Disable",
     ["interface.palette.actions.showInBags"] = "Show in bags",
     ["interface.palette.actions.use"] = "Use",
+    ["interface.palette.actions.cast"] = "Cast",
 
     ["interface.palette.plugins.commands"] = "Commands",
     ["interface.palette.plugins.commands.tooltip"] = "Finds windows and interface toggles, the game's and Forever Enhanced's.",
@@ -54,6 +55,9 @@ ns:RegisterLocale("enUS", {
     ["interface.palette.plugins.bags.enter.show"] = "Show in bags",
     ["interface.palette.plugins.bags.enter.use"] = "Use",
     ["interface.palette.plugins.bags.enter.link"] = "Link to chat",
+    ["interface.palette.plugins.spells"] = "Spells",
+    ["interface.palette.plugins.spells.tooltip"] = "Finds the spells in your spellbook, teleports and portals included, and casts them.",
+    ["interface.palette.plugins.spells.placeholder"] = "Search your spellbook",
 
     -- A command's grey line: what it is.
     ["interface.palette.groups.window"] = "Window",
@@ -189,6 +193,7 @@ ns:RegisterLocale("frFR", {
     ["interface.palette.actions.uncheck"] = "Désactiver",
     ["interface.palette.actions.showInBags"] = "Afficher dans les sacs",
     ["interface.palette.actions.use"] = "Utiliser",
+    ["interface.palette.actions.cast"] = "Lancer",
 
     ["interface.palette.plugins.commands"] = "Commandes",
     ["interface.palette.plugins.commands.tooltip"] = "Trouve les fenêtres et les éléments de l’interface, ceux du jeu comme ceux de Forever Enhanced.",
@@ -210,6 +215,9 @@ ns:RegisterLocale("frFR", {
     ["interface.palette.plugins.bags.enter.show"] = "Afficher dans les sacs",
     ["interface.palette.plugins.bags.enter.use"] = "Utiliser",
     ["interface.palette.plugins.bags.enter.link"] = "Lier dans la discussion",
+    ["interface.palette.plugins.spells"] = "Sorts",
+    ["interface.palette.plugins.spells.tooltip"] = "Trouve les sorts de votre grimoire, téléportations et portails compris, et les lance.",
+    ["interface.palette.plugins.spells.placeholder"] = "Chercher dans votre grimoire",
 
     ["interface.palette.groups.window"] = "Fenêtre",
     ["interface.palette.groups.profession"] = "Métier",

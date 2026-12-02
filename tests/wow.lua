@@ -6983,17 +6983,28 @@ function GetProfessions()
     return unpack(indices, 1, PROFESSION_SLOTS)
 end
 
--- The professions' spellbook items come after the tabs' (C_SpellBook): the
--- profession of slot n is at PROFESSION_SPELL_OFFSET + n.
+-- The professions' spellbook items come after the tabs' (C_SpellBook): those
+-- of the profession of slot n from PROFESSION_SPELL_OFFSET +
+-- (n - 1) * PROFESSION_SPELL_STRIDE + 1 on.
 local PROFESSION_SPELL_OFFSET = 1000
+local PROFESSION_SPELL_STRIDE = 10
 
 -- name, texture, rank, maxRank, numSpells, spellOffset, skillLine, rankModifier, ...
--- (profession.modifier: skill bonuses, racial ones).
+-- (profession.modifier: skill bonuses, racial ones; profession.spells: its
+-- spells after its own, profession.spell).
 function GetProfessionInfo(index)
     local profession = assert(world.professions[index], "no profession at " .. tostring(index))
     local name = PROFESSION_NAMES[TEST_LOCALE][profession.skillLine]
-    local spellOffset = PROFESSION_SPELL_OFFSET + index - 1
-    return name, 136240, profession.rank or 1, 300, 1, spellOffset, profession.skillLine, profession.modifier or 0
+    local spellOffset = PROFESSION_SPELL_OFFSET + (index - 1) * PROFESSION_SPELL_STRIDE
+    local numSpells = 1 + #(profession.spells or {})
+    return name,
+        136240,
+        profession.rank or 1,
+        300,
+        numSpells,
+        spellOffset,
+        profession.skillLine,
+        profession.modifier or 0
 end
 
 -- The profession whose spell is `spellID`, or nil.
@@ -8595,6 +8606,10 @@ local SPELL_NAMES = {
         [589] = "Shadow Word: Pain",
         [172] = "Corruption",
         [7620] = "Fishing",
+        [3561] = "Teleport: Stormwind",
+        [3562] = "Teleport: Ironforge",
+        [10059] = "Portal: Stormwind",
+        [2580] = "Find Minerals",
     },
     frFR = {
         [53] = "Attaque sournoise",
@@ -8614,6 +8629,10 @@ local SPELL_NAMES = {
         [589] = "Mot de l’ombre : Douleur",
         [172] = "Corruption",
         [7620] = "Pêche",
+        [3561] = "Téléportation : Hurlevent",
+        [3562] = "Téléportation : Forgefer",
+        [10059] = "Portail : Hurlevent",
+        [2580] = "Découverte de gisements",
     },
 }
 world.spells = {
@@ -8642,6 +8661,12 @@ world.spells = {
     [6546] = { base = 772 },
     [589] = { icon = 136207 },
     [172] = { icon = 136118 },
+    -- A mage's teleports and portals (the Teleport and Portal flyouts).
+    [3561] = { icon = 135763 },
+    [3562] = { icon = 135757 },
+    [10059] = { icon = 135748 },
+    -- Mining's.
+    [2580] = { icon = 136025 },
 }
 
 -- Finishing moves' descriptions (the only ones read), as Forever writes them
@@ -8666,7 +8691,7 @@ local SPELL_DESCRIPTIONS = {
 }
 
 -- The spellbook's tabs (skill lines), in order: { name, icon, hidden, spells }
--- with spells { spellID, passive }.
+-- with spells { spellID, passive }, or flyouts { flyoutID } (world.flyouts).
 world.spellBook = {
     { name = "General", icon = 136243, spells = { { spellID = 674, passive = true }, { spellID = 1766 } } },
     {
@@ -9138,7 +9163,8 @@ C_Spell = {
         world.cursorAction, world.cursorActionItem = spellID, nil
     end,
     -- Like the client, every spell shows the global cooldown (isOnGCD) after a
-    -- cast, unless it's on a longer cooldown of its own.
+    -- cast, unless it's on a longer cooldown of its own. Its start and
+    -- duration: the time left from now (or none).
     GetSpellCooldown = function(spellID)
         local base = BaseSpell(spellID)
         if not base then
@@ -9146,12 +9172,38 @@ C_Spell = {
         end
         local own = world.cooldowns[base]
         if own and world.now < own then
-            return { isActive = true, isOnGCD = false }
+            return { isActive = true, isOnGCD = false, startTime = world.now, duration = own - world.now }
         end
         local onGCD = world.now < world.gcdUntil and not world.spells[base].offGlobalCooldown
-        return { isActive = onGCD, isOnGCD = onGCD }
+        return {
+            isActive = onGCD,
+            isOnGCD = onGCD,
+            startTime = onGCD and world.now or 0,
+            duration = onGCD and world.gcdUntil - world.now or 0,
+        }
+    end,
+    GetSpellLink = function(spellID)
+        local name = C_Spell.GetSpellName(spellID)
+        return name and ("|cff71d5ff|Hspell:%d:0|h[%s]|h|r"):format(spellID, name)
     end,
 }
+
+DAY_ONELETTER_ABBR = "%d d"
+HOUR_ONELETTER_ABBR = "%d h"
+MINUTE_ONELETTER_ABBR = "%d m"
+SECOND_ONELETTER_ABBR = "%d s"
+
+-- Blizzard_SharedXML/TimeUtil.lua (forever branch): the format and its value.
+function SecondsToTimeAbbrev(seconds)
+    if seconds >= 86400 * 1.5 then
+        return DAY_ONELETTER_ABBR, math.ceil(seconds / 86400)
+    elseif seconds >= 3600 * 1.5 then
+        return HOUR_ONELETTER_ABBR, math.ceil(seconds / 3600)
+    elseif seconds >= 60 * 1.5 then
+        return MINUTE_ONELETTER_ABBR, math.ceil(seconds / 60)
+    end
+    return SECOND_ONELETTER_ABBR, seconds
+end
 
 -- The encyclopedia's spells, which the player doesn't know: their names
 -- (game text, the same in every locale here), icons, rank subtexts and
@@ -9203,11 +9255,21 @@ function world:FailSpellLoad(spellID)
 end
 
 -- The spellbook's items are numbered across its tabs, in order, then come
--- the professions' (GetProfessionInfo's spellOffset).
+-- the professions' (GetProfessionInfo's spellOffset): its spell, then the
+-- others it has (profession.spells).
 local function SpellBookItem(slot)
     if slot > PROFESSION_SPELL_OFFSET then
-        local profession = world.professions[slot - PROFESSION_SPELL_OFFSET]
-        return profession and profession.spell and { spellID = profession.spell }
+        local index = math.floor((slot - PROFESSION_SPELL_OFFSET - 1) / PROFESSION_SPELL_STRIDE) + 1
+        local position = (slot - PROFESSION_SPELL_OFFSET - 1) % PROFESSION_SPELL_STRIDE + 1
+        local profession = world.professions[index]
+        if not profession or not profession.spell then
+            return nil
+        end
+        if position == 1 then
+            return { spellID = profession.spell }
+        end
+        local spellID = (profession.spells or {})[position - 1]
+        return spellID and { spellID = spellID }
     end
     for _, line in ipairs(world.spellBook) do
         if slot <= #line.spells then
@@ -9272,11 +9334,24 @@ C_SpellBook = {
         if not spell then
             return nil
         end
+        if spell.flyoutID then
+            local flyout = world.flyouts[spell.flyoutID]
+            return {
+                actionID = spell.flyoutID,
+                itemType = Enum.SpellBookItemType.Flyout,
+                name = flyout.name,
+                subName = "",
+                iconID = flyout.icon,
+                isPassive = false,
+                isOffSpec = false,
+            }
+        end
         return {
             actionID = spell.spellID,
             spellID = spell.spellID,
             itemType = Enum.SpellBookItemType.Spell,
             name = C_Spell.GetSpellName(spell.spellID),
+            subName = C_Spell.GetSpellSubtext(spell.spellID) or "",
             iconID = C_Spell.GetSpellTexture(spell.spellID),
             isPassive = spell.passive == true,
             isOffSpec = false,
@@ -9289,6 +9364,22 @@ C_SpellBook = {
         end
     end,
 }
+
+-- The spellbook's flyouts (a mage's Teleport and Portal), by flyout ID:
+-- { name, icon, known, slots = { { spellID, known } } }.
+world.flyouts = {}
+
+-- name, description, numSlots, isKnown.
+function GetFlyoutInfo(flyoutID)
+    local flyout = assert(world.flyouts[flyoutID], "no flyout " .. tostring(flyoutID))
+    return flyout.name, "", #flyout.slots, flyout.known ~= false
+end
+
+-- spellID, overrideSpellID, isKnown, spellName, slotSpecID.
+function GetFlyoutSlotInfo(flyoutID, slot)
+    local spell = assert(world.flyouts[flyoutID].slots[slot], "no flyout slot " .. tostring(slot))
+    return spell.spellID, spell.spellID, spell.known ~= false, C_Spell.GetSpellName(spell.spellID), 0
+end
 
 local CAST_REFUSED = "%s: Not yet recovered"
 local CAST_ON_COOLDOWN = "Spell is not ready yet."
