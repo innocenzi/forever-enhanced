@@ -978,6 +978,12 @@ test("a bag item on cooldown shows the time left, under its count", function(wor
     equal(linen.Value:GetText(), "27", "the count stays")
     equal(linen.Note:GetText(), MINUTE_ONELETTER_ABBR:format(2), "under it")
 
+    world:Elapse(60)
+    equal(linen.Note:GetText(), SECOND_ONELETTER_ABBR:format(30), "counting down while the palette shows")
+    world:Elapse(31)
+    equal(linen.Note:GetText(), "", "gone once over")
+    equal(hearth.Value:GetText(), MINUTE_ONELETTER_ABBR:format(29), "the others still counting")
+
     world.itemCooldowns[6948] = world.now + 1
     Reopen(world)
     world:Type("@")
@@ -1105,8 +1111,8 @@ test("a spell that can't be cast is grey, one on cooldown shows the time left", 
     world.gcdUntil = world.now + 1
     expect(SpellResult(world, 10059).disabled, "a portal without runes")
     expect(not SpellResult(world, 3561).disabled, "a teleport")
-    equal(SpellResult(world, 5277).value, MINUTE_ONELETTER_ABBR:format(5), "5 minutes left")
-    equal(SpellResult(world, 1766).value, nil, "the global cooldown isn't shown")
+    equal(SpellResult(world, 5277).valueEnds, world.now + 300, "counting down its 5 minutes")
+    equal(SpellResult(world, 1766).valueEnds, nil, "the global cooldown isn't shown")
 end)
 
 test("lists a profession's spells, but the one opening its window", function(world)

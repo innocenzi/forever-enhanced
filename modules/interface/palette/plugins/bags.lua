@@ -124,13 +124,13 @@ local function GatherItems()
     return items
 end
 
--- The time left on the item's cooldown, or nil.
-local function GetCooldownText(item)
+-- When the item's cooldown ends, or nil.
+local function GetCooldownEnd(item)
     local startTime, duration, enable = C_Container.GetContainerItemCooldown(item.bagID, item.slot)
     if enable == 0 or duration <= GLOBAL_COOLDOWN then
         return nil
     end
-    return Palette:FormatTimeLeft(startTime, duration)
+    return startTime + duration
 end
 
 local function Result(item, name, score, enter)
@@ -143,7 +143,7 @@ local function Result(item, name, score, enter)
         subtitle = itemType and itemType .. " " .. PARENS_TEMPLATE:format(itemSubType) or itemSubType
     end
     local count = item.count > 1 and tostring(item.count) or nil
-    local cooldown = GetCooldownText(item)
+    local cooldownEnds = GetCooldownEnd(item)
     return {
         id = item.itemID,
         title = name,
@@ -151,9 +151,10 @@ local function Result(item, name, score, enter)
         subtitle = subtitle,
         icon = info.iconFileID,
         borderColor = color,
-        value = count or cooldown,
+        value = count,
+        valueEnds = not count and cooldownEnds or nil,
         valueColor = not count and ns.EntryRows.SUBTITLE_COLOR or nil,
-        note = count and cooldown,
+        noteEnds = count and cooldownEnds or nil,
         noteColor = ns.EntryRows.SUBTITLE_COLOR,
         score = score,
         subject = { kind = "item", id = item.itemID, link = info.hyperlink },

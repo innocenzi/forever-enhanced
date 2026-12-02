@@ -297,14 +297,26 @@ local function DrawIcon(row, data)
     end
 end
 
+-- The time left until `ends` (a GetTime() time), as buffs show theirs
+-- ("5 m"), or nil once it's over.
+function EntryRows:FormatTimeLeft(ends)
+    local left = ends - GetTime()
+    if left <= 0 then
+        return nil
+    end
+    return string.format(SecondsToTimeAbbrev(math.ceil(left)))
+end
+
 -- Draws `data` on a row of CreateEntryRow: { icon (a file ID or path) |
 -- atlas | portrait (a creature display ID), round (in the ring), mark (an
 -- atlas) or markTexture instead of the icon, unframed (markDesaturated:
 -- grey), borderColor (an item's quality), known (the corner check), title,
 -- titleColor, subtitle, subtitleColor, value, valueColor, note, noteColor,
--- checked (a checkbox in place of the value, nil for none), disabled (all
--- grey) }. Colors: ColorMixin or { r, g, b }. Everything it doesn't name is
--- reset: drawing { } clears a row for another drawing (Describe's).
+-- valueEnds or noteEnds (a GetTime() time: the time left until then in place
+-- of the value or the note, drawn again to count down), checked (a checkbox
+-- in place of the value, nil for none), disabled (all grey) }. Colors:
+-- ColorMixin or { r, g, b }. Everything it doesn't name is reset: drawing
+-- { } clears a row for another drawing (Describe's).
 function EntryRows:Draw(row, data)
     if row.Icon then
         DrawIcon(row, data)
@@ -317,9 +329,17 @@ function EntryRows:Draw(row, data)
     self:SetCrest(row, nil)
     SetToggle(row, data.checked, disabled)
     local toggle = data.checked ~= nil
-    row.Value:SetText(not toggle and data.value or "")
+    local value = data.value
+    if data.valueEnds then
+        value = self:FormatTimeLeft(data.valueEnds)
+    end
+    local note = data.note
+    if data.noteEnds then
+        note = self:FormatTimeLeft(data.noteEnds)
+    end
+    row.Value:SetText(not toggle and value or "")
     row.Value:SetTextColor(self:RGB(disabled and DISABLED_COLOR or data.valueColor))
-    row.Note:SetText(not toggle and data.note or "")
+    row.Note:SetText(not toggle and note or "")
     row.Note:SetTextColor(self:RGB(disabled and DISABLED_COLOR or data.noteColor or NORMAL_FONT_COLOR))
     self:LayOutEntryRow(row)
 end

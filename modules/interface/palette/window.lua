@@ -70,6 +70,9 @@ local SCOPE_GAP = 8
 local MAX_LETTERS = 60
 local ENTER_KEYS = { ENTER = true, NUMPADENTER = true }
 local RELEASE_TIMEOUT = 1
+-- How often the rows counting a time down (valueEnds, noteEnds) are drawn
+-- again: often enough that seconds don't lag.
+local COUNTDOWN_SECONDS = 0.25
 -- The secure button running spell, item and click actions (click bindings
 -- need a global name).
 local SECURE_BUTTON = "ForeverEnhancedPaletteSecureButton"
@@ -102,6 +105,8 @@ local releaseDeadline = 0
 local releaseWatcher
 -- What an action passed through to the game runs once it did (its `after`).
 local pendingAfter
+-- While the palette shows: draws the rows counting down again.
+local countdownTicker
 -- Drawing it clears a pooled row before a result draws itself (its Draw).
 local BLANK = {}
 
@@ -327,6 +332,20 @@ local function DrawEntry(row, entry)
         securecallfunction(result.Draw, row)
     else
         EntryRows:Draw(row, result)
+    end
+end
+
+-- The rows shown counting a time down are drawn again, the rest left alone.
+local function DrawCountdowns()
+    -- Gone already, waiting for Enter's release.
+    if not frame:IsShown() then
+        return
+    end
+    for _, row in ipairs(resultRows) do
+        local result = row:IsShown() and row.entry and row.entry.result
+        if result and not result.Draw and (result.valueEnds or result.noteEnds) then
+            DrawEntry(row, row.entry)
+        end
     end
 end
 
@@ -837,6 +856,7 @@ function Window:Open()
         justOpened = false
     end)
     listener:Start()
+    countdownTicker = C_Timer.NewTicker(COUNTDOWN_SECONDS, DrawCountdowns)
 end
 
 -- Closes the palette, or ends the wait for Enter's release: the overrides go.
@@ -846,6 +866,10 @@ function Window:Close()
         return
     end
     listener:Stop()
+    if countdownTicker then
+        countdownTicker:Cancel()
+        countdownTicker = nil
+    end
     releaseWatcher:Hide()
     Palette.Actions:Hide()
     Palette.Clicks:Hide()

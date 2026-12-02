@@ -49,6 +49,9 @@
 --                icon, unframed; markDesaturated: grey), known (a check in
 --                the icon's corner)
 --   value, valueColor, note, noteColor    the right-hand side
+--   valueEnds | noteEnds  a GetTime() time: the time left until then in
+--                place of the value or the note, counting down while shown
+--                (a cooldown)
 --   checked     true or false: a checkbox in place of the value (Options)
 --   disabled    the row grey: what can't be changed now
 --   score       an ns.SEARCH_MATCH value (0 for no text)

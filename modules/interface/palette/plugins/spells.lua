@@ -4,9 +4,9 @@
 -- player knows (a mage's teleports and portals), and the professions' spells
 -- but those opening a crafting window (Commands has them). Passive spells are
 -- left out. Each with its tab's (or flyout's) name and its rank as its grey
--- line, the cooldown left on the right, and grey while it can't be cast (a
--- portal without its rune). After its prefix alone, every spell, the
--- recently cast first, then in the spellbook's order.
+-- line, the cooldown left on the right (counting down), and grey while it
+-- can't be cast (a portal without its rune). After its prefix alone, every
+-- spell, the recently cast first, then in the spellbook's order.
 
 local _, ns = ...
 
@@ -82,14 +82,13 @@ local function GatherSpells()
     return spells
 end
 
--- The time left on the spell's own cooldown (the global cooldown aside), as
--- buffs show theirs ("5 m"), or nil.
-local function GetCooldownText(spellID)
+-- When the spell's own cooldown (the global cooldown aside) ends, or nil.
+local function GetCooldownEnd(spellID)
     local cooldown = C_Spell.GetSpellCooldown(spellID)
     if not cooldown or not cooldown.isActive or cooldown.isOnGCD then
         return nil
     end
-    return Palette:FormatTimeLeft(cooldown.startTime, cooldown.duration)
+    return cooldown.startTime + cooldown.duration
 end
 
 local function Result(spell, score)
@@ -103,7 +102,7 @@ local function Result(spell, score)
         title = spell.name,
         subtitle = subtitle,
         icon = spell.icon,
-        value = GetCooldownText(spellID),
+        valueEnds = GetCooldownEnd(spellID),
         valueColor = ns.EntryRows.SUBTITLE_COLOR,
         disabled = not C_Spell.IsSpellUsable(spellID),
         score = score,

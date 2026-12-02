@@ -154,16 +154,6 @@ function Palette:GetPluginPrefix(plugin)
     return strtrim(prefix)
 end
 
--- The time left on a cooldown started at `startTime` for `duration` seconds,
--- as buffs show theirs ("5 m"), or nil once it's over.
-function Palette:FormatTimeLeft(startTime, duration)
-    local left = startTime + duration - GetTime()
-    if left <= 0 then
-        return nil
-    end
-    return string.format(SecondsToTimeAbbrev(math.ceil(left)))
-end
-
 -- The key binding's action (Bindings.xml).
 function Palette:OnBinding()
     if not self:IsActive() then
