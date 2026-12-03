@@ -400,6 +400,55 @@ test("lists a plugin's results alone after its prefix, prepared once, loading un
     expect(not IsOpen(world), "closed")
 end)
 
+test("a plugin answering late takes the pick, unless the player made it", function(world)
+    local ready = false
+    AddTestPlugin(world, {
+        id = "late",
+        prefix = "%",
+        order = 1,
+        root = true,
+        rootLimit = 5,
+        Search = function()
+            return ready and { { id = "best", title = "Best", score = 200, run = print } } or nil
+        end,
+    })
+    AddTestPlugin(world, {
+        order = 2,
+        root = true,
+        rootLimit = 5,
+        Search = function()
+            return {
+                { id = "first", title = "First", score = 100, run = print },
+                { id = "second", title = "Second", score = 100, run = print },
+            }
+        end,
+    })
+
+    Open(world)
+    world:Type("x")
+    local _, picked = Results(world)
+    equal(picked, "test:first", "the first result while the other loads")
+    ready = true
+    world.ns:RefreshPalettePlugins()
+    local keys
+    keys, picked = Results(world)
+    equal(keys[1], "late:best", "the late section first")
+    equal(picked, "late:best", "and picked")
+
+    ready = false
+    world:Type("y")
+    world:PressKey("DOWN")
+    _, picked = Results(world)
+    equal(picked, "test:second", "the player's pick")
+    ready = true
+    world.ns:RefreshPalettePlugins()
+    _, picked = Results(world)
+    equal(picked, "test:second", "kept as the late section comes")
+    world:Type("z")
+    _, picked = Results(world)
+    equal(picked, "late:best", "the best again once text is typed")
+end)
+
 test("every search lists each plugin in a section of its own, the best match first", function(world)
     AddTestPlugin(world, {
         rootLimit = 2,

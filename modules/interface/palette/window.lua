@@ -90,6 +90,10 @@ local resultRows, labelRows = {}, {}
 -- The list: entries { key, plugin, result } and labels { label = true, text }.
 local items = {}
 local selected = nil
+-- Whether the player picked it (moved to it, clicked it, opened its actions,
+-- ran an action keeping the palette open): until then the pick is the list's
+-- first result, whatever it becomes.
+local pickedByPlayer = false
 local offset = 0
 -- Why nothing is listed ("prompt": a prefix alone; "loading"), and the
 -- plugin searched alone, if any.
@@ -172,6 +176,7 @@ function Window:ShowActions(index)
     if not entry then
         return false
     end
+    pickedByPlayer = true
     -- Beside the picked row (shown: it's scrolled to).
     local anchor
     for _, row in ipairs(resultRows) do
@@ -481,6 +486,7 @@ function Window:Select(index)
         return
     end
     selected = index
+    pickedByPlayer = true
     ScrollTo(index)
     Draw()
     self:SyncOverride()
@@ -517,10 +523,15 @@ local function Move(step)
 end
 
 -- The list for the typed text, its best result picked. `keepPicked`: the
--- picked entry stays picked if still listed (what a plugin finds changed,
--- or an action kept the palette open), and the list stays where it was.
+-- entry the player picked stays picked if still listed (what a plugin finds
+-- changed, or an action kept the palette open), and the list stays where it
+-- was; a pick the player didn't make goes to the best result again (a plugin
+-- answering late, its section above the others).
 local function Update(keepPicked)
-    local picked = keepPicked and GetSelected()
+    if not keepPicked then
+        pickedByPlayer = false
+    end
+    local picked = keepPicked and pickedByPlayer and GetSelected()
     local keptOffset = offset
     -- An action keeping the palette open leaves its list open, on it.
     local _, keptAction = Palette.Actions:GetSelected()
@@ -619,6 +630,7 @@ end
 local function RunOwn(entry, action)
     Remember(entry)
     if action.keepOpen then
+        pickedByPlayer = true
         -- An error is reported, and the palette stays.
         securecallfunction(action.run)
         Window:Refresh()
@@ -876,7 +888,7 @@ function Window:Close()
     ClearOverrideBindings(frame)
     frame:Hide()
     input:ClearFocus()
-    items, selected = {}, nil
+    items, selected, pickedByPlayer = {}, nil, false
 end
 
 -- Clicks (clicks.lua) -------------------------------------------------------------
