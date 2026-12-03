@@ -58,6 +58,8 @@ local world = {
     excludedFromJunkSell = {},
     -- The bag menu's other options: { [bagID] = { [flag] = true } }, [0] the backpack's.
     bagFlags = {},
+    -- Creature models' bounding boxes: { [displayID] = { width, depth, height } }.
+    modelBoxes = {},
     sellPrices = {},
     unloadedItems = {},
     -- Item names by ID (C_Item.GetItemNameByID), the ID itself otherwise.
@@ -992,26 +994,95 @@ function Region:GetJustifyH()
     return self.justifyH or "CENTER"
 end
 
--- Models (PlayerModel): the creature display shown, and where it faces.
-function Region:SetDisplayInfo(displayID)
+-- Model scenes (ModelScene): a camera, a light, and actors.
+local Actor = {}
+Actor.__index = Actor
+
+function Region:CreateActor()
+    return setmetatable({ scene = self, yaw = 0 }, Actor)
+end
+
+function Region:SetCameraPosition(x, y, z)
+    self.cameraPosition = { x = x, y = y, z = z }
+end
+
+function Region:SetCameraOrientationByYawPitchRoll(yaw, pitch, roll)
+    self.cameraOrientation = { yaw = yaw, pitch = pitch, roll = roll }
+end
+
+-- Radians, across the frame's diagonal.
+function Region:GetCameraFieldOfView()
+    return 0.9
+end
+
+function Region:SetCameraFarClip(distance)
+    self.cameraFarClip = distance
+end
+
+function Region:SetLightVisible(visible)
+    self.lightVisible = visible
+end
+
+function Region:SetLightType(lightType)
+    self.lightType = lightType
+end
+
+function Region:SetLightDirection(x, y, z)
+    self.lightDirection = { x = x, y = y, z = z }
+end
+
+function Region:SetLightAmbientColor(r, g, b)
+    self.lightAmbient = { r = r, g = g, b = b }
+end
+
+function Region:SetLightDiffuseColor(r, g, b)
+    self.lightDiffuse = { r = r, g = g, b = b }
+end
+
+-- Actors: the creature display shown, and where it faces. Not frames: a bare
+-- actor (no template) takes no scripts, so OnModelLoaded can't be set (measured
+-- in game). The model loads asynchronously, as the client's: tests call Load.
+-- Its bounding box is world.modelBoxes[displayID] ({ width, depth, height }),
+-- else a man's.
+function Actor:SetModelByCreatureDisplayID(displayID)
     self.displayID = displayID
+    self.loaded = false
+    return true
 end
 
--- How far the camera stands from the model, as a scale of the client's framing.
-function Region:SetCamDistanceScale(scale)
-    self.camDistanceScale = scale
+function Actor:ClearModel()
+    self.displayID = nil
+    self.loaded = false
 end
 
-function Region:SetPortraitZoom(zoom)
-    self.portraitZoom = zoom
+function Actor:Load()
+    self.loaded = true
 end
 
-function Region:SetFacing(facing)
-    self.facing = facing
+function Actor:IsLoaded()
+    return self.loaded == true
 end
 
-function Region:GetFacing()
-    return self.facing or 0
+function Actor:GetActiveBoundingBox()
+    if not self.loaded then
+        return nil
+    end
+    local box = world.modelBoxes[self.displayID] or { 1, 1, 2 }
+    local width, depth, height = box[1], box[2], box[3]
+    -- Six numbers, min then max, not the two vectors the API docs say (measured in game).
+    return -depth / 2, -width / 2, 0, depth / 2, width / 2, height
+end
+
+function Actor:SetUseCenterForOrigin(x, y, z)
+    self.centerForOrigin = { x = x, y = y, z = z }
+end
+
+function Actor:SetYaw(yaw)
+    self.yaw = yaw
+end
+
+function Actor:GetYaw()
+    return self.yaw
 end
 
 function Region:SetDesaturated(desaturated)
@@ -1877,6 +1948,7 @@ end
 -- Items, bags and cursor ------------------------------------------------------------
 
 Enum = {
+    ModelLightType = { Point = 0, Directional = 1 },
     SpellBookSpellBank = { Player = 0, Pet = 1 },
     SpellBookItemType = { None = 0, Spell = 1, FutureSpell = 2, PetAction = 3, Flyout = 4 },
     BagIndex = {

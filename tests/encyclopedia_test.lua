@@ -720,7 +720,7 @@ test("an item's own lines are laid out, where it comes from listed, links lead o
     end
     expect(text:find("1,200 - 1,300", 1, true), "his health")
     equal(Details(world):GetLinkRows()[2].Value:GetText(), world.L["interface.encyclopedia.chance"]:format("20"), "20%")
-    equal(Details(world).Model.displayID, 2029, "his model")
+    equal(Details(world).Model.actor.displayID, 2029, "his model")
     world.areaNames[1581] = "The Deadmines"
     equal(
         Encyclopedia(world).Describe:GetPlace(Details(world):GetShown()),
@@ -1077,18 +1077,45 @@ test("the NPC's model is framed whole, and the wheel zooms it", function(world)
     Open(world)
     Encyclopedia(world):Open("npc", 639)
     local model = Details(world).Model
-    equal(model.portraitZoom, 0, "not a portrait's close framing")
-    local distance = model.camDistanceScale
-    model:RunScript("OnMouseWheel", 1)
-    expect(model.camDistanceScale < distance, "zoomed in")
-    model:RunScript("OnMouseWheel", -1)
-    model:RunScript("OnMouseWheel", -1)
-    expect(model.camDistanceScale > distance, "zoomed out")
+    model:RunScript("OnUpdate")
+    expect(not model.cameraPosition, "framed once loaded, its size unknown before")
+    model.actor:Load()
+    model:RunScript("OnUpdate")
+    local camera = model.cameraPosition
+    equal(camera.z, 1, "level with the middle of a man-sized model")
     expect(not model:GetScript("OnUpdate"), "no work every frame while left alone")
+    local distance = camera.x
+    model:RunScript("OnMouseWheel", 1)
+    expect(model.cameraPosition.x < distance, "zoomed in")
+    model:RunScript("OnMouseWheel", -1)
+    model:RunScript("OnMouseWheel", -1)
+    expect(model.cameraPosition.x > distance, "zoomed out")
+    local yaw = model.actor:GetYaw()
     model:RunScript("OnMouseDown", "LeftButton")
-    expect(model:GetScript("OnUpdate"), "turned while dragged")
+    model.dragX = model.dragX - 10
+    model:RunScript("OnUpdate")
+    expect(model.actor:GetYaw() ~= yaw, "turned while dragged")
     model:RunScript("OnMouseUp", "LeftButton")
+    model:RunScript("OnUpdate")
     expect(not model:GetScript("OnUpdate"), "until let go")
+end)
+
+test("a bigger NPC's model is framed from farther away, whole", function(world)
+    Open(world)
+    Encyclopedia(world):Open("npc", 639)
+    local model = Details(world).Model
+    model.actor:Load()
+    model:RunScript("OnUpdate")
+    local man = model.cameraPosition.x
+    world.modelBoxes[2029] = { 4, 4, 8 }
+    Encyclopedia(world):Open("npc", 639)
+    model = Details(world).Model
+    model:RunScript("OnUpdate")
+    equal(model.cameraPosition.x, man, "the last model's framing until this one loads")
+    model.actor:Load()
+    model:RunScript("OnUpdate")
+    expect(model.cameraPosition.x > man * 3, "an ogre's whole height in view")
+    equal(model.cameraPosition.z, 4, "level with its middle")
 end)
 
 test("Up and Down in the search box move through the results, showing each", function(world)
