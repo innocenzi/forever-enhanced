@@ -176,7 +176,7 @@ end
 local function ShowEntry(entry)
     StateOf(shownTab).shown = entry
     Encyclopedia.Details:Show(entry and entry.kind, entry and entry.id, entry and entry.ids)
-    wowheadButton:SetShown(entry ~= nil)
+    wowheadButton:SetShown(entry ~= nil and Encyclopedia.Wowhead:HasPage(entry.kind))
     Window:RefreshActions()
     if shownTab.OnEntryShown then
         shownTab:OnEntryShown(entry)

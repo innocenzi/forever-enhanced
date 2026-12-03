@@ -3,7 +3,8 @@
 -- whose search also finds them (a part). The window has tabs on its side,
 -- each with its own list, search and details: the Encyclopedia tab searches
 -- everything; the Quests tab lists each zone's quests, those the player can
--- take now first, opened by its own key or command too (a part).
+-- take now first, opened by its own key or command too (a part); the
+-- Dungeons tab lists the dungeons and raids, each its map, bosses and quests (a part).
 --
 -- Entries come from data sources, any number of them, merged: our own
 -- database (generated from QuestieDB's Forever data, the client's item and
@@ -63,12 +64,22 @@
 --     filters.lua   the filter dropdown's menu
 --     tab.lua       the tab: its pane (the scope, its search box and filter,
 --                   the list), rows, live refresh and the part
+--   dungeons/     dungeons and raids, from map.dungeons' data (its public API):
+--     locales.lua   their strings
+--     source.lua    the "dungeon" kind's source: a dungeon's name, levels,
+--                   bosses and quests
+--     completion.lua  the dungeons completed, from the legacy challenges
+--     page.lua      a dungeon's page: its map (map.dungeons' widget)
+--     tab.lua       the Dungeons tab (part "dungeons"): the dungeons and raids
+--                   listed by level, the one picked shown
 
 local _, ns = ...
 
 local BINDING = "FOREVERENHANCED_ENCYCLOPEDIA"
 -- Opens the window on the Quests tab.
 local QUESTS_BINDING = "FOREVERENHANCED_ENCYCLOPEDIA_QUESTS"
+-- Opens the window on the Dungeons tab.
+local DUNGEONS_BINDING = "FOREVERENHANCED_ENCYCLOPEDIA_DUNGEONS"
 
 local Encyclopedia = ns:RegisterFeature("interface", "encyclopedia", {
     page = "interface",
@@ -77,6 +88,8 @@ local Encyclopedia = ns:RegisterFeature("interface", "encyclopedia", {
         { key = "key", type = "binding", binding = BINDING },
         { key = "quests", type = "toggle", default = true },
         { key = "questsKey", type = "binding", binding = QUESTS_BINDING, requires = { quests = true } },
+        { key = "dungeons", type = "toggle", default = true },
+        { key = "dungeonsKey", type = "binding", binding = DUNGEONS_BINDING, requires = { dungeons = true } },
         { key = "itemMenu", type = "toggle", default = true },
         { key = "questMenu", type = "toggle", default = true },
     },
@@ -84,6 +97,7 @@ local Encyclopedia = ns:RegisterFeature("interface", "encyclopedia", {
 
 Encyclopedia.BINDING = BINDING
 Encyclopedia.QUESTS_BINDING = QUESTS_BINDING
+Encyclopedia.DUNGEONS_BINDING = DUNGEONS_BINDING
 -- Our database's strings, set by the ForeverEnhancedEncyclopedia addon
 -- (encyclopedia/*.lua), read by database.lua.
 Encyclopedia.Data = {}
@@ -92,6 +106,7 @@ local function SyncParts(feature)
     feature:SyncPart("itemMenu", feature.ItemMenu)
     feature:SyncPart("questMenu", feature.QuestMenu)
     feature:SyncPart("quests", feature.QuestsTab)
+    feature:SyncPart("dungeons", feature.DungeonsTab)
 end
 
 function Encyclopedia:OnEnable()
@@ -136,6 +151,13 @@ function Encyclopedia:OnQuestsBinding()
     end
 end
 
+-- The Dungeons tab's key (Bindings.xml), as the Quests tab's.
+function Encyclopedia:OnDungeonsBinding()
+    if self:IsPartActive("dungeons") then
+        self.Window:Toggle(false, self.DungeonsTab.id)
+    end
+end
+
 -- Opens the window on the Encyclopedia tab, on the entry `id` of `kind`
 -- ("item", "npc", "quest", "object", "spell"), its history started anew (the
 -- tab's search kept), or as it was left without one. For other features.
@@ -158,5 +180,6 @@ ns:CreateEventListener({
         listener:Unregister("PLAYER_LOGIN")
         _G["BINDING_NAME_" .. BINDING] = ns.L["interface.encyclopedia.binding"]
         _G["BINDING_NAME_" .. QUESTS_BINDING] = ns.L["interface.encyclopedia.questsBinding"]
+        _G["BINDING_NAME_" .. DUNGEONS_BINDING] = ns.L["interface.encyclopedia.dungeonsBinding"]
     end,
 }):Start()

@@ -144,7 +144,14 @@ function Describe:DrawFramedIcon(frame, kind, record, round, status)
     else
         EntryRows:SetMark(frame, nil, nil)
     end
-    EntryRows:ShowKnown(frame, kind == "spell" and record ~= nil and Encyclopedia.Progress:IsSpellKnown(record.id))
+    -- A check in its corner: a spell known, a dungeon completed (wherever it is drawn).
+    local known = false
+    if kind == "spell" and record then
+        known = Encyclopedia.Progress:IsSpellKnown(record.id)
+    elseif kind == "dungeon" and record then
+        known = Encyclopedia.DungeonCompletion:IsCompleted(record.id)
+    end
+    EntryRows:ShowKnown(frame, known)
     local portrait = round or (record and record.displayID ~= nil)
     if round then
         EntryRows:SetRound(frame.Icon, true)
@@ -228,6 +235,9 @@ end
 
 -- Levels ------------------------------------------------------------------------------
 
+-- The level our data gives an NPC the game shows a skull for (a raid boss): "??".
+Describe.SKULL_LEVEL = 9999
+
 -- "21" or "14-15", and its color by difficulty for the player. A range is an
 -- NPC's (minLevel, maxLevel). A quest's is the level it requires (1 when it
 -- needs none), colored by its own (how hard it is): its recommended level is
@@ -251,7 +261,11 @@ function Describe:GetLevel(record)
         return nil
     end
     local maxLevel = record.maxLevel or minLevel
-    local text = maxLevel > minLevel and ("%d-%d"):format(minLevel, maxLevel) or tostring(minLevel)
+    -- A skull's level, as the game writes it.
+    local function Text(level)
+        return level >= Describe.SKULL_LEVEL and "??" or tostring(level)
+    end
+    local text = maxLevel > minLevel and ("%s-%s"):format(Text(minLevel), Text(maxLevel)) or Text(minLevel)
     return text, GetQuestDifficultyColor(maxLevel)
 end
 
@@ -331,6 +345,9 @@ function Describe:GetSubtitle(record)
         return record.spellRank or record.skillName
     elseif kind == "object" then
         return self:GetServiceName(record) or self:GetPlace(record)
+    elseif kind == "dungeon" then
+        -- (its icon doesn't tell a raid from a dungeon)
+        return Encyclopedia.Kinds:GetName(record.raid and "raid" or "dungeon")
     end
     return self:GetPlace(record)
 end
@@ -521,6 +538,16 @@ end
 -- A percent with at most one decimal: "12", "0.5".
 local function Percent(chance)
     return (("%.1f"):format(chance):gsub("%.?0+$", ""))
+end
+
+-- An item's slot and what it is ("Feet, Cloth"; "Finger" for armor of no
+-- kind; "Book" for what isn't worn); nil when unknown.
+function Describe:GetSlotAndType(item)
+    local slot, subType = item.itemSlot, item.itemSubType
+    if slot and slot ~= "" and subType and subType ~= "" and not item.plainArmor then
+        return L["interface.encyclopedia.slotAndType"]:format(slot, subType)
+    end
+    return slot and slot ~= "" and slot or subType
 end
 
 -- Drop chances: "20 %", "<1 %", "—" when unknown; a quest item's "Quest".

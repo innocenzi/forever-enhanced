@@ -1,0 +1,43 @@
+local _, ns = ...
+
+ns:RegisterLocale("enUS", {
+    ["interface.encyclopedia.dungeons"] = "Dungeons tab",
+    ["interface.encyclopedia.dungeons.tooltip"] = "Adds a tab listing dungeons and raids, with their map, bosses, quests and loot.",
+    ["interface.encyclopedia.dungeonsKey"] = "Dungeons tab key",
+    ["interface.encyclopedia.dungeonsKey.tooltip"] = "Sets the key that opens the encyclopedia on its Dungeons tab, also found in Key Bindings. Right Click to clear it.",
+    ["interface.encyclopedia.dungeonsBinding"] = "Dungeons and raids",
+    ["interface.encyclopedia.commands.dungeons"] = "Dungeons and raids",
+    ["interface.encyclopedia.commands.dungeons.keywords"] = "encyclopedia instance bosses loot map atlas",
+    ["interface.encyclopedia.kinds.dungeon"] = "Dungeon",
+    ["interface.encyclopedia.kinds.raid"] = "Raid",
+    ["interface.encyclopedia.sections.dungeon.bosses"] = "Bosses",
+    ["interface.encyclopedia.sections.dungeon.quests"] = "Quests",
+    ["interface.encyclopedia.dungeonSharedLoot"] = "Shared by several bosses",
+    ["interface.encyclopedia.dungeonWings"] = "%d/%d",
+    ["interface.encyclopedia.dungeonRareLoot"] = "Show %d |4rarely dropped item:rarely dropped items;",
+    ["interface.encyclopedia.dungeonRareLoot.hide"] = "Hide rarely dropped items",
+    ["interface.encyclopedia.slotAndType"] = "%s, %s",
+    ["interface.encyclopedia.dungeonsTab.pick"] = "Choose a dungeon.",
+    ["interface.encyclopedia.dungeonsTab.noMatch"] = "No dungeon matches your search.",
+})
+
+ns:RegisterLocale("frFR", {
+    ["interface.encyclopedia.dungeons"] = "Onglet Donjons",
+    ["interface.encyclopedia.dungeons.tooltip"] = "Ajoute un onglet qui liste les donjons et les raids, avec leur carte, leurs boss, leurs quêtes et leur butin.",
+    ["interface.encyclopedia.dungeonsKey"] = "Touche de l’onglet Donjons",
+    ["interface.encyclopedia.dungeonsKey.tooltip"] = "Définit la touche qui ouvre l’encyclopédie sur son onglet Donjons, aussi proposée dans les raccourcis clavier. Clic droit pour l’effacer.",
+    ["interface.encyclopedia.dungeonsBinding"] = "Donjons et raids",
+    ["interface.encyclopedia.commands.dungeons"] = "Donjons et raids",
+    ["interface.encyclopedia.commands.dungeons.keywords"] = "encyclopédie instance boss butin carte atlas",
+    ["interface.encyclopedia.kinds.dungeon"] = "Donjon",
+    ["interface.encyclopedia.kinds.raid"] = "Raid",
+    ["interface.encyclopedia.sections.dungeon.bosses"] = "Boss",
+    ["interface.encyclopedia.sections.dungeon.quests"] = "Quêtes",
+    ["interface.encyclopedia.dungeonSharedLoot"] = "Commun à plusieurs boss",
+    ["interface.encyclopedia.dungeonWings"] = "%d/%d",
+    ["interface.encyclopedia.dungeonRareLoot"] = "Afficher %d |4objet rarement obtenu:objets rarement obtenus;",
+    ["interface.encyclopedia.dungeonRareLoot.hide"] = "Masquer les objets rarement obtenus",
+    ["interface.encyclopedia.slotAndType"] = "%s, %s",
+    ["interface.encyclopedia.dungeonsTab.pick"] = "Choisissez un donjon.",
+    ["interface.encyclopedia.dungeonsTab.noMatch"] = "Aucun donjon ne correspond à votre recherche.",
+})

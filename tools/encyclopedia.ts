@@ -39,7 +39,9 @@
 // name and CMaNGOS's quality, when CMaNGOS names it the same), its French name from
 // ItemSparse in frFR (else QuestieDB's frFR lookup). CMaNGOS's Classic database
 // (tools/cmangos.ts) adds what Forever's data lacks, joined by ID, Classic values to check
-// in game: drop chances (encyclopedia/loot.ts) on the pairs QuestieDB lists, where
+// in game: drop chances (encyclopedia/loot.ts) on the pairs QuestieDB lists, the NPCs
+// dropping an item QuestieDB lists none for (its loot tables, references followed: raid
+// bosses' shared loot, cloth; only items and NPCs it names as Forever does), where
 // items are fished (its fishing loot, by AreaID) and how likely (else only that they are,
 // for those QuestieDB's traces saw fished; Wowhead's Forever counts first, see below),
 // creature type, family, display (when Forever's CreatureDisplayInfo has it) and health
@@ -48,6 +50,10 @@
 // objects with nothing but a position (scenery) are left out; a spell focus object names
 // its focus (FOCI: its name and the professions, by their Apprentice spell, whose recipes
 // need it). A French name is written only where it differs from the English one.
+//
+// The Dungeon Journal addon's boss loot (tools/dungeonjournal.ts: one pinned release, only
+// which boss drops which item) adds the NPCs it lists an item under to those above: Forever's
+// own dungeon loot, kept by hand and checked in game. No chance comes with it.
 //
 // Spells (encyclopedia/spells.ts): those a player learns from Forever's SkillLineAbility,
 // unnamed (the client names them at run time), with their skill line (SKILLS, its French
@@ -76,6 +82,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { CMANGOS_COMMIT, dump as cmangosDump, sqlTables } from "./cmangos";
+import { DUNGEONJOURNAL_VERSION, type JournalBoss, journalBosses } from "./dungeonjournal";
 import { type Counts, count, listOf, sorted } from "./encyclopedia/lists";
 import { Loot, percent } from "./encyclopedia/loot";
 import {
@@ -383,6 +390,23 @@ class Cmangos {
     npcLoot(npcID: number) {
         const lootID = Number(this.creatures.get(npcID)?.LootId ?? 0);
         return lootID > 0 ? this.loot.chances("creature", lootID) : undefined;
+    }
+
+    private droppers?: Map<number, number[]>;
+
+    /** The creatures whose loot gives the item (references followed), ascending. */
+    droppersOf(itemID: number): number[] {
+        if (!this.droppers) {
+            this.droppers = new Map();
+            for (const npcID of sorted([...this.creatures.keys()])) {
+                for (const [item, chance] of this.npcLoot(npcID) ?? []) {
+                    if (chance > 0) {
+                        listOf(this.droppers, item).push(npcID);
+                    }
+                }
+            }
+        }
+        return this.droppers.get(itemID) ?? [];
     }
 
     objectLoot(objectID: number) {
@@ -852,7 +876,7 @@ type Context = {
     skill: (row: Row | undefined) => string;
     /** IDs left out, and why. */
     dropped: Counts;
-    /** Drop pairs with and without a chance. */
+    /** Drop pairs with and without a chance, and the items whose NPCs are CMaNGOS's. */
     chances: Counts;
     /** Where the qualities ItemSparse lacks came from. */
     qualities: Counts;
@@ -864,6 +888,8 @@ type Context = {
     wowheadDisplays: Map<number, number>;
     /** Where each NPC's display came from, or that it has none. */
     faces: Counts;
+    /** The NPCs the Dungeon Journal addon lists each item under (journalDroppers). */
+    journal: Map<number, number[]>;
 };
 
 /** The entries written. */
@@ -944,6 +970,53 @@ function selectQuests(ctx: Context, items: Set<number>): Set<number> {
     return quests;
 }
 
+const sameName = (a: string | undefined, b: unknown) =>
+    a !== undefined && typeof b === "string" && a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * The NPCs CMaNGOS's loot gives the item from, for an item QuestieDB names none for: only
+ * when CMaNGOS names the item as Forever does, and only the NPCs it names as Forever does
+ * (an ID Forever reused is another item, another NPC).
+ */
+function classicDroppers(ctx: Context, id: number, item: Item): number[] {
+    if (!sameName(item.name, ctx.cmangos.items.get(id)?.name)) {
+        return [];
+    }
+    return ctx.cmangos
+        .droppersOf(id)
+        .filter((npc) => sameName(ctx.dump.npcs[npc]?.name, ctx.cmangos.creatures.get(npc)?.Name));
+}
+
+/**
+ * The NPCs the Dungeon Journal addon (tools/dungeonjournal.ts) lists each item under: a boss
+ * by its NPC ID, else by its name when one NPC alone bears it. Returns them by item, and
+ * counts the bosses read and those left out (`counts`).
+ */
+function journalDroppers(dump: Dump, bosses: JournalBoss[], counts: Counts): Map<number, number[]> {
+    const byName = new Map<string, number[]>();
+    for (const [id, npc] of entries(dump.npcs)) {
+        if (npc.name) {
+            listOf(byName, npc.name.trim().toLowerCase()).push(id);
+        }
+    }
+    const droppers = new Map<number, Set<number>>();
+    for (const boss of bosses) {
+        const named = byName.get(boss.name.trim().toLowerCase()) ?? [];
+        const npc = boss.npc ?? (named.length === 1 ? named[0] : undefined);
+        if (npc === undefined || !dump.npcs[npc]) {
+            count(counts, npc === undefined ? "bosses no NPC is named after" : "bosses QuestieDB lacks");
+            continue;
+        }
+        count(counts, "bosses");
+        for (const item of boss.items) {
+            const npcs = droppers.get(item) ?? new Set();
+            npcs.add(npc);
+            droppers.set(item, npcs);
+        }
+    }
+    return new Map([...droppers].map(([item, npcs]) => [item, sorted([...npcs])]));
+}
+
 function collectRelations(ctx: Context, items: Set<number>, quests: Set<number>): Relations {
     const npcs = idSet(ctx.dump.npcs);
     const objects = idSet(ctx.dump.objects);
@@ -964,13 +1037,33 @@ function collectRelations(ctx: Context, items: Set<number>, quests: Set<number>)
         if (!items.has(id)) {
             continue;
         }
-        const worldDrop = (item.npcDrops?.length ?? 0) > WORLD_DROP_NPCS;
+        // QuestieDB names no NPC for many dropped items (raid bosses' shared loot, cloth):
+        // CMaNGOS's Classic loot stands in for those, between an item and NPCs it names
+        // as Forever does. Where QuestieDB names some, it is Forever's word: left as is.
+        let droppers = item.npcDrops ?? [];
+        if (droppers.length === 0) {
+            droppers = classicDroppers(ctx, id, item);
+            if (droppers.length > 0) {
+                count(ctx.chances, "items whose NPCs are CMaNGOS's");
+            }
+        }
+        // What the Dungeon Journal addon lists under a dungeon boss is Forever's own loot:
+        // added to either (an item it lists stays listed under those bosses, however many
+        // other NPCs drop it).
+        const listed = ctx.journal.get(id) ?? [];
+        const known = new Set(droppers);
+        const added = listed.filter((npc) => !known.has(npc));
+        if (added.length > 0) {
+            count(ctx.chances, "items the Dungeon Journal adds NPCs to");
+        }
+        const worldDrop = droppers.length > WORLD_DROP_NPCS && listed.length === 0;
+        droppers = droppers.length > WORLD_DROP_NPCS ? listed : sorted([...droppers, ...added]);
         if (worldDrop) {
             count(ctx.dropped, "world drops");
         }
         const relation: Relation = {
             worldDrop,
-            droppedBy: worldDrop ? [] : idList(npcs, item.npcDrops),
+            droppedBy: worldDrop ? [] : idList(npcs, droppers),
             inObjects: idList(objects, item.objectDrops).filter((object) => object !== FISHING_BOBBER),
             inItems: idList(items, item.itemDrops),
             soldBy: idList(npcs, item.vendors),
@@ -1488,6 +1581,8 @@ type Output = {
     qualities: Counts;
     fishing: Counts;
     faces: Counts;
+    /** The Dungeon Journal's bosses read, and those left out. */
+    journal: Counts;
     spells: Counts;
     /** The quests with each tag and requirement. */
     quests: Counts;
@@ -1500,8 +1595,10 @@ function generate(
     cmangos: Cmangos,
     wowheadFishing: Map<number, WowheadRow[]>,
     wowheadDisplays: Map<number, number>,
+    journal: JournalBoss[],
     header: string,
 ): Output {
+    const journalCounts: Counts = {};
     const ctx: Context = {
         dump,
         tables,
@@ -1516,6 +1613,7 @@ function generate(
         fishing: {},
         wowheadDisplays,
         faces: {},
+        journal: journalDroppers(dump, journal, journalCounts),
     };
     const sparse = new Map(parseCsv(tables.itemSparse).map((row) => [integer(row, "ID"), row]));
     const items = selectItems(ctx, sparse);
@@ -1604,6 +1702,7 @@ function generate(
         qualities,
         fishing,
         faces,
+        journal: journalCounts,
         spells: spells.counts,
         quests: questsOut.counted,
         unplaced: ctx.zones.unplaced,
@@ -1772,13 +1871,16 @@ if (import.meta.main) {
     const header =
         `-- Generated by tools/encyclopedia.ts from Forever's DB2 tables (build ${build},` +
         ` Classic Era's ${CLASSIC_ERA_BUILD}),` +
-        ` QuestieDB (${questie})${wowhead} and CMaNGOS (${mangos}). Do not edit.`;
-    const { files, counts, dropped, chances, qualities, fishing, faces, spells, quests, unplaced } = generate(
+        ` QuestieDB (${questie})${wowhead}, the Dungeon Journal addon's boss loot (${DUNGEONJOURNAL_VERSION})` +
+        ` and CMaNGOS (${mangos}). Do not edit.`;
+    const journal = await journalBosses(repoRoot, refresh);
+    const { files, counts, dropped, chances, qualities, fishing, faces, spells, quests, unplaced, journal: journalCounts } = generate(
         dump,
         tables,
         cmangos,
         wowheadFishing,
         wowheadDisplays,
+        journal.bosses,
         header,
     );
 
@@ -1803,6 +1905,7 @@ if (import.meta.main) {
     console.log(`left out: ${JSON.stringify(dropped)}`);
     console.log(`drop pairs (both directions): ${JSON.stringify(chances)}`);
     console.log(`qualities outside ItemSparse: ${JSON.stringify(qualities)}`);
+    console.log(`Dungeon Journal ${DUNGEONJOURNAL_VERSION}: ${JSON.stringify(journalCounts)}, shared loot of unknown bosses: ${journal.unknownShared}`);
     console.log(`spells: ${JSON.stringify(spells)}`);
     console.log(`quests' tags and requirements: ${JSON.stringify(quests)}`);
     console.log(`fished items' places: ${JSON.stringify(fishing)}${wowheadFishing.size > 0 ? "" : " (no Wowhead pages cached: bun run wowhead fished)"}`);

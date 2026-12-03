@@ -14,7 +14,7 @@
 -- Others follow the same changes (the Quests tab, listing quests by what the
 -- player can take): Progress:OnChange(callback) calls callback(changed) as
 -- the window is drawn again, `changed` saying what did ({ quests, spells,
--- items, level, skills, reputation }, each true or nil).
+-- items, level, skills, reputation, dungeons }, each true or nil).
 
 local _, ns = ...
 
@@ -214,6 +214,13 @@ function Progress:Disable()
     listener:Stop()
     wipe(changed)
     wipe(turnedIn)
+end
+
+-- Something else of the player's progress changed (`what`: a dungeon
+-- completed, "dungeons"), followed by who reads it: the window is drawn again
+-- like for the rest.
+function Progress:Changed(what)
+    Changed(what)
 end
 
 -- callback(changed): the player's progress changed while the window shows

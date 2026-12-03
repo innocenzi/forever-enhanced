@@ -24,9 +24,9 @@
 //                                           through fishing"), then their pages
 //   bun run wowhead faces                   the pages of the encyclopedia's NPCs without a
 //                                           face (encyclopedia/npcs.lua: no displayID; most
-//                                           are Forever's own, unknown to CMaNGOS), quest
-//                                           givers and enders first: an NPC page keeps its
-//                                           model (displayID)
+//                                           are Forever's own, unknown to CMaNGOS), dungeon
+//                                           and raid bosses first, then quest givers and
+//                                           enders: an NPC page keeps its model (displayID)
 //   options: --refresh (read cached pages again), --delay <seconds> between pages
 //            (default 5, at least 2), each wait random within a quarter of it either way,
 //            --limit <count> pages at most, --headless (Cloudflare usually refuses it)
@@ -325,7 +325,15 @@ async function listItems(page: Page, filter: string): Promise<number[]> {
 }
 
 // The encyclopedia's NPCs (its generated npcs.lua, database.lua's NPCS lines) without a
-// display ID, those starting or ending quests first, each part by ID.
+// display ID: dungeon and raid bosses first (modules/map/dungeons/data.lua's, whose faces
+// the Dungeons tab shows), then those starting or ending quests, each part by ID.
+const DUNGEONS_FILE = path.join(import.meta.dir, "..", "modules", "map", "dungeons", "data.lua");
+
+async function bossNpcs(): Promise<Set<number>> {
+    const lua = await readFile(DUNGEONS_FILE, "utf8").catch(() => "");
+    const ids = [...lua.matchAll(/npcs = \{ ([\d, ]+) \}/g)].flatMap((match) => match[1].split(",").map(Number));
+    return new Set(ids.filter((id) => id > 0));
+}
 const NPCS_FILE = path.join(import.meta.dir, "..", "encyclopedia", "npcs.lua");
 const NPC_FIELDS = { questStarts: 8, questEnds: 9, displayID: 19 };
 
@@ -335,6 +343,8 @@ async function facelessNpcs(): Promise<number[]> {
     if (!block) {
         throw new Error(`${NPCS_FILE}: no NPCS block (bun run encyclopedia first)`);
     }
+    const isBoss = await bossNpcs();
+    const bosses: number[] = [];
     const givers: number[] = [];
     const others: number[] = [];
     for (const line of block.split("\n")) {
@@ -343,11 +353,14 @@ async function facelessNpcs(): Promise<number[]> {
         if (!(id > 0) || fields[NPC_FIELDS.displayID]) {
             continue;
         }
-        (fields[NPC_FIELDS.questStarts] || fields[NPC_FIELDS.questEnds] ? givers : others).push(id);
+        const giver = fields[NPC_FIELDS.questStarts] || fields[NPC_FIELDS.questEnds];
+        (isBoss.has(id) ? bosses : giver ? givers : others).push(id);
     }
     const byID = (a: number, b: number) => a - b;
-    console.log(`NPCs without a face: ${givers.length} giving or ending quests, ${others.length} others`);
-    return [...givers.sort(byID), ...others.sort(byID)];
+    console.log(
+        `NPCs without a face: ${bosses.length} dungeon and raid bosses, ${givers.length} giving or ending quests, ${others.length} others`,
+    );
+    return [...bosses.sort(byID), ...givers.sort(byID), ...others.sort(byID)];
 }
 
 // Command line ---------------------------------------------------------------------------

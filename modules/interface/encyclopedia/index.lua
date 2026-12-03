@@ -4,7 +4,8 @@
 --
 -- An entry matches by its name, or by its alias (an NPC's subname) just
 -- below, from a prefix down to the text held anywhere (letters in order
--- aside: over tens of thousands of names they find too much). Results: the
+-- aside: over tens of thousands of names they find too much); one whose
+-- keyword is typed (a dungeon's, ns:MatchesKeyword) before them all. Results: the
 -- best MAX_RESULTS, by match, then kind, then the entries of the other
 -- faction only (its quests) after the player's, then the shortest name.
 --
@@ -39,6 +40,8 @@ local CODE_SLOTS = Encyclopedia.Kinds.CODE_SLOTS
 -- alias (false: none), and the side it is only for ("A", "H"; false: both).
 local codes, ids, names, aliases, sides = {}, {}, {}, {}, {}
 local slots = {} -- [EntryKey] = slot
+-- The few entries with keywords: [slot] = them, and their slots in order.
+local keywords, keywordSlots = {}, {}
 -- Grouped kinds: [code][folded name, and group] = the slot of the name;
 -- [slot] = every ID of the name, in the order found (nil: one).
 local byName, groups = {}, {}
@@ -64,7 +67,7 @@ end
 
 -- Adds an entry a source names (none for a call only pacing the build); the
 -- first name given stays.
-local function Add(kind, id, name, alias, group, side)
+local function Add(kind, id, name, alias, group, side, entryKeywords)
     if state == "idle" or not name or name == "" then
         return
     end
@@ -91,6 +94,10 @@ local function Add(kind, id, name, alias, group, side)
     aliases[slot] = alias and alias ~= "" and ns:FoldSearchText(alias) or false
     sides[slot] = side or false
     slots[key] = slot
+    if entryKeywords then
+        keywords[slot] = entryKeywords
+        keywordSlots[#keywordSlots + 1] = slot
+    end
     if kindInfo.grouped then
         byName[code] = byName[code] or {}
         byName[code][groupKey] = slot
@@ -241,9 +248,27 @@ local function Scan(search)
     local matching, byScore = search.matching, search.byScore
     local last = candidates and #candidates or #codes
     local budget = ns:CreateFrameBudget()
+    -- Keywords first, whatever the candidates: what a shorter search found
+    -- doesn't hold an entry found by a keyword alone ("ub" before "ubrs").
+    if not search.byKeyword then
+        search.byKeyword = {}
+        local squeezed = ns:SqueezeSearchText(search.query)
+        for _, slot in ipairs(keywordSlots) do
+            if (not code or codes[slot] == code) and ns:MatchesKeyword(squeezed, keywords[slot]) then
+                search.byKeyword[slot] = true
+                matching[#matching + 1] = slot
+                local bucket = byScore[ns.SEARCH_MATCH.keyword] or {}
+                byScore[ns.SEARCH_MATCH.keyword] = bucket
+                bucket[#bucket + 1] = slot
+            end
+        end
+    end
+    local byKeyword = search.byKeyword
     for position = search.position, last do
         local slot = candidates and candidates[position] or position
-        if not code or codes[slot] == code then
+        if byKeyword[slot] then
+            -- (already found)
+        elseif not code or codes[slot] == code then
             local score = ns:ScoreSearchWithAliases(prepared, names[slot], aliases[slot] or nil, false)
             if score > 0 then
                 matching[#matching + 1] = slot
@@ -283,7 +308,7 @@ local function Conclude(search)
         AddBest(results, search.byScore[score], score)
     end
     search.results, search.total = results, #search.matching
-    search.prepared, search.candidates, search.byScore = nil, nil, nil
+    search.prepared, search.candidates, search.byScore, search.byKeyword = nil, nil, nil, nil
     table.insert(kept, 1, search)
     kept[KEPT_SEARCHES + 1] = nil
 end
@@ -356,6 +381,7 @@ function Index:Reset()
         driver:Hide()
     end
     codes, ids, names, aliases, sides, slots = {}, {}, {}, {}, {}, {}
+    keywords, keywordSlots = {}, {}
     byName, groups, kept = {}, {}, {}
     generation = generation + 1
 end

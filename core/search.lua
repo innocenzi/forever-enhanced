@@ -31,7 +31,8 @@ local NO_BREAK_SPACES = { "\194\160", "\226\128\175" }
 
 -- How well a text matches, from the best to the worst (ns:ScoreSearch).
 -- `other`: a match on something besides the text (an item's type), below all.
-ns.SEARCH_MATCH = { prefix = 4, words = 3, substring = 2, letters = 1, other = 0.25 }
+-- `keyword`: one of the entry's keywords typed (ns:MatchesKeyword), above all.
+ns.SEARCH_MATCH = { keyword = 5, prefix = 4, words = 3, substring = 2, letters = 1, other = 0.25 }
 local MATCH = ns.SEARCH_MATCH
 -- An alias (an NPC's title, a command's search words) ranks a match just
 -- below the same match on the name.
@@ -187,6 +188,32 @@ function ns:ScoreSearchWithAliases(query, name, aliases, withLetters)
         end
     end
     return score
+end
+
+-- Keywords: what an entry is called besides its name (a dungeon's short forms),
+-- written by hand, found before anything else.
+
+-- A folded text without what players leave out or type differently: apostrophes,
+-- hyphens, spaces ("krol'dok" and "kroldok", "hache-tripes" and "hache tripes").
+function ns:SqueezeSearchText(folded)
+    return (folded:gsub("[%s%p]", ""))
+end
+
+-- A keyword's first letters match from this many on: fewer letters start too
+-- many words (two letters only find the keyword they spell: "zf").
+ns.KEYWORD_PREFIX = 4
+
+-- Whether `query` (squeezed) is one of `keywords` (squeezed), or its first
+-- letters, `minPrefix` of them at least (ns.KEYWORD_PREFIX by default).
+function ns:MatchesKeyword(query, keywords, minPrefix)
+    local length = #query
+    local prefixed = length >= (minPrefix or self.KEYWORD_PREFIX)
+    for _, keyword in ipairs(keywords) do
+        if keyword == query or (prefixed and keyword:sub(1, length) == query) then
+            return true
+        end
+    end
+    return false
 end
 
 local function Contains(haystack, text)

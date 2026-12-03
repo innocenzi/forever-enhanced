@@ -1,4 +1,4 @@
--- Kinds of entries (item, NPC, quest, object, spell) and the sections of their
+-- Kinds of entries (item, NPC, quest, object, spell, dungeon) and the sections of their
 -- pages.
 --
 -- An entry is a kind and an ID. Its record, merged from every source
@@ -30,6 +30,8 @@ local KINDS = {
     -- A spell's ranks are one entry (grouped by name within a skill line: the
     -- index's group key); its page shows one rank, and its ranks.
     { id = "spell", code = 5, icon = "Interface\\Icons\\INV_Misc_QuestionMark", grouped = true },
+    -- A dungeon or a raid (dungeons/source.lua): its ID is its instance map's.
+    { id = "dungeon", code = 6, icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01" },
 }
 
 -- The search index keys an entry by id * CODE_SLOTS + its kind's code (index.lua).
@@ -72,7 +74,8 @@ local sections = {}
 -- drops, the most likely first), "count" (a recipe's reagents, how many it
 -- makes) or "cost" (what a trainer asks); drawnInBody: the details pane draws
 -- them in the entry's body (a quest's rewards, as item buttons, and the
--- spells they teach; a spell's ranks), not with the other sections.
+-- spells they teach; a spell's ranks; a dungeon's quests and bosses), not with
+-- the other sections.
 function Kinds:AddSection(section)
     assert(byID[section.kind], "unknown kind " .. tostring(section.kind))
     sections[section.kind] = sections[section.kind] or {}
@@ -112,6 +115,8 @@ local SECTIONS = {
     object = { "contains", "starts", "ends" },
     -- taughtBy: trainers (NPCs) and the items teaching it, in one list.
     spell = { "ranks", "creates", "reagents", "taughtBy", "rewardFrom" },
+    -- Its bosses in the order they're met, then its quests by level.
+    dungeon = { "bosses", "quests" },
 }
 -- What the links of a section carry (a section's value).
 local VALUES = {
@@ -125,7 +130,12 @@ local VALUES = {
     taughtBy = "cost",
 }
 -- Sections drawn in the entry's body (details.lua).
-local IN_BODY = { quest = { rewards = true, rewardSpells = true }, spell = { ranks = true } }
+local IN_BODY = {
+    quest = { rewards = true, rewardSpells = true },
+    spell = { ranks = true },
+    -- (its quests, then its bosses each with its loot)
+    dungeon = { bosses = true, quests = true },
+}
 
 for kind, ids in pairs(SECTIONS) do
     for index, id in ipairs(ids) do

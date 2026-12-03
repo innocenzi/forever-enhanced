@@ -220,6 +220,7 @@ modules\interface\palette\plugins\spells.lua
 modules\interface\encyclopedia\feature.lua
 modules\interface\encyclopedia\locales.lua
 modules\interface\encyclopedia\quests\locales.lua
+modules\interface\encyclopedia\dungeons\locales.lua
 modules\interface\encyclopedia\kinds.lua
 modules\interface\encyclopedia\sources.lua
 modules\interface\encyclopedia\client.lua
@@ -247,6 +248,10 @@ modules\interface\encyclopedia\quests\query.lua
 modules\interface\encyclopedia\quests\scope.lua
 modules\interface\encyclopedia\quests\filters.lua
 modules\interface\encyclopedia\quests\tab.lua
+modules\interface\encyclopedia\dungeons\source.lua
+modules\interface\encyclopedia\dungeons\completion.lua
+modules\interface\encyclopedia\dungeons\page.lua
+modules\interface\encyclopedia\dungeons\tab.lua
 modules\interface\encyclopedia\palette.lua
 modules\interface\encyclopedia\menus.lua
 
@@ -279,6 +284,12 @@ modules\map\exploration\locales.lua
 modules\map\exploration\data.lua
 modules\map\exploration\progress.lua
 modules\map\exploration\button.lua
+modules\map\dungeons\feature.lua
+modules\map\dungeons\locales.lua
+modules\map\dungeons\data.lua
+modules\map\dungeons\aliases.lua
+modules\map\dungeons\view.lua
+modules\map\dungeons\worldmap.lua
 modules\map\friends\feature.lua
 modules\map\friends\locales.lua
 modules\map\friends\roster.lua

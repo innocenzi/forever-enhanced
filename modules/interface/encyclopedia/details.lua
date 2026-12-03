@@ -18,6 +18,8 @@
 --             the body, Kinds), then its chain (chain.lua): the quests
 --             before it, after it, and what the chain continues with.
 --   Places    every map it is on, or an item's Fished in (places.lua).
+--             A dungeon's: its map (dungeons/page.lua), its quests, then its
+--             bosses with their loot (see Dungeon).
 --   Sections  its links by section (kinds.lua): each linked entry a row
 --             (ns.EntryRows:CreateEntryRow) with its icon, name, a grey line,
 --             and on the right a drop's chance, a reagent's count, what a
@@ -114,6 +116,12 @@ local chainRows = {}
 -- Whether a quest chain's Continues with lists every quest (its And N more
 -- clicked), until another entry is shown.
 local leadsExpanded = false
+-- The blocks of a dungeon's loot whose rare drops are listed (their line
+-- clicked; again hides them: { [boss's NPC or "shared"] = true }), until
+-- another entry is shown.
+local lootExpanded = {}
+-- Those lines shown, in order (for tests).
+local lootMoreButtons = {}
 
 -- Pools ----------------------------------------------------------------------------
 -- Widgets of a kind, reused from one entry to the next: Blizzard's pools,
@@ -361,7 +369,10 @@ local function DrawHeader(record)
     if record.subName then
         table.insert(lines, Layout:Place(("<%s>"):format(record.subName), "GameFontHighlightSmall", x, top, textWidth))
     else
-        local kind = record.spellRank or Encyclopedia.Kinds:GetName(record.kind)
+        -- (a raid says so: the kind's own name is a dungeon's)
+        local kind = record.spellRank
+            or record.kind == "dungeon" and Describe:GetSubtitle(record)
+            or Encyclopedia.Kinds:GetName(record.kind)
         table.insert(lines, Layout:Place(kind, "GameFontNormalSmall", x, top, textWidth, r, g, b))
     end
     local textBottom = CenterOnIcon(lines, x, top)
@@ -447,17 +458,6 @@ local function CreateModel(parent)
     local model = CreateFrame("ModelScene", nil, parent)
     model:EnableMouse(true)
     model:EnableMouseWheel(true)
-    -- Dragging turns it, as Blizzard's model frames do.
-    model:SetScript("OnMouseDown", function(self)
-        self.dragX = GetCursorPosition()
-        self:SetScript("OnUpdate", UpdateModel)
-    end)
-    model:SetScript("OnMouseUp", StopTurning)
-    model:SetScript("OnHide", StopTurning)
-    model:SetScript("OnMouseWheel", function(self, delta)
-        self.distance =
-            math.max(MODEL_MIN_DISTANCE, math.min(MODEL_MAX_DISTANCE, self.distance - delta * MODEL_ZOOM_STEP))
-        Frame(self)
     model:SetCameraFarClip(MODEL_FAR_CLIP)
     -- Lit from over the camera's shoulder.
     model:SetLightVisible(true)
@@ -468,6 +468,18 @@ local function CreateModel(parent)
     model.actor = model:CreateActor()
     -- Turns about its center, not its feet's origin.
     model.actor:SetUseCenterForOrigin(true, true, false)
+    -- Dragging turns it, as Blizzard's model frames do.
+    model:SetScript("OnMouseDown", function(self)
+        self.dragX = GetCursorPosition()
+        self:SetScript("OnUpdate", UpdateModel)
+    end)
+    model:SetScript("OnMouseUp", StopTurning)
+    model:SetScript("OnHide", StopTurning)
+    model:SetScript("OnSizeChanged", Frame)
+    model:SetScript("OnMouseWheel", function(self, delta)
+        self.distance =
+            math.max(MODEL_MIN_DISTANCE, math.min(MODEL_MAX_DISTANCE, self.distance - delta * MODEL_ZOOM_STEP))
+        Frame(self)
     end)
     local background = model:CreateTexture(nil, "BACKGROUND")
     background:SetAllPoints()
@@ -475,7 +487,6 @@ local function CreateModel(parent)
     return model
 end
 
-    model:SetScript("OnSizeChanged", Frame)
 local function DrawNPC(record)
     if record.displayID then
         local model = Layout:Row("model", CreateModel, MODEL_HEIGHT)
@@ -679,7 +690,22 @@ local function DrawLink(entry, section)
     elseif linked then
         value, color = Describe:GetLevel(linked)
     end
-    Describe:DrawEntryRow(row, entry.kind, linked, value, color)
+    -- A dungeon's bosses and quests: where they are goes without saying. A boss
+    -- its title (as the game shows it) and its rank; a quest why the player
+    -- can't take it, in red.
+    local note, subtitle, reason
+    if section.kind == "dungeon" then
+        if entry.kind == "npc" then
+            note = linked and Describe:GetRank(linked)
+            subtitle = linked and linked.subName or ""
+        elseif entry.kind == "quest" then
+            reason = linked and Describe:GetQuestReason(linked)
+            subtitle = reason or ""
+        end
+    end
+    Describe:DrawEntryRow(row, entry.kind, linked, value, color, note, subtitle)
+    -- (rows are pooled)
+    row.Subtitle:SetTextColor((reason and RED_FONT_COLOR or ns.EntryRows.SUBTITLE_COLOR):GetRGB())
     Layout:Record(Describe:GetName(linked))
     table.insert(linkRows, row)
 end
@@ -778,6 +804,184 @@ local function DrawSections(record)
         if not section.drawnInBody then
             DrawLinkSection(record, section)
         end
+    end
+end
+
+-- Dungeon ---------------------------------------------------------------------------
+-- A dungeon's quests, then its bosses in the order they're met (its sections,
+-- drawn here), each a section of its own: its title a button (its portrait,
+-- its name in gold, its level after it, its title on the right: a click
+-- opens its page) over a section's rule, then its loot (dungeons/source.lua),
+-- a row each like a section's links: the item, its slot and what it is under
+-- its name, its chance in whole percents (grey when unlikely), every other
+-- row tinted. Drops known to be under RARE_BELOW percent are folded behind a
+-- line with a plus button, which shows and hides them (until another entry
+-- is shown); those of unknown chance (Forever's own dungeons') are listed.
+-- The loot several bosses share is a last section.
+
+local BOSS_HEIGHT = 26
+local BOSS_ICON_SIZE = 22
+local BOSS_TEXT_GAP = 8
+local BOSS_LEVEL_GAP = 5
+local LOOT_HEIGHT = 32
+local LOOT_ICON_SIZE = 26
+-- The chances' column.
+local LOOT_VALUE_WIDTH = 46
+local STRIPE_ALPHA = 0.04
+local FOLD_HEIGHT = 22
+local FOLD_BUTTON_SIZE = 14
+local FOLD_SHOW = "Interface\\Buttons\\UI-PlusButton-Up"
+local FOLD_HIDE = "Interface\\Buttons\\UI-MinusButton-Up"
+local RARE_BELOW = 1
+-- A drop less likely than this has its chance in grey.
+local LIKELY_FROM = 20
+
+local function CreateBoss(parent)
+    local row = CreateFrame("Button", nil, parent)
+    row:SetHighlightTexture(ns.EntryRows.HIGHLIGHT_TEXTURE, "ADD")
+    ns.EntryRows:CreateFramedIcon(row, BOSS_ICON_SIZE, LINK_ICON_X)
+    row.Name = row:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    row.Name:SetPoint("LEFT", row.Icon, "RIGHT", BOSS_TEXT_GAP, 0)
+    row.Value = row:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    row.Value:SetPoint("LEFT", row.Name, "RIGHT", BOSS_LEVEL_GAP, 0)
+    row.Subtitle = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    row.Subtitle:SetPoint("RIGHT", -LINK_ICON_X, 0)
+    row.Subtitle:SetTextColor(ns.EntryRows.SUBTITLE_COLOR:GetRGB())
+    row:SetScript("OnClick", OnLinkClick)
+    row:SetScript("OnEnter", OnLinkEnter)
+    row:SetScript("OnLeave", GameTooltip_Hide)
+    return row
+end
+
+local function CreateLoot(parent)
+    local row = ns.EntryRows:CreateEntryRow(parent, LOOT_ICON_SIZE, LINK_ICON_X, LOOT_VALUE_WIDTH)
+    row.Stripe = row:CreateTexture(nil, "BACKGROUND")
+    row.Stripe:SetAllPoints()
+    row.Stripe:SetColorTexture(1, 1, 1, STRIPE_ALPHA)
+    row:SetScript("OnClick", OnLinkClick)
+    row:SetScript("OnEnter", OnLinkEnter)
+    row:SetScript("OnLeave", GameTooltip_Hide)
+    return row
+end
+
+-- The line showing and hiding a block's rare drops: a plus (or minus) button
+-- where the rows' icons are, its text where their names are.
+local function CreateFold(parent)
+    local button = CreateFrame("Button", nil, parent)
+    button:SetHighlightTexture(ns.EntryRows.HIGHLIGHT_TEXTURE, "ADD")
+    button.Icon = button:CreateTexture(nil, "ARTWORK")
+    button.Icon:SetSize(FOLD_BUTTON_SIZE, FOLD_BUTTON_SIZE)
+    button.Icon:SetPoint("CENTER", button, "LEFT", LINK_ICON_X + LOOT_ICON_SIZE / 2, 0)
+    button.Text = button:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    button.Text:SetPoint("LEFT", LINK_ICON_X + LOOT_ICON_SIZE + BOSS_TEXT_GAP, 0)
+    button:SetScript("OnClick", function(self)
+        lootExpanded[self.block] = not lootExpanded[self.block] or nil
+        Details:Redraw()
+    end)
+    return button
+end
+
+-- A boss's section title: as Layout:Section's, a button.
+local function DrawBoss(entry)
+    Layout:Gap(SECTION_GAP)
+    local row = Layout:Row("boss", CreateBoss, BOSS_HEIGHT)
+    row.entry = entry
+    local linked = Encyclopedia.Sources:Get("npc", entry.id)
+    Describe:DrawFramedIcon(row, "npc", linked)
+    row.Name:SetText(Describe:GetName(linked))
+    row.Value:SetText(linked and Describe:GetLevel(linked) or "")
+    row.Subtitle:SetText(linked and linked.subName or "")
+    Layout:Record(Describe:GetName(linked))
+    table.insert(linkRows, row)
+    Layout:Gap(SECTION_TITLE_GAP)
+    Layout:Divider()
+end
+
+-- A whole percent, "<1" under one.
+local function Whole(chance)
+    return chance < 1 and "<1" or ("%d"):format(math.floor(chance + 0.5))
+end
+
+-- A drop's chance in whole percents ("33 %", "5-20 %" for an item several
+-- bosses drop, from the least to the most likely), and its color.
+local function LootChance(entry)
+    local high = entry.chance
+    if not high then
+        return L["interface.encyclopedia.chanceUnknown"], GRAY_FONT_COLOR
+    elseif high < 1 then
+        return L["interface.encyclopedia.chanceBelow"], GRAY_FONT_COLOR
+    end
+    local text = Whole(high)
+    if entry.chanceLow and Whole(entry.chanceLow) ~= text then
+        text = Whole(entry.chanceLow) .. "-" .. text
+    end
+    local color = high >= LIKELY_FROM and HIGHLIGHT_FONT_COLOR or GRAY_FONT_COLOR
+    return L["interface.encyclopedia.chance"]:format(text), color
+end
+
+-- `striped`: tinted (every other row of a block).
+local function DrawLoot(entry, striped)
+    local row = Layout:Row("loot", CreateLoot, LOOT_HEIGHT)
+    row.entry = entry
+    row.Stripe:SetShown(striped)
+    local linked = Encyclopedia.Sources:Get("item", entry.id)
+    local value, color = LootChance(entry)
+    local subtitle = linked and Describe:GetSlotAndType(linked) or ""
+    Describe:DrawEntryRow(row, "item", linked, value, color, nil, subtitle)
+    Layout:Record(Describe:GetName(linked))
+    table.insert(linkRows, row)
+end
+
+-- A block's loot (the most likely first): the drops worth showing, then the
+-- rare ones once their line is clicked. `block`: what the fold is kept
+-- under (the boss's NPC, "shared").
+local function DrawBlockLoot(block, items)
+    -- The rare ones last, whatever is unknown before them.
+    local rare, drawn = {}, 0
+    for _, item in ipairs(items) do
+        if item.chance and item.chance < RARE_BELOW then
+            table.insert(rare, item)
+        else
+            drawn = drawn + 1
+            DrawLoot(item, drawn % 2 == 0)
+        end
+    end
+    for _, item in ipairs(lootExpanded[block] and rare or {}) do
+        drawn = drawn + 1
+        DrawLoot(item, drawn % 2 == 0)
+    end
+    rare = #rare
+    if rare > 0 then
+        local fold = Layout:Row("lootFold", CreateFold, FOLD_HEIGHT)
+        local expanded = lootExpanded[block]
+        local text = expanded and L["interface.encyclopedia.dungeonRareLoot.hide"]
+            or L["interface.encyclopedia.dungeonRareLoot"]:format(rare)
+        fold.block = block
+        fold.Icon:SetTexture(expanded and FOLD_HIDE or FOLD_SHOW)
+        fold.Text:SetText(text)
+        Layout:Record(text)
+        table.insert(lootMoreButtons, fold)
+    end
+end
+
+local function DrawDungeon(record)
+    for _, section in ipairs(Encyclopedia.Kinds:GetSections("dungeon")) do
+        if section.id == "quests" then
+            DrawLinkSection(record, section)
+        end
+    end
+    local list = record.links.bosses or {}
+    if #list == 0 then
+        return
+    end
+    local loot, shared = Encyclopedia.DungeonSource:GetLoot(record.id)
+    for _, link in ipairs(list) do
+        DrawBoss(link)
+        DrawBlockLoot(link.id, loot[link.id] or {})
+    end
+    if #shared > 0 then
+        Layout:Section(L["interface.encyclopedia.dungeonSharedLoot"], #shared)
+        DrawBlockLoot("shared", shared)
     end
 end
 
@@ -911,6 +1115,7 @@ function Details:Show(kind, id, ids)
     end
     shown = kind and (Encyclopedia.Sources:GetGroup(kind, ids or { id }) or { kind = kind, id = id, links = {} }) or nil
     leadsExpanded = false
+    lootExpanded = {}
     self:Refresh()
 end
 
@@ -923,6 +1128,7 @@ function Details:Refresh()
     wipe(linkRows)
     wipe(rankRows)
     wipe(chainRows)
+    wipe(lootMoreButtons)
     Details.ChainMoreButton = nil
     emptyText:SetShown(shown == nil)
     content:SetShown(shown ~= nil)
@@ -944,10 +1150,15 @@ function Details:Refresh()
         DrawObject(record)
     elseif record.kind == "quest" then
         DrawQuest(record)
+    elseif record.kind == "dungeon" then
+        Encyclopedia.DungeonPage:Draw(Layout, record, callbacks.open)
     end
     Encyclopedia.Places:Draw(Layout, record)
     Encyclopedia.Places:DrawFishing(Layout, record)
     DrawSections(record)
+    if record.kind == "dungeon" then
+        DrawDungeon(record)
+    end
     content:SetHeight(Layout.top + PADDING)
     scroll:SetVerticalScroll(0)
 end
@@ -968,10 +1179,14 @@ function Details:Redraw()
 end
 
 -- How the entry shown is seen: where it is scrolled to, and whether the
--- quests it leads to are all listed ("And N more" clicked). Kept by a tab
--- left, put back as it shows again (Restore).
+-- quests it leads to, or a dungeon's rare drops, are listed (their line
+-- clicked). Kept by a tab left, put back as it shows again (Restore).
 function Details:GetView()
-    return { scroll = scroll and scroll:GetVerticalScroll() or 0, leadsExpanded = leadsExpanded }
+    return {
+        scroll = scroll and scroll:GetVerticalScroll() or 0,
+        leadsExpanded = leadsExpanded,
+        lootExpanded = lootExpanded,
+    }
 end
 
 -- The entry shown (just shown again) seen as `view` (GetView's) left it.
@@ -980,6 +1195,7 @@ function Details:Restore(view)
         return
     end
     leadsExpanded = view.leadsExpanded
+    lootExpanded = view.lootExpanded or {}
     RefreshAt(view.scroll)
 end
 
@@ -996,6 +1212,11 @@ end
 -- The rows of the links shown, in order (for tests).
 function Details:GetLinkRows()
     return { unpack(linkRows) }
+end
+
+-- The lines showing and hiding a dungeon's rare drops, in order (for tests).
+function Details:GetLootMoreButtons()
+    return { unpack(lootMoreButtons) }
 end
 
 -- The rows of a spell's ranks shown, in order (for tests).

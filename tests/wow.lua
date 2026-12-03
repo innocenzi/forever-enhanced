@@ -3730,6 +3730,14 @@ C_Map = {
         return position.continentID == 1 and 2 or 1
     end,
     GetMapInfo = GetMapInfo,
+    -- Forever's client has no art for dungeon maps: the world map shows the zone around
+    -- the entrance in there (MapUtil.GetDisplayableMapForPlayer).
+    MapHasArt = function(uiMapID)
+        return MAPS[uiMapID] ~= nil and MAPS[uiMapID].mapType ~= Enum.UIMapType.Dungeon
+    end,
+    GetFallbackWorldMapID = function()
+        return 947
+    end,
     -- Sorted by map ID; direct children only unless allDescendants.
     GetMapChildrenInfo = function(uiMapID, mapType, allDescendants)
         local children = {}
@@ -5703,6 +5711,19 @@ MapUtil = {
     FindBestAreaNameAtMouse = function(mapID)
         return world.areaNames[mapID]
     end,
+    -- The map the world map opens on (Blizzard's MapUtil): the player's best map, else
+    -- the nearest of its parents with art, else the fallback world map.
+    GetDisplayableMapForPlayer = function()
+        local mapID = C_Map.GetBestMapForUnit("player")
+        while mapID and mapID ~= 0 do
+            if C_Map.MapHasArt(mapID) then
+                return mapID
+            end
+            local info = C_Map.GetMapInfo(mapID)
+            mapID = info and info.parentMapID or 0
+        end
+        return C_Map.GetFallbackWorldMapID()
+    end,
 }
 
 -- Difficulty colours by level against the player's, as DifficultyUtil's (enough to tell apart).
@@ -6010,6 +6031,8 @@ KEY_ENTER = "Enter"
 KEY_ESCAPE = "Escape"
 BACK = "Back"
 QUESTS_LABEL = "Quests"
+DUNGEONS = "Dungeons"
+RAIDS = "Raids"
 FILTER = "Filter"
 CATEGORIES = "Categories"
 OTHER = ({ enUS = "Other", frFR = "Autre" })[TEST_LOCALE]
@@ -7056,6 +7079,25 @@ function IsPlayerSpell(spellID)
     return world.playerSpells[spellID] == true
 end
 
+-- Achievements: world.achievements[id] = { { type, asset, id, completed }, ... },
+-- its criteria (type: Criteria.Type, 0 an NPC killed; id: the criteria ID).
+world.achievements = {}
+C_AchievementInfo = {
+    IsValidAchievement = function(achievementID)
+        return world.achievements[achievementID] ~= nil
+    end,
+}
+
+function GetAchievementNumCriteria(achievementID)
+    return #world.achievements[achievementID]
+end
+
+function GetAchievementCriteriaInfo(achievementID, index)
+    local criterion = world.achievements[achievementID][index]
+    local completed = criterion.completed == true
+    return "", criterion.type, completed, completed and 1 or 0, 1, "", 0, criterion.asset, "", criterion.id, true
+end
+
 -- One index per slot, nil for empty ones, like the client.
 function GetProfessions()
     local indices = {}
@@ -7981,7 +8023,15 @@ end
 -- The saved bank's character dropdown menu.
 function world:SavedBankMenu()
     local dropdown = FindFrame(function(frame)
-        return frame.template == "WowStyle1DropdownTemplate"
+        if frame.template ~= "WowStyle1DropdownTemplate" then
+            return false
+        end
+        -- (other windows have such dropdowns too: map.dungeons' floors)
+        local parent = frame.parent
+        while parent and parent ~= ForeverEnhancedSavedBankFrame do
+            parent = parent.parent
+        end
+        return parent ~= nil
     end)
     return RunMenuGenerator(dropdown, dropdown.menuGenerator)
 end
@@ -8363,7 +8413,7 @@ end
 
 -- Opens the world map on uiMapID (the player's map by default).
 function world:OpenMap(uiMapID)
-    WorldMapFrame:SetMapID(uiMapID or C_Map.GetBestMapForUnit("player"))
+    WorldMapFrame:SetMapID(uiMapID or MapUtil.GetDisplayableMapForPlayer())
     WorldMapFrame:Show()
 end
 

@@ -2391,7 +2391,7 @@ local function AddTab(world)
     local second = { label = true, text = "Second", count = 1 }
     local tab = {
         id = "other",
-        order = 3,
+        order = 4,
         icon = "Interface\\Icons\\INV_Misc_Gear_01",
         available = true,
         picks = {},
@@ -2587,7 +2587,7 @@ test("only the tabs available hang off the window, even alone", function(world)
     tab.available = true
     Window(world):RefreshTabs()
     equal(SideTabs(world), "search* quests other", "shown once it is")
-    equal(select(2, SideTab(world, "other"):GetPoint()), SideTab(world, "quests"), "under the last one")
+    equal(select(2, SideTab(world, "other"):GetPoint()), SideTab(world, "dungeons"), "under the last one")
 
     Window(world):SelectTab("other")
     expect(tab.dropdown:IsVisible(), "its pane")
@@ -2934,7 +2934,7 @@ test("the Filter keeps the results to one kind, its reset button back to all", f
     local filter = SearchTab(world).FilterDropdown
     equal(filter.text, FILTER, "the game's Filter")
     local menu = world:DropdownMenu(filter)
-    equal(#menu, 6, "all types, then five kinds")
+    equal(#menu, 7, "all types, then six kinds")
     equal(menu[1].text, world.L["interface.encyclopedia.allKinds"], "all first")
     equal(menu[3].text, world.L["interface.encyclopedia.kinds.npc"], "NPCs")
     expect(not filter.ResetButton:IsShown(), "no reset button while every kind is listed")

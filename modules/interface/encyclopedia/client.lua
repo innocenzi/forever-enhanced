@@ -28,7 +28,7 @@ local Client = {
 Encyclopedia.Client = Client
 
 function Client:Get(kind, itemID)
-    local _, _, subType, _, icon, classID = C_Item.GetItemInfoInstant(itemID)
+    local _, _, subType, equipLoc, icon, classID, subclassID = C_Item.GetItemInfoInstant(itemID)
     if not icon then
         return nil
     end
@@ -39,6 +39,11 @@ function Client:Get(kind, itemID)
         quality = name and C_Item.GetItemQualityByID(itemID) or nil,
         -- What it is, in the client's language ("Cloth", "One-Handed Swords").
         itemSubType = subType,
+        -- Where it is worn, in the client's language ("Feet", "One-Hand"); nil for
+        -- what isn't.
+        itemSlot = equipLoc and equipLoc ~= "" and _G[equipLoc] or nil,
+        -- Armor of no kind (a ring, a trinket): its slot says it all.
+        plainArmor = classID == Enum.ItemClass.Armor and subclassID == 0 or nil,
         -- A quest item drops whenever its quest needs it: no chance to show.
         questItem = classID == Enum.ItemClass.Questitem or nil,
     }

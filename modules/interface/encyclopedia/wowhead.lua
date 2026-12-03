@@ -45,6 +45,10 @@ StaticPopupDialogs[DIALOG] = {
 -- The kinds of entries Wowhead has pages for, named as in its addresses.
 local PAGES = { item = true, npc = true, quest = true, object = true, spell = true }
 
+function Wowhead:HasPage(kind)
+    return PAGES[kind] == true
+end
+
 -- Shows the address of the Wowhead page of entry `id` of `kind` (item, npc,
 -- quest, object or spell), `title` (its name or link) in the prompt.
 function Wowhead:ShowLink(kind, id, title)

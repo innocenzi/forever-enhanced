@@ -61,6 +61,8 @@ local TEST_FILES = {
     "tests/layers_test.lua",
     "tests/seamless_test.lua",
     "tests/exploration_test.lua",
+    "tests/dungeons_test.lua",
+    "tests/encyclopedia_dungeons_test.lua",
     "tests/levels_test.lua",
     "tests/debug_test.lua",
 }

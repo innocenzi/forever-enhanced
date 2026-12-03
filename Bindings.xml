@@ -12,6 +12,9 @@
     <Binding name="FOREVERENHANCED_ENCYCLOPEDIA_QUESTS" category="ADDONS">
         ForeverEnhanced:GetFeature("interface", "encyclopedia"):OnQuestsBinding()
     </Binding>
+    <Binding name="FOREVERENHANCED_ENCYCLOPEDIA_DUNGEONS" category="ADDONS">
+        ForeverEnhanced:GetFeature("interface", "encyclopedia"):OnDungeonsBinding()
+    </Binding>
     <!-- Clicks the secure button of professions.fishing, which casts Fishing. -->
     <Binding name="CLICK ForeverEnhancedFishingButton:LeftButton" category="ADDONS" />
 </Bindings>
