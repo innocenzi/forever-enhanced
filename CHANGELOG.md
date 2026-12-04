@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.2.0 - 2026-12-04
+
+
+### Features
+- **map:** add dungeon maps, and a Dungeons tab in the encyclopedia with bosses, loot and completed dungeons
+- **interface:** open a zone's, a city's or a continent's map from the command palette, by its name in the game's language or in English
+- **map:** add maps of Forever's own dungeons, drawn by Santiago Reyes with their bosses pinned, and of Season of Discovery's
+
+
+### Fixes
+- **interface:** show an NPC's whole model in the encyclopedia, whatever its size
+- **interface:** keep the command palette's first result selected when results arrive late
+- **interface:** leave test realm items with nothing to show out of the encyclopedia
+
 ## 2.1.0 - 2026-12-02
 
 
