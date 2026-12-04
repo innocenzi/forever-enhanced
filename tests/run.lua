@@ -30,6 +30,7 @@ local TEST_FILES = {
     "tests/skillups_test.lua",
     "tests/plans_test.lua",
     "tests/fishing_test.lua",
+    "tests/tracking_test.lua",
     "tests/bank_test.lua",
     "tests/bank_transfers_test.lua",
     "tests/merchant_test.lua",
@@ -92,7 +93,9 @@ end
 
 -- A fresh fake client with the addon loaded and the player logged in.
 -- `options.savedVariables(locale)` and `options.characterSavedVariables(locale)`
--- return the account and character saved tables the client loads before ADDON_LOADED.
+-- return the account and character saved tables the client loads before ADDON_LOADED;
+-- `options.before(world)` sets the client up before the addon loads (a player
+-- logging in as a ghost).
 local function Boot(locale, options)
     local env = setmetatable({ TEST_LOCALE = locale }, { __index = _G })
     env._G = env
@@ -124,6 +127,9 @@ local function Boot(locale, options)
     end
     if options and options.characterSavedVariables then
         env.ForeverEnhancedCharacterDB = options.characterSavedVariables(locale)
+    end
+    if options and options.before then
+        options.before(world)
     end
     world:Fire("ADDON_LOADED", "ForeverEnhanced")
     world:Fire("PLAYER_LOGIN")
@@ -167,7 +173,8 @@ local function LoadTests(path)
     end
     -- options: { savedVariables = function(locale) return ForeverEnhancedDB end,
     --            characterSavedVariables = function(locale) return ForeverEnhancedCharacterDB end,
-    --            debugSavedVariables = function(locale) return ForeverEnhancedDebugDB end }
+    --            debugSavedVariables = function(locale) return ForeverEnhancedDebugDB end,
+    --            before = function(world) end }
     function env.test(name, func, options)
         table.insert(tests, { file = path, name = name, func = func, options = options })
     end

@@ -8753,6 +8753,7 @@ local SPELL_NAMES = {
         [3562] = "Teleport: Ironforge",
         [10059] = "Portal: Stormwind",
         [2580] = "Find Minerals",
+        [2383] = "Find Herbs",
     },
     frFR = {
         [53] = "Attaque sournoise",
@@ -8776,6 +8777,7 @@ local SPELL_NAMES = {
         [3562] = "Téléportation : Forgefer",
         [10059] = "Portail : Hurlevent",
         [2580] = "Découverte de gisements",
+        [2383] = "Découverte d’herbes",
     },
 }
 world.spells = {
@@ -8810,6 +8812,8 @@ world.spells = {
     [10059] = { icon = 135748 },
     -- Mining's.
     [2580] = { icon = 136025 },
+    -- Herbalism's.
+    [2383] = { icon = 133939 },
 }
 
 -- Finishing moves' descriptions (the only ones read), as Forever writes them
@@ -9622,6 +9626,110 @@ function CastSpellByName(name)
             StartChannel(spellID)
         end
     end
+end
+
+-- Minimap tracking -------------------------------------------------------------
+-- world.tracking: the entries of the minimap's tracking menu (the retail one,
+-- which Forever loads), in its order: { type, name or spellID, active }. Those
+-- of type "spell" are cast; the others are filters. world.trackingCasts lists
+-- the tracking spells cast.
+--
+-- Measured in game: C_Minimap.SetTracking called from our code, from an event,
+-- casts the tracking spell, on about 0.1 s later (MINIMAP_UPDATE_TRACKING).
+-- Dying ends it once the player counts as dead (PLAYER_DEAD, then
+-- MINIMAP_UPDATE_TRACKING, in the same frame); a released spirit is a ghost
+-- by PLAYER_ALIVE, and alive again by PLAYER_UNGHOST.
+--
+-- Unmeasured, modelled as vanilla's and the hardest way for the addon: a
+-- tracking spell waits for the global cooldown and starts it, and a dead
+-- player or a ghost can't cast it.
+
+local TRACKING_CAST_SECONDS = 0.1
+
+world.tracking = {
+    { type = "other", name = "Flight Master", active = true },
+    { type = "spell", spellID = 2383, active = false },
+    { type = "spell", spellID = 2580, active = false },
+}
+world.trackingCasts = {}
+world.playerDead = false
+world.playerGhost = false
+
+function UnitIsDeadOrGhost(unit)
+    assert(unit == "player", "only the player's death is modelled")
+    return world.playerDead or world.playerGhost
+end
+
+C_Minimap = {
+    GetNumTrackingTypes = function()
+        return #world.tracking
+    end,
+    GetTrackingInfo = function(index)
+        local entry = world.tracking[index]
+        if not entry then
+            return nil
+        end
+        return {
+            name = entry.name or C_Spell.GetSpellName(entry.spellID),
+            active = entry.active,
+            type = entry.type,
+            spellID = entry.spellID,
+        }
+    end,
+    SetTracking = function(index, on)
+        local entry = assert(world.tracking[index], "unknown tracking " .. tostring(index))
+        if entry.active == on or (on and entry.casting) then
+            return
+        end
+        if entry.type == "spell" and on then
+            if UnitIsDeadOrGhost("player") or world.now < world.gcdUntil then
+                return
+            end
+            world.gcdUntil = world.now + GLOBAL_COOLDOWN
+            table.insert(world.trackingCasts, entry.spellID)
+            entry.casting = true
+            C_Timer.NewTimer(TRACKING_CAST_SECONDS, function()
+                entry.casting = nil
+                entry.active = true
+                world:Fire("MINIMAP_UPDATE_TRACKING")
+            end)
+            return
+        end
+        entry.active = on
+        world:Fire("MINIMAP_UPDATE_TRACKING")
+    end,
+}
+
+-- The player dies: the tracking spells end.
+function world:Die()
+    self.playerDead = true
+    self:Fire("PLAYER_DEAD")
+    local changed = false
+    for _, entry in ipairs(self.tracking) do
+        if entry.type == "spell" and entry.active then
+            entry.active = false
+            changed = true
+        end
+    end
+    if changed then
+        self:Fire("MINIMAP_UPDATE_TRACKING")
+    end
+end
+
+-- The dead player releases their spirit: a ghost at the graveyard.
+function world:ReleaseSpirit()
+    self.playerDead = false
+    self.playerGhost = true
+    self:Fire("PLAYER_ALIVE")
+end
+
+-- Back to life: resurrected on the spot (PLAYER_ALIVE), or from being a ghost
+-- (PLAYER_UNGHOST).
+function world:Resurrect()
+    local wasGhost = self.playerGhost
+    self.playerDead = false
+    self.playerGhost = false
+    self:Fire(wasGhost and "PLAYER_UNGHOST" or "PLAYER_ALIVE")
 end
 
 -- The server refuses the cast just made (not behind the target): measured, the

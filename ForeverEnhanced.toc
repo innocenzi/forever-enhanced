@@ -149,6 +149,8 @@ modules\professions\fishing\locales.lua
 modules\professions\fishing\gear.lua
 modules\professions\fishing\session.lua
 modules\professions\fishing\button.lua
+modules\professions\tracking\feature.lua
+modules\professions\tracking\locales.lua
 
 # Combat
 modules\combat\module.lua
