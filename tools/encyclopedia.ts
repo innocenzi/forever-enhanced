@@ -37,9 +37,12 @@
 //
 // Every client item has a record: its name and quality from ItemSparse (else QuestieDB's
 // name and CMaNGOS's quality, when CMaNGOS names it the same), its French name from
-// ItemSparse in frFR (else QuestieDB's frFR lookup). CMaNGOS's Classic database
-// (tools/cmangos.ts) adds what Forever's data lacks, joined by ID, Classic values to check
-// in game: drop chances (encyclopedia/loot.ts) on the pairs QuestieDB lists, the NPCs
+// ItemSparse in frFR (else QuestieDB's frFR lookup). All but the test items the game tags
+// "PTR Only" (ItemNameDescription: the enchants its test realms' vendors sell) that nothing
+// here relates to anything: their page would hold that tag alone.
+//
+// CMaNGOS's Classic database (tools/cmangos.ts) adds what Forever's data lacks, joined by
+// ID, Classic values to check in game: drop chances (encyclopedia/loot.ts) on the pairs QuestieDB lists, the NPCs
 // dropping an item QuestieDB lists none for (its loot tables, references followed: raid
 // bosses' shared loot, cloth; only items and NPCs it names as Forever does), where
 // items are fished (its fishing loot, by AreaID) and how likely (else only that they are,
@@ -116,6 +119,9 @@ const WORLD_DROP = "*";
 // fished somewhere: FISHED_SOMEWHERE in its fishedIn. Only a marker: no item is in it.
 const FISHING_BOBBER = 35591;
 const FISHED_SOMEWHERE = "?";
+
+// ItemNameDescription's text for the items of test realms (the line under their name).
+const PTR_ONLY = "PTR Only";
 
 // UiMap.Type of the maps spawns are on: zones (cities included) and orphans
 // (battlegrounds). QuestieDB's synthetic areas on continents and the world (10073, 10074,
@@ -311,6 +317,7 @@ type Tables = SpellTables & {
     item: string;
     itemSparse: string;
     itemSparseFrFR: string;
+    itemNameDescription: string;
     creatureDisplayInfo: string;
     lock: string;
     lockType: string;
@@ -1199,7 +1206,24 @@ function fishedIn(ctx: Context): Map<number, string[]> {
     return places;
 }
 
-/** ITEMS, and each item's English name. */
+/** The items the game tags "PTR Only": test items, which only test realms' vendors sell. */
+function ptrOnlyItems(ctx: Context, sparse: Map<number, Row>): Set<number> {
+    const tags = new Set(
+        parseCsv(ctx.tables.itemNameDescription)
+            .filter((row) => row.Description_lang === PTR_ONLY)
+            .map((row) => integer(row, "ID")),
+    );
+    if (tags.size === 0) {
+        throw new Error(`ItemNameDescription has no "${PTR_ONLY}": the test items' tag changed`);
+    }
+    return new Set([...sparse].filter(([, row]) => tags.has(integer(row, "ItemNameDescriptionID"))).map(([id]) => id));
+}
+
+/**
+ * ITEMS, and each item's English name. A test item with nothing to show (no relation of its
+ * own, and in no other item's containedInItems) gets no line: `leftOut`, for the caller to
+ * take out of `kept.items`, so nothing written after names it.
+ */
 function itemLines(ctx: Context, kept: Kept, relations: Relations, sparse: Map<number, Row>, spells: Spells) {
     // An item ItemSparse lacks takes CMaNGOS's Classic quality, when CMaNGOS names it the
     // same (an ID Forever reused for another item keeps none).
@@ -1219,40 +1243,46 @@ function itemLines(ctx: Context, kept: Kept, relations: Relations, sparse: Map<n
     };
     const fished = fishedIn(ctx);
     const { cmangos, dropped } = ctx;
+    const ptrOnly = ptrOnlyItems(ctx, sparse);
+    const containers = new Set([...relations.ofItem.values()].flatMap((relation) => relation.inItems));
     const lines: string[] = [];
     const names = new Map<number, string>();
+    const leftOut: number[] = [];
     for (const id of sorted([...kept.items])) {
         const relation = relations.ofItem.get(id);
         const row = sparse.get(id);
         const name = row ? row.Display_lang : (ctx.dump.items[id]?.name ?? "");
-        names.set(id, name);
         const droppedBy = idList(kept.npcs, relation?.droppedBy, dropped, "npcs");
         const inObjects = idList(kept.objects, relation?.inObjects, dropped, "objects");
         const inItems = idList(kept.items, relation?.inItems, dropped, "items");
-        lines.push(
-            record([
-                String(id),
-                text(name),
-                row ? String(integer(row, "OverallQualityID")) : classicQuality(id, name),
-                !relation
-                    ? ""
-                    : relation.worldDrop
-                      ? WORLD_DROP
-                      : withChances(ctx, droppedBy, (npc) => cmangos.npcLoot(npc)?.get(id)),
-                withChances(ctx, inObjects, (object) => cmangos.objectLoot(object)?.get(id)),
-                withChances(ctx, inItems, (container) => cmangos.containerLoot(container)?.get(id)),
-                idList(kept.npcs, relation?.soldBy, dropped, "npcs").join(","),
-                idList(kept.quests, relation?.rewardFrom, dropped, "quests").join(","),
-                idList(kept.quests, relation?.startsQuest, dropped, "quests").join(","),
-                fished.get(id)?.join(",") ?? (relation?.fished ? FISHED_SOMEWHERE : ""),
-                (spells.createdByOfItem.get(id) ?? []).join(","),
-                (spells.teachesOfItem.get(id) ?? []).join(","),
-                (spells.reagentForOfItem.get(id) ?? []).map(([spell, quantity]) => `${spell}:${quantity}`).join(","),
-                (relations.requiredForOfItem.get(id) ?? []).join(","),
-            ]),
-        );
+        // (after its ID, name and quality)
+        const related = [
+            !relation
+                ? ""
+                : relation.worldDrop
+                  ? WORLD_DROP
+                  : withChances(ctx, droppedBy, (npc) => cmangos.npcLoot(npc)?.get(id)),
+            withChances(ctx, inObjects, (object) => cmangos.objectLoot(object)?.get(id)),
+            withChances(ctx, inItems, (container) => cmangos.containerLoot(container)?.get(id)),
+            idList(kept.npcs, relation?.soldBy, dropped, "npcs").join(","),
+            idList(kept.quests, relation?.rewardFrom, dropped, "quests").join(","),
+            idList(kept.quests, relation?.startsQuest, dropped, "quests").join(","),
+            fished.get(id)?.join(",") ?? (relation?.fished ? FISHED_SOMEWHERE : ""),
+            (spells.createdByOfItem.get(id) ?? []).join(","),
+            (spells.teachesOfItem.get(id) ?? []).join(","),
+            (spells.reagentForOfItem.get(id) ?? []).map(([spell, quantity]) => `${spell}:${quantity}`).join(","),
+            (relations.requiredForOfItem.get(id) ?? []).join(","),
+        ];
+        if (ptrOnly.has(id) && !containers.has(id) && related.every((field) => field === "")) {
+            count(dropped, "test items (PTR Only) with nothing to show");
+            leftOut.push(id);
+            continue;
+        }
+        names.set(id, name);
+        const quality = row ? String(integer(row, "OverallQualityID")) : classicQuality(id, name);
+        lines.push(record([String(id), text(name), quality, ...related]));
     }
-    return { lines, names };
+    return { lines, names, leftOut };
 }
 
 function npcLines(ctx: Context, kept: Kept, relations: Relations, placed: Placed, spells: Spells): string[] {
@@ -1629,6 +1659,7 @@ function generate(
     const spells = collectSpells(tables, cmangos.spellRows, kept, isPlaceholder);
 
     const itemsOut = itemLines(ctx, kept, relations, sparse, spells);
+    itemsOut.leftOut.forEach((id) => kept.items.delete(id));
     const npcsOut = npcLines(ctx, kept, relations, places.npcs, spells);
     const sortNames = questSorts(tables);
     const questsOut = questLines(ctx, kept, relations, places, sortNames, spells);
@@ -1817,6 +1848,7 @@ if (import.meta.main) {
         item: await load("Item"),
         itemSparse: await load("ItemSparse"),
         itemSparseFrFR: await load("ItemSparse", "frFR"),
+        itemNameDescription: await load("ItemNameDescription"),
         creatureDisplayInfo: await load("CreatureDisplayInfo"),
         lock: await load("Lock"),
         lockType: await load("LockType"),

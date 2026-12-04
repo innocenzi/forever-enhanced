@@ -23472,186 +23472,8 @@ Encyclopedia.Data.ITEMS = [==[
 273448	Premier Mooncloth Robes	3
 273449	Premier Mooncloth Cord	3
 273450	Premier Silken Cuffs	3
-273455	Template Vellum [DNT]	1
 273456	Cell Keeper's Claws		3914
 273457	Sorcerer Collar		3914
-273458	Enchant Bracer - Inferior Stamina	1
-273459	Enchant Chest - Inferior Stamina	1
-273460	Enchant Chest - Minor Absorption	1
-273461	Enchant Bracer - Minor Deflect	1
-273462	Enchant Chest - Minor Intellect	1
-273463	Enchant Cloak - Minor Resistance	1
-273464	Enchant Bracer - Minor Stamina	1
-273465	Enchant 2H Weapon - Minor Impact	1
-273466	Enchant Chest - Lesser Stamina	1
-273467	Enchant Bracer - Minor Spirit	1
-273468	Enchant Cloak - Minor Protection	1
-273469	Enchant Chest - Lesser Intellect	1
-273470	Enchant Bracer - Minor Agility	1
-273471	Enchant Bracer - Minor Strength	1
-273472	Enchant Weapon - Minor Beastslayer	1
-273473	Enchant Weapon - Minor Striking	1
-273474	Enchant 2H Weapon - Lesser Intellect	1
-273475	Enchant Chest - Stamina	1
-273476	Enchant Bracer - Lesser Spirit	1
-273477	Enchant Cloak - Lesser Fire Resistance	1
-273478	Enchant Boots - Minor Stamina	1
-273479	Enchant Boots - Minor Agility	1
-273480	Enchant Shield - Minor Stamina	1
-273481	Enchant 2H Weapon - Lesser Spirit	1
-273482	Enchant Cloak - Minor Agility	1
-273483	Enchant Cloak - Lesser Protection	1
-273484	Enchant Shield - Lesser Protection	1
-273485	Enchant Shield - Lesser Spirit	1
-273486	Enchant Bracer - Lesser Stamina	1
-273487	Enchant Weapon - Lesser Striking	1
-273488	Enchant Cloak - Lesser Shadow Resistance	1
-273489	Enchant 2H Weapon - Lesser Impact	1
-273490	Enchant Bracer - Lesser Strength	1
-273491	Enchant Chest - Lesser Absorption	1
-273492	Enchant Chest - Intellect	1
-273493	Enchant Gloves - Mining	1
-273494	Enchant Gloves - Herbalism	1
-273495	Enchant Gloves - Fishing	1
-273496	Enchant Bracer - Lesser Intellect	1
-273497	Enchant Chest - Minor Stats	1
-273498	Enchant Shield - Lesser Stamina	1
-273499	Enchant Cloak - Defense	1
-273500	Enchant Boots - Lesser Agility	1
-273501	Enchant Chest - Greater Stamina	1
-273502	Enchant Bracer - Spirit	1
-273503	Enchant Boots - Lesser Stamina	1
-273504	Enchant Bracer - Lesser Deflection	1
-273505	Enchant Bracer - Stamina	1
-273506	Enchant Weapon - Lesser Beastslayer	1
-273507	Enchant Weapon - Lesser Elemental Slayer	1
-273508	Enchant Cloak - Fire Resistance	1
-273509	Enchant Shield - Spirit	1
-273510	Enchant Bracer - Strength	1
-273511	Enchant Chest - Greater Intellect	1
-273512	Enchant Boots - Lesser Spirit	1
-273513	Enchant Shield - Lesser Block	1
-273514	Enchant Weapon - Striking	1
-273515	Enchant 2H Weapon - Impact	1
-273516	Enchant Gloves - Skinning	1
-273517	Enchant Chest - Lesser Stats	1
-273518	Enchant Cloak - Greater Defense	1
-273519	Enchant Cloak - Resistance	1
-273520	Enchant Gloves - Agility	1
-273521	Enchant Shield - Stamina	1
-273522	Enchant Bracer - Intellect	1
-273523	Enchant Boots - Stamina	1
-273524	Enchant Gloves - Advanced Mining	1
-273525	Enchant Bracer - Greater Spirit	1
-273526	Enchant Chest - Superior Stamina	1
-273527	Enchant Gloves - Advanced Herbalism	1
-273528	Enchant Cloak - Lesser Agility	1
-273529	Enchant Gloves - Strength	1
-273530	Enchant Boots - Minor Speed	1
-273531	Enchant Weapon - Fiery Weapon	1
-273532	Enchant Shield - Greater Spirit	1
-273533	Enchant Weapon - Demonslaying	1
-273534	Enchant Chest - Superior Intellect	1
-273535	Enchant Bracer - Deflection	1
-273536	Enchant Shield - Frost Resistance	1
-273537	Enchant Boots - Agility	1
-273538	Enchant 2H Weapon - Greater Impact	1
-273539	Enchant Bracer - Greater Strength	1
-273540	Enchant Chest - Stats	1
-273541	Enchant Weapon - Greater Striking	1
-273542	Enchant Bracer - Greater Stamina	1
-273543	Enchant Gloves - Riding Skill	1
-273544	Enchant Gloves - Minor Haste	1
-273545	Enchant Bracer - Greater Intellect	1
-273546	Enchant Bracer - Superior Spirit	1
-273547	Enchant Bracer - Superior Strength	1
-273548	Enchant Bracer - Superior Stamina	1
-273549	Enchant Gloves - Greater Agility	1
-273550	Enchant Gloves - Greater Strength	1
-273551	Enchant Cloak - Greater Resistance	1
-273552	Enchant Cloak - Superior Defense	1
-273553	Enchant Shield - Superior Spirit	1
-273554	Enchant Shield - Greater Stamina	1
-273555	Enchant Boots - Greater Stamina	1
-273556	Enchant Boots - Greater Agility	1
-273557	Enchant Boots - Spirit	1
-273558	Enchant Chest - Greater Stats	1
-273559	Enchant Chest - Major Stamina	1
-273560	Enchant Chest - Major Intellect	1
-273561	Enchant Weapon - Icy Chill	1
-273562	Enchant 2H Weapon - Superior Impact	1
-273563	Enchant Weapon - Superior Striking	1
-273564	Enchant Weapon - Lifestealing	1
-273565	Enchant Weapon - Unholy Weapon	1
-273566	Enchant Weapon - Crusader	1
-273567	Enchant 2H Weapon - Major Spirit	1
-273568	Enchant 2H Weapon - Major Intellect	1
-273569	Enchant Weapon - Winter's Might	1
-273570	Enchant Weapon - Spell Power	1
-273571	Enchant Weapon - Healing Power	1
-273572	Enchant Weapon - Strength	1
-273573	Enchant Weapon - Agility	1
-273574	Enchant Bracer - Mana Regeneration	1
-273575	Enchant Bracer - Healing Power	1
-273576	Enchant Weapon - Mighty Spirit	1
-273577	Enchant Weapon - Mighty Intellect	1
-273578	Enchant Gloves - Threat	1
-273579	Enchant Gloves - Shadow Power	1
-273580	Enchant Gloves - Frost Power	1
-273581	Enchant Gloves - Fire Power	1
-273582	Enchant Gloves - Healing Power	1
-273583	Enchant Gloves - Superior Agility	1
-273584	Enchant Cloak - Greater Fire Resistance	1
-273585	Enchant Cloak - Greater Nature Resistance	1
-273586	Enchant Cloak - Stealth	1
-273587	Enchant Cloak - Subtlety	1
-273588	Enchant Cloak - Dodge	1
-273589	Enchant 2H Weapon - Agility	1
-273590	Enchant Weapon - Dismantle	1
-273591	Enchant Chest - Retricutioner	1
-273592	Enchant Shield - Law of Nature	1
-273593	Enchant Chest - Living Stats	1
-273594	Enchant Gloves - Holy Power	1
-273595	Enchant Gloves - Arcane Power	1
-273596	Enchant Bracer - Spell Power	1
-273597	Enchant Bracer - Agility	1
-273598	Enchant Off-Hand - Superior Intellect	1
-273599	Enchant Off-Hand - Excellent Spirit	1
-273600	Enchant Off-Hand - Wisdom	1
-273601	Enchant 2H Weapon - Spellblasting	1
-273602	Enchant Shield - Excellent Stamina	1
-273604	Enchant Cloak - Agility	1
-273605	Enchant Shield - Critical Strike	1
-273606	Enchant Bracer - Greater Spellpower	1
-273607	Enchant Weapon - Grand Crusader	1
-273608	Enchant 2H Weapon - Grand Arcanist	1
-273609	Enchant Weapon - Grand Sorcerer	1
-273610	Enchant 2H Weapon - Grand Inquisitor	1
-273611	Enchant Bracer - Minor Intellect	1
-273612	Enchant Bracer - Minor Healing Power	1
-273613	Enchant Bracer - Lesser Agility	1
-273614	Enchant Bracer - Agility	1
-273615	Enchant Bracer - Lesser Healing Power	1
-273616	Enchant Bracer - Greater Agility	1
-273617	Enchant 2H Weapon - Lesser Agility	1
-273618	Enchant 2H Weapon - Lesser Strength	1
-273619	Enchant Gloves - Advanced Skinning	1
-273620	Enchant Bracer - Superior Agility	1
-273621	Enchant 2H Weapon - Mighty Spell Power	1
-273622	Enchant 2H Weapon - Mighty Healing Power	1
-273623	Enchant Gloves - Superior Strength	1
-273624	Enchant Gloves - Natural Power	1
-273625	Enchant Bracer - Superior Intellect	1
-273626	Enchant Bracer - Superior Deflection	1
-273627	Enchant Weapon - Insight	1
-273628	Enchant Weapon - Recovery	1
-273629	Enchant Weapon - Revelation	1
-273630	Enchant Necklace - Strength	1
-273631	Enchant Necklace - Spell Power	1
-273632	Enchant Necklace - Healing Power	1
-273633	Enchant Necklace - Agility	1
-273634	Enchant Necklace - Deflection	1
-273635	Enchant Chest - Absorption	1
 273636	Chef's Knife	1				1678,1684,2383,2626,3029,3178,3333,3497,3550,3572,4222,4574,5162,5494,5940,5942,7945,8508,10118,12031,12962,14740,242498,254695,257008,260487,270545
 273637	Blade of Silverlaine		3887
 273642	Ring of the Fallen Soldier	1	249228,267125										90702
@@ -24017,7 +23839,6 @@ Encyclopedia.Data.ITEMS = [==[
 274420	Wisepaw Totem	3
 274424	Formula: Enchant Gloves - Lotus Claw	2									1294054
 274425	White Obsidian Wand		7023
-274426	Enchant Gloves - Lotus Claw	1
 274428	Dark Golem Breastplate		7023
 274429	Monster Weapon	0
 274430	Rock Sentinel Slicer		7023
@@ -26421,7 +26242,6 @@ Encyclopedia.Data.ITEMS = [==[
 289330	Scroll of Endless Speed	1	30,113,285,735,822,1995,1998,2008,2009,2010,2022,2042,2152,3099,3100,3106,3115,3123,3126,3127,3128,251676,256092,278256,278863
 289334	Elixir of Endless Experience	1	30,113,285,524,525,735,822,1995,1998,2008,2009,2010,2042,2152,3099,3100,3106,3115,3123,3125,3127,3128,251676,256092,278256,278863
 289439	Pouch of Violet Dust	3
-289559	Enchant Boots - Speed	1
 289560	Formula: Enchant Boots - Speed	2				248199,256732					1328948
 290333	Berdun's Trusty Rifle	2					89013,91608
 291005	Camper's Lure	1		612090,612092
