@@ -1,7 +1,8 @@
 -- The map widget: one floor of an instance, its art fitted to the widget's frame and
 -- centered, a dropdown to pick the floor when there are several (Blizzard's, in its top
--- left corner), the bosses of that floor as pins, and who drew the map when it isn't the
--- game's (its bottom left corner).
+-- left corner), the bosses of that floor as pins, each the boss's face (its display in
+-- the data; a skull without one), and who drew the map when it isn't the game's (its
+-- bottom left corner).
 --
 --   local view = Dungeons.View:Create(parent, callbacks)
 --   view.frame                       the widget's frame: the owner sizes and anchors it
@@ -13,8 +14,6 @@
 -- callbacks (all optional):
 --   OnFloorChanged(instanceID, floor)  the player picked a floor
 --   OnBossClick(boss, instanceID)      a pin's left click
---   DrawPin(pin, boss)                 draws a pin's icon (a frame of
---                                      ns.EntryRows:CreateFramedIcon); default: a skull
 --
 -- The art is Cataclysm Classic's dungeon map tiles, by file ID (data.lua): a floor's
 -- tiles are squares laid row by row, the last row and column running past the art's
@@ -89,12 +88,16 @@ local function CreatePin(view)
     return pin
 end
 
-local function DrawPin(view, pin, boss)
-    if view.callbacks.DrawPin then
-        view.callbacks.DrawPin(pin, boss)
+-- A pin's icon, in the ring (as the game's map pins): the boss's face, a skull for one
+-- the data has no display of.
+local function DrawPin(pin, boss)
+    ns.EntryRows:SetIconFrame(pin, true, false)
+    ns.EntryRows:SetRound(pin.Icon, true)
+    if boss.display then
+        SetPortraitTextureFromCreatureDisplayID(pin.Icon, boss.display)
+        ns.EntryRows:SetMark(pin, nil, nil)
     else
         pin.Icon:SetTexture(nil)
-        ns.EntryRows:SetIconFrame(pin, true, false)
         ns.EntryRows:SetMark(pin, nil, SKULL)
     end
 end
@@ -157,7 +160,7 @@ local function Draw(view)
                 view.pins[used] = pin
             end
             pin.boss = boss
-            DrawPin(view, pin, boss)
+            DrawPin(pin, boss)
             pin:Show()
         end
     end

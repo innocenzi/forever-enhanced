@@ -26,7 +26,7 @@ local function UseData(world)
             { width = 1002, height = 668, tile = 256, tiles = { 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42 } },
         },
         bosses = {
-            { npcs = { 644 }, name = "Rhahk'Zor", frFR = "Rhahk’Zor", floor = 1, x = 0.5, y = 0.25 },
+            { npcs = { 644 }, name = "Rhahk'Zor", frFR = "Rhahk’Zor", display = 14403, floor = 1, x = 0.5, y = 0.25 },
             { npcs = { 643 }, name = "Sneed" },
             { npcs = { 639 }, name = "Edwin VanCleef", floor = 2, x = 0.6, y = 0.4 },
         },
@@ -156,6 +156,22 @@ test("draws the floor's tiles and names the bosses in the client's language", fu
     local boss = view:GetPins()[1].boss
     equal(Dungeons():GetBossName(boss), GetLocale() == "frFR" and "Rhahk’Zor" or "Rhahk'Zor", "the boss's name")
     equal(Dungeons():GetName(DEADMINES), "The Deadmines", "the instance's name")
+end)
+
+test("draws a boss's pin as its face, or as a skull without one", function(world)
+    EnterInstance(world, DEADMINES)
+    world:OpenMap()
+    local _, view = Frame()
+    local pin = view:GetPins()[1]
+    equal(pin.Icon.portraitDisplayID, 14403, "the boss's face")
+    expect(pin.Ring:IsShown(), "in the ring")
+    expect(not pin.Mark:IsShown(), "no skull over it")
+    WorldMapFrame:Hide()
+    EnterInstance(world, STOCKADE)
+    world:OpenMap()
+    pin = view:GetPins()[1]
+    equal(pin.Icon.portraitDisplayID, nil, "no face for a boss the data has no display of")
+    expect(pin.Ring:IsShown() and pin.Mark:IsShown(), "a skull in the ring instead")
 end)
 
 test("draws a floor cut out of the minimap from inside its first tile", function(world)

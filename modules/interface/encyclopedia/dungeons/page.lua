@@ -1,8 +1,6 @@
 -- A dungeon's page, above its quests and its bosses with their loot (details.lua): its
--- map, map.dungeons' widget
--- (its floors' dropdown, its bosses as pins, each drawn as the boss's own icon), as wide
--- as the pane. A pin's click follows the link to the boss. Nothing for a dungeon
--- without a map.
+-- map, map.dungeons' widget (its floors' dropdown, its bosses as pins), as wide as the
+-- pane. A pin's click follows the link to the boss. Nothing for a dungeon without a map.
 
 local _, ns = ...
 
@@ -30,10 +28,6 @@ local function CreateRow(parent)
         end,
         OnBossClick = function(boss)
             open("npc", boss.npcs[1])
-        end,
-        DrawPin = function(pin, boss)
-            local record = Encyclopedia.Sources:Get("npc", boss.npcs[1])
-            Encyclopedia.Describe:DrawFramedIcon(pin, "npc", record, true)
         end,
     })
     view.frame:SetAllPoints()

@@ -483,11 +483,12 @@ function Region:SetHeight(height)
 end
 
 -- A path the client can't resolve shows nothing: catch one that lost its separators.
--- A texture replaces an atlas, and an atlas a texture.
+-- A texture replaces an atlas or a portrait, and an atlas a texture.
 function Region:SetTexture(texture)
     assert(type(texture) ~= "string" or texture:find("[\\/]"), "texture path without separators: " .. tostring(texture))
     self.texture = texture
     self.atlas = nil
+    self.portraitDisplayID = nil
 end
 
 -- Edit boxes fire OnTextChanged (userInput false) when set from code.

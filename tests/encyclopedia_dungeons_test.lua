@@ -77,7 +77,7 @@ local function UseData(world)
             { width = 1002, height = 668, tile = 256, tiles = tiles },
         },
         bosses = {
-            { npcs = { 644 }, name = "Rhahk'Zor", floor = 1, x = 0.5, y = 0.25 },
+            { npcs = { 644 }, name = "Rhahk'Zor", display = 14403, floor = 1, x = 0.5, y = 0.25 },
             { npcs = { 643 }, name = "Sneed" },
             { npcs = { 639 }, name = "Edwin VanCleef", floor = 2, x = 0.6, y = 0.4 },
         },
@@ -235,6 +235,7 @@ test("a dungeon's page shows its levels, its map, its bosses and its quests", fu
     equal(view:GetInstance(), DEADMINES, "its map")
     expect(view.frame:IsVisible(), "shown")
     equal(#view:GetPins(), 1, "the first floor's placed boss")
+    equal(view:GetPins()[1].Icon.portraitDisplayID, 14403, "drawn as its face")
     world:ClickFrame(view:GetPins()[1])
     local shown = Details(world):GetShown()
     equal(shown.kind .. shown.id, "npc644", "a pin's click shows the boss")

@@ -9,7 +9,8 @@
 //   The table holds a row per difficulty, Season of Discovery's raid versions included:
 //   a boss is kept once, and an encounter no NPC answers to is left out (listed at the
 //   end of the run; Forever's own dungeons mostly, whose NPCs QuestieDB lacks). A boss is
-//   named as its encounter, in English and French (the table's own texts).
+//   named as its encounter, in English and French (the table's own texts), and drawn as
+//   its first NPC's face (the encyclopedia's display of it, when it has one).
 // - Levels: the range the group finder suggests the instance for (the Forever client's
 //   GroupFinderActivity), over its wings; an instance it doesn't list has none (the addon
 //   then goes by its bosses' levels).
@@ -133,8 +134,9 @@ const MINIMAPS: Record<number, Crop> = {
     3065: [31.5, 30.8, 32.55, 32.25],
 };
 
-// placed: the encyclopedia knows where it is (its zone, or its dungeon).
-type NPC = { id: number; name: string; dungeon: number; placed: boolean };
+// placed: the encyclopedia knows where it is (its zone, or its dungeon); display: its
+// face (a CreatureDisplayInfo ID), when the encyclopedia has one.
+type NPC = { id: number; name: string; dungeon: number; placed: boolean; display?: number };
 export type Floor = {
     // Cataclysm Classic's map of it; none for a drawn floor or one made of the minimap.
     uiMapID?: number;
@@ -162,7 +164,7 @@ export type Floor = {
     maxY?: number;
 };
 type Placed = Floor & { minX: number; minY: number; maxX: number; maxY: number };
-export type Boss = { npcs: number[]; encounter: number; floor?: number; x?: number; y?: number };
+export type Boss = { npcs: number[]; encounter: number; display?: number; floor?: number; x?: number; y?: number };
 export type Instance = {
     id: number;
     name: string;
@@ -205,7 +207,8 @@ export function parseNPCs(lua: string): NPC[] {
         if (fields.length > 1 && /^\d+$/.test(fields[0])) {
             const dungeon = Number(fields[14] ?? "") || 0;
             const placed = dungeon > 0 || Number(fields[6] ?? "") > 0;
-            npcs.push({ id: Number(fields[0]), name: fields[1].toLowerCase(), dungeon, placed });
+            const display = Number(fields[19] ?? "") || undefined;
+            npcs.push({ id: Number(fields[0]), name: fields[1].toLowerCase(), dungeon, placed, display });
         }
     }
     return npcs;
@@ -390,8 +393,8 @@ export function renderLua(instances: Instance[], names: Map<number, [string, str
         "-- row, 0 for none, or the names of the addon's own textures, media/<name>.blp; left and",
         "-- top, for a floor cut out of the minimap: how far into its first tile it starts, in",
         "-- pixels), bosses in order (their NPCs; the encounter's name, and in French when it",
-        "-- differs; floor, x and y, 0 to 1 from the floor's top left, when known) and quests (by",
-        "-- level).",
+        "-- differs; display, the first NPC's face, a creature display ID, when known; floor, x",
+        "-- and y, 0 to 1 from the floor's top left, when known) and quests (by level).",
         "",
         "local _, ns = ...",
         "",
@@ -428,7 +431,8 @@ export function renderLua(instances: Instance[], names: Map<number, [string, str
             const place = boss.floor === undefined ? "" : `, floor = ${boss.floor}, x = ${round(boss.x!)}, y = ${round(boss.y!)}`;
             const [name, french] = names.get(boss.encounter)!;
             const text = `, name = ${quote(name)}${french !== name ? `, frFR = ${quote(french)}` : ""}`;
-            lines.push(`            { npcs = { ${boss.npcs.join(", ")} }${text}${place} },`);
+            const display = boss.display === undefined ? "" : `, display = ${boss.display}`;
+            lines.push(`            { npcs = { ${boss.npcs.join(", ")} }${text}${display}${place} },`);
         }
         lines.push("        },", `        quests = { ${instance.quests.join(", ")} },`, "    },");
     }
@@ -494,6 +498,7 @@ if (import.meta.main) {
     const questsOf = parseQuests(await readFile(path.join(repoRoot, QUESTS), "utf8"));
 
     const npcs = parseNPCs(await readFile(path.join(repoRoot, NPCS), "utf8"));
+    const displays = new Map(npcs.map((npc) => [npc.id, npc.display]));
     const everyNPC = new Map<string, NPC[]>();
     for (const npc of npcs) {
         everyNPC.set(npc.name, [...(everyNPC.get(npc.name) ?? []), npc]);
@@ -563,7 +568,7 @@ if (import.meta.main) {
         const onMap = spawns.get(mapID) ?? new Map<number, Spawn>();
         const others = [...onMap.values()];
         const bosses = matched.map(({ npcs: ids, encounter }): Boss => {
-            const boss: Boss = { npcs: ids, encounter };
+            const boss: Boss = { npcs: ids, encounter, display: displays.get(ids[0]) };
             const spot = drawn ? SPOTS[encounter] : undefined;
             if (spot && !floors[spot[0] - 1]) {
                 throw new Error(`encounter ${encounter}: ${map.MapName_lang} has no level ${spot[0]}`);
