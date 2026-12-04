@@ -3658,10 +3658,19 @@ local function InNorthshire(position)
         and position.y < NORTHSHIRE.top + NORTHSHIRE.size
 end
 
+-- The client names maps in its own language: world.mapNames[mapID] is a map's name
+-- there, when it isn't MAPS' English one (a French client's "Marche de l'Ouest").
+world.mapNames = {}
+
 local function GetMapInfo(uiMapID)
     local map = MAPS[uiMapID]
     if map then
-        return { mapID = uiMapID, name = map.name, mapType = map.mapType, parentMapID = map.parentMapID }
+        return {
+            mapID = uiMapID,
+            name = world.mapNames[uiMapID] or map.name,
+            mapType = map.mapType,
+            parentMapID = map.parentMapID,
+        }
     end
 end
 

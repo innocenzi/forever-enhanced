@@ -2,7 +2,7 @@ local _, ns = ...
 
 ns:RegisterLocale("enUS", {
     ["interface.palette.title"] = "Command palette",
-    ["interface.palette.description"] = "Adds a key that opens a search box over windows, the interface's toggles, quests, bag items and options: Enter opens what you picked, and pressing the key again lists more actions for it.",
+    ["interface.palette.description"] = "Adds a key that opens a search box over windows, the interface's toggles, quests, maps, bag items and options: Enter opens what you picked, and pressing the key again lists more actions for it.",
     ["interface.palette.key"] = "Palette key",
     ["interface.palette.key.tooltip"] = "Sets the key that opens the palette, also found in Key Bindings. Right Click to clear it.",
     ["interface.palette.binding"] = "Command palette",
@@ -23,6 +23,7 @@ ns:RegisterLocale("enUS", {
     ["interface.palette.keys.escape"] = "Esc",
     ["interface.palette.actions.link"] = "Link to chat",
     ["interface.palette.actions.questLog"] = "Open Quest Details",
+    ["interface.palette.actions.map"] = "Show Map",
     ["interface.palette.actions.track"] = "Track Quest",
     ["interface.palette.actions.untrack"] = "Untrack Quest",
     ["interface.palette.actions.options"] = "Open in Options",
@@ -40,6 +41,9 @@ ns:RegisterLocale("enUS", {
     ["interface.palette.plugins.quests.tooltip"] = "Finds the quests in your quest log, by title or by text.",
     ["interface.palette.plugins.quests.placeholder"] = "Search your quest log",
     ["interface.palette.quests.complete"] = "Complete",
+    ["interface.palette.plugins.maps"] = "World map",
+    ["interface.palette.plugins.maps.tooltip"] = "Finds zones, cities and continents, by their name in the game's language or in English, and opens their map.",
+    ["interface.palette.plugins.maps.placeholder"] = "Search for a zone, a city or a continent",
     ["interface.palette.plugins.options"] = "Options",
     ["interface.palette.plugins.options.tooltip"] = "Finds Forever Enhanced's options and changes them right from the palette, and the game's, opening Options on them.",
     ["interface.palette.plugins.options.placeholder"] = "Search the options",
@@ -166,7 +170,7 @@ ns:RegisterLocale("enUS", {
 
 ns:RegisterLocale("frFR", {
     ["interface.palette.title"] = "Palette de commandes",
-    ["interface.palette.description"] = "Ajoute une touche qui ouvre une zone de recherche sur les fenêtres, les éléments de l’interface, les quêtes, les objets des sacs et les options : Entrée ouvre votre choix, et un nouvel appui sur la touche liste d’autres actions.",
+    ["interface.palette.description"] = "Ajoute une touche qui ouvre une zone de recherche sur les fenêtres, les éléments de l’interface, les quêtes, les cartes, les objets des sacs et les options : Entrée ouvre votre choix, et un nouvel appui sur la touche liste d’autres actions.",
     ["interface.palette.key"] = "Touche de la palette",
     ["interface.palette.key.tooltip"] = "Définit la touche qui ouvre la palette, aussi présente dans les Raccourcis. Clic droit pour l’effacer.",
     ["interface.palette.binding"] = "Palette de commandes",
@@ -185,6 +189,7 @@ ns:RegisterLocale("frFR", {
     ["interface.palette.keys.escape"] = "Échap",
     ["interface.palette.actions.link"] = "Lier dans la discussion",
     ["interface.palette.actions.questLog"] = "Ouvrir les détails de la quête",
+    ["interface.palette.actions.map"] = "Afficher la carte",
     ["interface.palette.actions.track"] = "Suivre quête",
     ["interface.palette.actions.untrack"] = "Désactiver le suivi de quête",
     ["interface.palette.actions.options"] = "Ouvrir dans les Options",
@@ -202,6 +207,9 @@ ns:RegisterLocale("frFR", {
     ["interface.palette.plugins.quests.tooltip"] = "Trouve les quêtes de votre journal des quêtes, par titre ou par texte.",
     ["interface.palette.plugins.quests.placeholder"] = "Chercher dans votre journal des quêtes",
     ["interface.palette.quests.complete"] = "Terminée",
+    ["interface.palette.plugins.maps"] = "Carte du monde",
+    ["interface.palette.plugins.maps.tooltip"] = "Trouve les zones, les villes et les continents, par leur nom dans la langue du jeu ou en anglais, et ouvre leur carte.",
+    ["interface.palette.plugins.maps.placeholder"] = "Chercher une zone, une ville ou un continent",
     ["interface.palette.plugins.options"] = "Options",
     ["interface.palette.plugins.options.tooltip"] = "Trouve les options de Forever Enhanced et les modifie directement depuis la palette, ainsi que celles du jeu, en ouvrant les Options dessus.",
     ["interface.palette.plugins.options.placeholder"] = "Chercher dans les options",

@@ -1,6 +1,6 @@
 ---
 name: game-data
-description: Regenerate and check Forever Enhanced's generated game data. Use when a content patch or new Forever build landed and generated data must be refreshed (`bun run professions`, `instances`, `icons`, `seamless`, `exploration`, `dungeons`, `dots`, `crates`, `food`, `cheapest`, `encyclopedia`); when following a new damage over time spell in `combat.dots` (`FOLLOWED` in `tools/dots.ts`); when measuring or re-measuring values in `modules/combat/dots/measured.lua`; when changing a generator in `tools/`; when changing the seamless map's zone shares or masks, or bumping its OpenMap commit; when bumping the encyclopedia's QuestieDB commit; or when regenerating the addon icon.
+description: Regenerate and check Forever Enhanced's generated game data. Use when a content patch or new Forever build landed and generated data must be refreshed (`bun run professions`, `instances`, `icons`, `maps`, `seamless`, `exploration`, `dungeons`, `dots`, `crates`, `food`, `cheapest`, `encyclopedia`); when following a new damage over time spell in `combat.dots` (`FOLLOWED` in `tools/dots.ts`); when measuring or re-measuring values in `modules/combat/dots/measured.lua`; when changing a generator in `tools/`; when changing the seamless map's zone shares or masks, or bumping its OpenMap commit; when bumping the encyclopedia's QuestieDB commit; or when regenerating the addon icon.
 ---
 
 # Generated game data
@@ -12,6 +12,7 @@ Never edit generated files by hand: change the generator and rerun it.
 | `bun run professions` | `tools/professions.ts` | `modules/professions/reagents/data.lua`, `modules/professions/skillups/data.lua` |
 | `bun run instances` | `tools/instances.ts` | `modules/quests/tracking/data.lua` |
 | `bun run icons` | `tools/icons.ts` | `modules/interface/macros/data.lua` |
+| `bun run maps` | `tools/maps.ts` | `modules/interface/palette/data.lua` |
 | `bun run seamless` | `tools/seamless.ts` | `modules/map/seamless/data.lua`, `modules/map/seamless/media/` |
 | `bun run exploration` | `tools/exploration.ts` | `modules/map/exploration/data.lua` |
 | `bun run dungeons` | `tools/dungeons.ts` | `modules/map/dungeons/data.lua` |
@@ -36,7 +37,7 @@ Never edit generated files by hand: change the generator and rerun it.
 
 ## Refresh after a content patch
 
-1. Run `bun run professions`, `bun run instances`, `bun run icons`, `bun run seamless`, `bun run exploration`, `bun run dots`, `bun run crates`, `bun run food`, `bun run cheapest`, `bun run encyclopedia`, `bun run dungeons` (after the encyclopedia: it reads its output).
+1. Run `bun run professions`, `bun run instances`, `bun run icons`, `bun run maps`, `bun run seamless`, `bun run exploration`, `bun run dots`, `bun run crates`, `bun run food`, `bun run cheapest`, `bun run encyclopedia`, `bun run dungeons` (after the encyclopedia: it reads its output).
 2. `git diff --stat`: every generated header names the new build.
 3. Review each `data.lua` diff, and the encyclopedia's `encyclopedia/*.lua`:
    - Expected: changed values, a few entries added or removed (recipes, ranks, talents).

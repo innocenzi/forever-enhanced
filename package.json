@@ -15,6 +15,7 @@
     "icons": "bun run tools/icons.ts",
     "instances": "bun run tools/instances.ts",
     "lint": "stylua --check core modules tests debug encyclopedia",
+    "maps": "bun run tools/maps.ts",
     "professions": "bun run tools/professions.ts",
     "release": "bumpp",
     "seamless": "bun run tools/seamless.ts",

@@ -884,6 +884,70 @@ test("Enter opens the map of a quest the tracker doesn't show", function(world)
     expect(world.openWorldMapCalls[1].hardware, "from the key press")
 end)
 
+-- The world map ----------------------------------------------------------------------
+
+test("the world map plugin lists the world map's maps after its prefix, by name", function(world)
+    Open(world)
+    world:Type("*")
+    equal(
+        table.concat(Results(world), " "),
+        "maps:947 maps:2 maps:10 maps:1 maps:11 maps:6 maps:5",
+        "Azeroth, the continents, the zones and the city: not the dungeon, nor the map inside a zone"
+    )
+    local row = Palette(world).Window:GetRows()[2]
+    equal(row.Name:GetText(), "Durotar", "its name")
+    equal(row.Subtitle:GetText(), "Kalimdor", "its continent")
+end)
+
+test("Enter opens the world map on a zone found in every search, from the key press", function(world)
+    Open(world)
+    world:Type("westf")
+    equal(Results(world)[1], "maps:5", "in every search")
+    world:PressKey(KEY)
+    equal(
+        Palette(world).Actions:GetTitles()[1],
+        world.L["interface.palette.actions.map"],
+        "Enter's action: opening its map"
+    )
+    Enter(world)
+    equal(#world.openWorldMapCalls, 1, "the map opened")
+    equal(world.openWorldMapCalls[1].mapID, 5, "on the zone")
+    expect(world.openWorldMapCalls[1].hardware, "from the key press")
+    equal(WorldMapFrame:GetMapID(), 5, "Blizzard's map shows it")
+    expect(not IsOpen(world), "closed")
+end)
+
+test("a map is found by its English name too, which then says why it's listed", function(world)
+    world.mapNames[5] = "Marche de l'Ouest"
+    Palette(world).MapNames[5] = "Westfall"
+    Open(world)
+    world:Type("*westfall")
+    equal(table.concat(Results(world), " "), "maps:5", "by its English name")
+    local row = Palette(world).Window:GetRows()[1]
+    equal(row.Name:GetText(), "Marche de l'Ouest", "named in the client's language")
+    equal(row.Subtitle:GetText(), "Westfall", "its English name, which found it")
+
+    Reopen(world)
+    world:Type("*marche")
+    equal(table.concat(Results(world), " "), "maps:5", "by its name")
+    equal(Palette(world).Window:GetRows()[1].Subtitle:GetText(), "Eastern Kingdoms", "its continent")
+end)
+
+test("the world map plugin's options: in every search, after an asterisk", function(world)
+    equal(world:Setting("interface.palette.maps"):GetValue(), "root", "in every search")
+    equal(world:Setting("interface.palette.mapsPrefix"):GetValue(), "*", "its prefix")
+    equal(world:Setting("interface.palette.maps").name, world.L["interface.palette.plugins.maps"], "its title")
+end)
+
+test("the generated English names cover the world map's zones", function(world)
+    local names = Palette(world).MapNames
+    equal(names[1436], "Westfall", "Westfall")
+    equal(names[1427], "Searing Gorge", "Searing Gorge")
+    equal(names[1453], "Stormwind City", "a city")
+    equal(names[1415], "Eastern Kingdoms", "a continent")
+    equal(names[947], "Azeroth", "the world")
+end)
+
 test("a quest is tracked or untracked from its actions, the palette left open", function(world)
     UseQuests(world)
     Open(world)
@@ -1153,8 +1217,8 @@ end)
 test("Enter casts a spell found in every search, from the key press", function(world)
     UseMage(world)
     Open(world)
-    -- Stormwind, Hurlevent.
-    world:Type(C_Spell.GetSpellName(3561):match("(%S+)$"))
+    -- Teleport, Téléportation (its city's name finds the city's map first).
+    world:Type(C_Spell.GetSpellName(3561):match("^([^:%s]+)"))
     equal(Results(world)[1], "spells:3561", "found by a word of its name")
     Enter(world)
     equal(table.concat(world.casts, ", "), C_Spell.GetSpellName(3561), "cast")

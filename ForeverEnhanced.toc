@@ -205,6 +205,7 @@ modules\interface\macros\save.lua
 modules\interface\macros\labels.lua
 modules\interface\palette\feature.lua
 modules\interface\palette\locales.lua
+modules\interface\palette\data.lua
 modules\interface\palette\blizzard.lua
 modules\interface\palette\store.lua
 modules\interface\palette\search.lua
@@ -214,6 +215,7 @@ modules\interface\palette\actions.lua
 modules\interface\palette\clicks.lua
 modules\interface\palette\plugins\commands.lua
 modules\interface\palette\plugins\quests.lua
+modules\interface\palette\plugins\maps.lua
 modules\interface\palette\plugins\options.lua
 modules\interface\palette\plugins\bags.lua
 modules\interface\palette\plugins\spells.lua
