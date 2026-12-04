@@ -20,6 +20,14 @@
 //              spell, deprecated Classic items, are not teaching).
 //   quests     quest_template's RewSpell (the spell, or one teaching it) and RewSpellCast
 //              (only a spell teaching it: a buff cast on the player isn't learned).
+// Forever changed some quests' rewards (Badlands Reagent Run II teaches its own Greater
+// Mender's Potion, not Classic's Restorative Potion) and its own quests are unknown to
+// CMaNGOS: a quest whose Wowhead page was read (`bun run wowhead quests`) and lists a spell
+// CMaNGOS doesn't reward it with takes its reward spells from that page instead (the spells
+// its Rewards section lists: the spell, or one teaching it). A page shows one spell where
+// the reward teaches several (Path of Defense: Defensive Stance, not Taunt and Sunder Armor
+// with it), and none for some rewards: a page listing only spells CMaNGOS has, or none,
+// leaves CMaNGOS's.
 // Recipes' products and reagents are Forever's (SpellEffect's CREATE_ITEM, SpellReagents).
 
 import { integer, parseCsv, type Row } from "../wago";
@@ -139,6 +147,8 @@ export function collectSpells(
     rows: SpellRows,
     kept: Kept,
     isPlaceholder: (name: string) => boolean,
+    /** The spells Wowhead's page of a quest lists as its rewards, for each quest page read. */
+    wowheadRewards: Map<number, number[]>,
 ): Spells {
     const counts: Counts = {};
 
@@ -279,18 +289,45 @@ export function collectSpells(
         }
     }
 
-    // Quest rewards.
-    const questsOf = new Map<number, number[]>();
+    // Quest rewards: CMaNGOS's (Classic's), then Wowhead's (Forever's) in their place for
+    // the quests whose page lists a spell CMaNGOS doesn't.
+    const rewardsOf = new Map<number, number[]>();
     for (const row of rows.quests) {
         const quest = Number(row.entry);
         if (!kept.quests.has(quest)) {
             continue;
         }
-        const spells = [
+        const spells = sorted([
             ...(Number(row.RewSpell) > 0 ? teaches(Number(row.RewSpell), true) : []),
             ...(Number(row.RewSpellCast) > 0 ? teaches(Number(row.RewSpellCast), false) : []),
-        ];
-        for (const spell of sorted(spells)) {
+        ]);
+        if (spells.length > 0) {
+            rewardsOf.set(quest, spells);
+        }
+    }
+    for (const [quest, listed] of wowheadRewards) {
+        if (!kept.quests.has(quest)) {
+            continue;
+        }
+        const spells = sorted(listed.flatMap((spell) => teaches(spell, true)));
+        const classic = rewardsOf.get(quest) ?? [];
+        if (spells.length === 0) {
+            if (classic.length > 0) {
+                count(counts, "quests whose reward Wowhead doesn't show");
+            }
+        } else if (spells.every((spell) => classic.includes(spell))) {
+            count(counts, "quests whose reward Wowhead confirms");
+        } else {
+            count(counts, classic.length > 0 ? "quests whose reward Wowhead changes" : "quests Wowhead gives a reward");
+            rewardsOf.set(quest, spells);
+        }
+    }
+    const questsOf = new Map<number, number[]>();
+    for (const [quest, spells] of rewardsOf) {
+        if (!wowheadRewards.has(quest)) {
+            count(counts, "quests whose reward is CMaNGOS's alone");
+        }
+        for (const spell of spells) {
             listOf(questsOf, spell).push(quest);
         }
     }

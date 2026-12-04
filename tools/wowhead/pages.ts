@@ -1,5 +1,6 @@
 // Wowhead's pages as tools/wowhead.ts caches them, for the generators to read without
-// Playwright: tools/.cache/wowhead/<kind>/<id>.json, one WowheadPage each.
+// Playwright: tools/.cache/wowhead/<kind>/<id>.json, one WowheadPage each, and its list of
+// every quest (tools/.cache/wowhead/quests.json, a QuestList).
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -20,7 +21,21 @@ export type WowheadPage = {
     tabs: Record<string, Row[]>;
     /** An NPC's model (its CreatureDisplayInfo ID: its "View in 3D" button's), when it has one. */
     displayID?: number;
+    /** A quest's rewards as its page shows them ("You will learn", "You will receive"...). */
+    rewards?: QuestRewards;
 };
+
+/** What a quest page's Rewards section links to: spells (learned, or cast on the player) and items. */
+export type QuestRewards = { spells: number[]; items: number[] };
+
+/**
+ * Wowhead's quest list (`bun run wowhead quests`): a row per quest (`itemrewards` and
+ * `itemchoices`, [item, count] pairs; money, xp, reprewards...), and the quests its
+ * "Spell rewarded" filter lists, whose pages hold the spell.
+ */
+export type QuestList = { fetchedAt: string; quests: Row[]; spellRewarded: number[] };
+
+export const QUEST_LIST = path.join(CACHE, "quests.json");
 
 export const pageFile = (kind: Kind, id: number) => path.join(CACHE, kind, `${id}.json`);
 
@@ -42,6 +57,18 @@ export function cachedPages(kind: Kind): Map<number, WowheadPage> {
         }
     }
     return pages;
+}
+
+/** The cached quest list, or undefined when it was never read. */
+export function questList(): QuestList | undefined {
+    return existsSync(QUEST_LIST) ? (JSON.parse(readFileSync(QUEST_LIST, "utf8")) as QuestList) : undefined;
+}
+
+/** The items a quest list row rewards: those given and those to choose from, each once, by ID. */
+export function rewardItems(row: Row): number[] {
+    const pairs = [row.itemrewards, row.itemchoices].flatMap((list) => (Array.isArray(list) ? list : []));
+    const items = pairs.map((pair) => Number(Array.isArray(pair) ? pair[0] : 0)).filter((item) => item > 0);
+    return [...new Set(items)].sort((a, b) => a - b);
 }
 
 /** A loot tab's chance (0 to 1) for one of its rows: count out of outof, when both are there. */

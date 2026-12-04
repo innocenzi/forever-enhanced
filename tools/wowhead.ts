@@ -27,20 +27,38 @@
 //                                           are Forever's own, unknown to CMaNGOS), dungeon
 //                                           and raid bosses first, then quest givers and
 //                                           enders: an NPC page keeps its model (displayID)
+//   bun run wowhead quests                  the list of every quest (its quest list filtered
+//                                           by ID, a range a page: each row holds the
+//                                           quest's item rewards), the quests its "Spell
+//                                           rewarded" filter lists, then the pages of those
+//                                           and of the quests the encyclopedia has a reward
+//                                           spell for (encyclopedia/quests.lua): a quest
+//                                           page keeps what its Rewards section links to
 //   options: --refresh (read cached pages again), --delay <seconds> between pages
 //            (default 5, at least 2), each wait random within a quarter of it either way,
 //            --limit <count> pages at most, --headless (Cloudflare usually refuses it)
 //
 // A refusal (403, 405, 429, any status but 200 or 404) stops the run at once.
 //
-// Cached as tools/.cache/wowhead/<kind>/<id>.json (WowheadPage); tools/wowhead/pages.ts reads
-// them back for the generators.
+// Cached as tools/.cache/wowhead/<kind>/<id>.json (WowheadPage) and, for the quest list,
+// tools/.cache/wowhead/quests.json (QuestList); tools/wowhead/pages.ts reads them back for
+// the generators.
 
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { type BrowserContext, chromium, type Page, type Response } from "playwright";
-import { CACHE, type Kind, pageFile, type Row, type WowheadPage } from "./wowhead/pages";
+import {
+    CACHE,
+    type Kind,
+    pageFile,
+    QUEST_LIST,
+    type QuestList,
+    questList,
+    type QuestRewards,
+    type Row,
+    type WowheadPage,
+} from "./wowhead/pages";
 
 const SITE = "https://www.wowhead.com";
 const BRANCH = "forever";
@@ -58,6 +76,16 @@ const SKIPPED_TABS = new Set(["comments", "screenshots", "videos", "videos-engli
 const SKIPPED_FIELDS = new Set(["envChange", "itemSeasonPhaseData"]);
 // The item list filter "Obtained through fishing: Yes".
 const FISHED_FILTER = "69;1;0";
+// The quest list filters: "Spell rewarded: Yes", and "ID >= from" with "ID < to".
+const SPELL_REWARDED_FILTER = "4;1;0";
+const questRangeFilter = (from: number, to: number) => `30:30;2:5;${from}:${to}`;
+// How many rows Wowhead lists on one page at most: a list that long is cut short.
+const LIST_CAP = 1000;
+// How many of the encyclopedia's quests one ID range spans: well under LIST_CAP, Wowhead
+// listing some the encyclopedia leaves out.
+const QUESTS_PER_RANGE = 500;
+// Above every quest ID.
+const QUEST_ID_END = 1 << 20;
 // How long the user has to pass a check shown in the window.
 const CHECK_TIMEOUT = 5 * 60_000;
 // How far each wait between pages may land from --delay, either way, as a share of it.
@@ -207,6 +235,29 @@ function parseDisplayID(html: string, id: number): number | undefined {
     return displayID > 0 ? displayID : undefined;
 }
 
+/**
+ * A quest page's rewards: the spells and items its Rewards section lists (each an icon
+ * table under "You will learn", "You will receive"...; a spell cast on the player reads
+ * "You will learn" too). The section ends at the next heading (Gains: experience, reputation).
+ */
+function parseRewards(html: string): QuestRewards {
+    const spells = new Set<number>();
+    const items = new Set<number>();
+    const heading = /<h2[^>]*>Rewards<\/h2>/.exec(html);
+    if (heading) {
+        const start = heading.index + heading[0].length;
+        const next = html.indexOf("<h2", start);
+        const section = html.slice(start, next < 0 ? undefined : next);
+        for (const [table] of section.matchAll(/<table class="icontab[^"]*">[\s\S]*?<\/table>/g)) {
+            for (const [, kind, id] of table.matchAll(/href="[^"]*\/(spell|item)=(\d+)/g)) {
+                (kind === "spell" ? spells : items).add(Number(id));
+            }
+        }
+    }
+    const byID = (a: number, b: number) => a - b;
+    return { spells: [...spells].sort(byID), items: [...items].sort(byID) };
+}
+
 const titleOf = (html: string) =>
     (/<title>([^<]*)<\/title>/.exec(html)?.[1] ?? "").replace(/&amp;/g, "&").replace(/&#0?39;/g, "'").trim();
 
@@ -243,6 +294,10 @@ type Options = { refresh: boolean; delay: number; limit: number; headless: boole
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// The wait between two pages: random, within a quarter of --delay either way (3.75 to
+// 6.25 s by default), so no fixed beat.
+const pause = (options: Options) => sleep(options.delay * (1 - JITTER + Math.random() * JITTER * 2) * 1000);
+
 const isCheck = (html: string) => CHECK_TITLE.test(titleOf(html));
 
 /** Reads the pages of `ids` not cached yet (all with --refresh), one at a time. */
@@ -257,8 +312,7 @@ async function readPages(page: Page, kind: Kind, ids: number[], options: Options
     const started = Date.now();
     for (const [index, id] of pages.entries()) {
         if (index > 0) {
-            // Random, within a quarter of --delay either way (3.75 to 6.25 s by default): no fixed beat.
-            await sleep(options.delay * (1 - JITTER + Math.random() * JITTER * 2) * 1000);
+            await pause(options);
         }
         const url = `${SITE}/${BRANCH}/${kind}=${id}`;
         let status = await open(page, url);
@@ -296,10 +350,17 @@ async function readPages(page: Page, kind: Kind, ids: number[], options: Options
         if (found && kind === "npc") {
             result.displayID = parseDisplayID(html, id);
         }
+        if (found && kind === "quest") {
+            result.rewards = parseRewards(html);
+        }
         await writeFile(pageFile(kind, id), `${JSON.stringify(result)}\n`);
         const summary = Object.entries(result.tabs).map(([tab, rows]) => `${tab} ${rows.length}`);
         if (kind === "npc") {
             summary.unshift(result.displayID ? `display ${result.displayID}` : "no display");
+        }
+        if (result.rewards) {
+            const { spells, items } = result.rewards;
+            summary.unshift(`spells ${spells.join(" ") || "none"}`, `items ${items.join(" ") || "none"}`);
         }
         console.log(`${line}: ${found ? summary.join(", ") || "no tabs" : `not found (${status})`}`);
         if ((index + 1) % 50 === 0 && index + 1 < pages.length) {
@@ -309,19 +370,103 @@ async function readPages(page: Page, kind: Kind, ids: number[], options: Options
     }
 }
 
-/** The items a filtered item list shows (at most the 1,000 Wowhead lists on one page). */
-async function listItems(page: Page, filter: string): Promise<number[]> {
-    const url = `${SITE}/${BRANCH}/items?filter=${filter}`;
+/** The rows a filtered list shows (at most the 1,000 Wowhead lists on one page; none: no list). */
+async function listRows(page: Page, list: "items" | "quests", filter: string): Promise<Row[]> {
+    const url = `${SITE}/${BRANCH}/${list}?filter=${filter}`;
     const status = await open(page, url);
     if (status !== 200) {
         throw new Error(`${url}: ${status}`);
     }
     const tabs = await readTabs(page);
-    const ids = (tabs.items ?? []).map((row) => Number(row.id)).filter((id) => id > 0);
-    if (ids.length >= 1000) {
-        console.warn(`${url}: 1,000 items or more, the rest left out (narrow the filter)`);
+    return (tabs[list] ?? []).filter((row) => Number(row.id) > 0);
+}
+
+/** The items a filtered item list shows. */
+async function listItems(page: Page, filter: string): Promise<number[]> {
+    const ids = (await listRows(page, "items", filter)).map((row) => Number(row.id));
+    if (ids.length >= LIST_CAP) {
+        console.warn(`items?filter=${filter}: 1,000 items or more, the rest left out (narrow the filter)`);
     }
     return [...new Set(ids)].sort((a, b) => a - b);
+}
+
+// The encyclopedia's quests (its generated quests.lua, database.lua's QUESTS lines): their
+// IDs, and those it has a reward spell for.
+const QUESTS_FILE = path.join(import.meta.dir, "..", "encyclopedia", "quests.lua");
+const QUEST_FIELDS = { rewardSpells: 17 };
+
+async function encyclopediaQuests(): Promise<{ ids: number[]; teaching: number[] }> {
+    const lua = await readFile(QUESTS_FILE, "utf8");
+    const block = /Encyclopedia\.Data\.QUESTS = \[=+\[\n([\s\S]*?)\]=+\]/.exec(lua)?.[1];
+    if (!block) {
+        throw new Error(`${QUESTS_FILE}: no QUESTS block (bun run encyclopedia first)`);
+    }
+    const ids: number[] = [];
+    const teaching: number[] = [];
+    for (const line of block.split("\n")) {
+        const fields = line.split("\t");
+        const id = Number(fields[0]);
+        if (id > 0) {
+            ids.push(id);
+            if (fields[QUEST_FIELDS.rewardSpells]) {
+                teaching.push(id);
+            }
+        }
+    }
+    const byID = (a: number, b: number) => a - b;
+    return { ids: ids.sort(byID), teaching: teaching.sort(byID) };
+}
+
+/**
+ * Every quest Wowhead lists, by ID: its quest list filtered by ID, a range a page, each
+ * range starting every QUESTS_PER_RANGE quests of the encyclopedia (`known`, ascending) so
+ * none comes back cut short; one that does is read again in two halves.
+ */
+async function listQuests(page: Page, known: number[], options: Options): Promise<Row[]> {
+    const starts = known.filter((_, index) => index > 0 && index % QUESTS_PER_RANGE === 0);
+    const bounds = [0, ...starts, QUEST_ID_END];
+    const ranges = bounds.slice(1).map((to, index): [number, number] => [bounds[index], to]);
+    const quests = new Map<number, Row>();
+    for (let read = 0; ranges.length > 0; read++) {
+        const [from, to] = ranges.shift()!;
+        if (read > 0) {
+            await pause(options);
+        }
+        const rows = await listRows(page, "quests", questRangeFilter(from, to));
+        if (rows.length >= LIST_CAP) {
+            if (to - from < 2) {
+                throw new Error(`quest ${from}: ${rows.length} rows`);
+            }
+            const middle = Math.floor((from + to) / 2);
+            console.log(`  quests ${from} to ${to}: ${rows.length} or more, read in two halves`);
+            ranges.unshift([from, middle], [middle, to]);
+            continue;
+        }
+        console.log(`  quests ${from} to ${to}: ${rows.length} (${ranges.length} ranges left)`);
+        for (const row of rows) {
+            quests.set(Number(row.id), row);
+        }
+    }
+    return [...quests.values()].sort((a, b) => Number(a.id) - Number(b.id));
+}
+
+/** The quest list: the cached one, else (and with --refresh) read from Wowhead and cached. */
+async function readQuestList(page: Page, known: number[], options: Options): Promise<QuestList> {
+    const cached = options.refresh ? undefined : questList();
+    if (cached) {
+        return cached;
+    }
+    const quests = await listQuests(page, known, options);
+    await pause(options);
+    const rewarding = await listRows(page, "quests", SPELL_REWARDED_FILTER);
+    if (rewarding.length >= LIST_CAP) {
+        throw new Error("1,000 quests or more reward a spell: the list is cut short");
+    }
+    const spellRewarded = rewarding.map((row) => Number(row.id)).sort((a, b) => a - b);
+    const list: QuestList = { fetchedAt: new Date().toISOString(), quests, spellRewarded };
+    await writeFile(QUEST_LIST, `${JSON.stringify(list)}\n`);
+    await pause(options);
+    return list;
 }
 
 // The encyclopedia's NPCs (its generated npcs.lua, database.lua's NPCS lines) without a
@@ -394,15 +539,17 @@ function parseArgs(argv: string[]): { command: string; ids: number[]; options: O
 
 async function main() {
     const { command, ids, options } = parseArgs(process.argv.slice(2));
-    const listed = command === "fished" || command === "faces";
-    if (!["item", "npc", "object", "quest", "fished", "faces"].includes(command) || (!listed && ids.length === 0)) {
+    const listed = command === "fished" || command === "faces" || command === "quests";
+    const commands = ["item", "npc", "object", "quest", "fished", "faces", "quests"];
+    if (!commands.includes(command) || (!listed && ids.length === 0)) {
         console.log(
-            "usage: bun run wowhead <item|npc|object|quest> <id>... | fished | faces [--refresh] [--delay s] [--limit n] [--headless]",
+            "usage: bun run wowhead <item|npc|object|quest> <id>... | fished | faces | quests [--refresh] [--delay s] [--limit n] [--headless]",
         );
         process.exit(1);
     }
-    // Read before the browser opens: a missing npcs.lua stops the run there.
+    // Read before the browser opens: a missing npcs.lua or quests.lua stops the run there.
     const faceless = command === "faces" ? await facelessNpcs() : [];
+    const known = command === "quests" ? await encyclopediaQuests() : { ids: [], teaching: [] };
     const context = await openBrowser(options.headless);
     try {
         const page = context.pages()[0] ?? (await context.newPage());
@@ -425,6 +572,17 @@ async function main() {
             await readPages(page, "item", fished, options);
         } else if (command === "faces") {
             await readPages(page, "npc", faceless, options);
+        } else if (command === "quests") {
+            const list = await readQuestList(page, known.ids, options);
+            // The quests Wowhead says reward a spell, then those only the encyclopedia does
+            // (CMaNGOS's Classic rewards: their pages say whether Forever kept them).
+            const rewarded = new Set(list.spellRewarded);
+            const others = known.teaching.filter((id) => !rewarded.has(id));
+            console.log(
+                `quests: ${list.quests.length} listed, ${rewarded.size} rewarding a spell,` +
+                    ` ${others.length} more the encyclopedia has a reward spell for`,
+            );
+            await readPages(page, "quest", [...list.spellRewarded, ...others], options);
         } else {
             await readPages(page, command as Kind, ids, options);
         }

@@ -62,11 +62,12 @@
 // unnamed (the client names them at run time), with their skill line (SKILLS, its French
 // name in NAMES), classes, level, the trainers teaching them and their cost (CMaNGOS's
 // npc_trainer, through Classic Era's client's teaching spells, CLASSIC_ERA_BUILD), the
-// items teaching them (Forever's ItemEffect), the quests rewarding them (CMaNGOS's
-// quest_template), and a recipe's product and reagents. Items, NPCs and quests link back
-// (createdBy, teaches, reagentFor, rewardSpells); items also name the quests whose
-// objectives need them (requiredFor), and quests the quests they open (unlocks: those
-// listing them as previous or previousAny, and their next), for quest chains.
+// items teaching them (Forever's ItemEffect), the quests rewarding them (Wowhead's quest
+// pages, see below, else CMaNGOS's quest_template), and a recipe's product and reagents.
+// Items, NPCs and quests link back (createdBy, teaches, reagentFor, rewardSpells); items
+// also name the quests whose objectives need them (requiredFor), and quests the quests
+// they open (unlocks: those listing them as previous or previousAny, and their next), for
+// quest chains.
 //
 // Wowhead's Forever pages, read beforehand into tools/.cache/wowhead (`bun run wowhead
 // fished`, with Wowhead's permission), give where items are fished on Forever itself: for an
@@ -74,7 +75,12 @@
 // catches there) replace CMaNGOS's. Without that cache, CMaNGOS's alone are written (the run
 // says how many came from each). NPC pages (`bun run wowhead faces`) give the models of NPCs
 // CMaNGOS doesn't know (Forever's own) or whose CMaNGOS model Forever lacks: an NPC's
-// display is CMaNGOS's, else Wowhead's, when Forever's CreatureDisplayInfo has it.
+// display is CMaNGOS's, else Wowhead's, when Forever's CreatureDisplayInfo has it. Its quest
+// list and quest pages (`bun run wowhead quests`) give Forever's own quest rewards, which
+// differ from Classic's here and there: a quest the list has takes its item rewards from
+// it (those given and those to choose from) in place of QuestieDB's, and a quest whose
+// page lists a spell CMaNGOS doesn't reward it with its reward spells from that page
+// (encyclopedia/spells.ts).
 //
 //   bun run encyclopedia                     latest Forever (wowf) build
 //   bun run encyclopedia --build 1.60.1.71139
@@ -97,7 +103,13 @@ import {
     usualCost,
 } from "./encyclopedia/spells";
 import { buildArgument, cached, integer, latestBuild, parseCsv, type Row, table } from "./wago";
-import { cachedPages, chance as wowheadChance, type Row as WowheadRow } from "./wowhead/pages";
+import {
+    cachedPages,
+    questList,
+    rewardItems,
+    chance as wowheadChance,
+    type Row as WowheadRow,
+} from "./wowhead/pages";
 
 const QUESTIEDB_COMMIT = "0288caa3f15f8639540d5d90ffe90db25d350033";
 
@@ -895,9 +907,16 @@ type Context = {
     wowheadDisplays: Map<number, number>;
     /** Where each NPC's display came from, or that it has none. */
     faces: Counts;
+    /** Wowhead's quest rewards (its cached quest list and quest pages). */
+    wowheadQuests: WowheadQuests;
+    /** Where each quest's item rewards came from, and how Wowhead's differ from QuestieDB's. */
+    rewards: Counts;
     /** The NPCs the Dungeon Journal addon lists each item under (journalDroppers). */
     journal: Map<number, number[]>;
 };
+
+/** Wowhead's quest rewards: the items its list gives each quest, the spells each page read lists. */
+type WowheadQuests = { items: Map<number, number[]>; spells: Map<number, number[]> };
 
 /** The entries written. */
 type Kept = { items: Set<number>; quests: Set<number>; npcs: Set<number>; objects: Set<number> };
@@ -1024,6 +1043,37 @@ function journalDroppers(dump: Dump, bosses: JournalBoss[], counts: Counts): Map
     return new Map([...droppers].map(([item, npcs]) => [item, sorted([...npcs])]));
 }
 
+/**
+ * The quests rewarding each item, ascending: Wowhead's rewards (Forever's own) for the
+ * quests its list has, QuestieDB's for the others.
+ */
+function rewardingQuests(ctx: Context, items: Set<number>, quests: Set<number>): Map<number, number[]> {
+    const questie = new Map<number, number[]>();
+    for (const [id, item] of entries(ctx.dump.items)) {
+        if (items.has(id)) {
+            for (const quest of idList(quests, item.questRewards)) {
+                listOf(questie, quest).push(id);
+            }
+        }
+    }
+    const rewardFrom = new Map<number, number[]>();
+    for (const quest of sorted([...quests])) {
+        const listed = ctx.wowheadQuests.items.get(quest);
+        const known = questie.get(quest) ?? [];
+        const rewards = listed ? idList(items, listed, ctx.dropped, "items") : known;
+        count(ctx.rewards, rewards.length === 0 ? "none" : listed ? "from Wowhead" : "from QuestieDB");
+        const added = rewards.some((item) => !known.includes(item));
+        const removed = known.some((item) => !rewards.includes(item));
+        if (added || removed) {
+            count(ctx.rewards, added && removed ? "Wowhead changes" : added ? "Wowhead adds to" : "Wowhead takes from");
+        }
+        for (const item of rewards) {
+            listOf(rewardFrom, item).push(quest);
+        }
+    }
+    return rewardFrom;
+}
+
 function collectRelations(ctx: Context, items: Set<number>, quests: Set<number>): Relations {
     const npcs = idSet(ctx.dump.npcs);
     const objects = idSet(ctx.dump.objects);
@@ -1040,6 +1090,7 @@ function collectRelations(ctx: Context, items: Set<number>, quests: Set<number>)
             listOf(into, id).push(itemID);
         }
     };
+    const rewardFrom = rewardingQuests(ctx, items, quests);
     for (const [id, item] of entries(ctx.dump.items)) {
         if (!items.has(id)) {
             continue;
@@ -1074,7 +1125,7 @@ function collectRelations(ctx: Context, items: Set<number>, quests: Set<number>)
             inObjects: idList(objects, item.objectDrops).filter((object) => object !== FISHING_BOBBER),
             inItems: idList(items, item.itemDrops),
             soldBy: idList(npcs, item.vendors),
-            rewardFrom: idList(quests, item.questRewards),
+            rewardFrom: rewardFrom.get(id) ?? [],
             startsQuest: idList(quests, item.startQuest),
             fished: item.objectDrops?.includes(FISHING_BOBBER) ?? false,
         };
@@ -1611,6 +1662,7 @@ type Output = {
     qualities: Counts;
     fishing: Counts;
     faces: Counts;
+    rewards: Counts;
     /** The Dungeon Journal's bosses read, and those left out. */
     journal: Counts;
     spells: Counts;
@@ -1625,6 +1677,7 @@ function generate(
     cmangos: Cmangos,
     wowheadFishing: Map<number, WowheadRow[]>,
     wowheadDisplays: Map<number, number>,
+    wowheadQuests: WowheadQuests,
     journal: JournalBoss[],
     header: string,
 ): Output {
@@ -1643,6 +1696,8 @@ function generate(
         fishing: {},
         wowheadDisplays,
         faces: {},
+        wowheadQuests,
+        rewards: {},
         journal: journalDroppers(dump, journal, journalCounts),
     };
     const sparse = new Map(parseCsv(tables.itemSparse).map((row) => [integer(row, "ID"), row]));
@@ -1656,7 +1711,7 @@ function generate(
         npcs: selectNpcs(ctx, quests, relations, places.npcs),
         objects: selectObjects(ctx, quests, relations, places.objects),
     };
-    const spells = collectSpells(tables, cmangos.spellRows, kept, isPlaceholder);
+    const spells = collectSpells(tables, cmangos.spellRows, kept, isPlaceholder, wowheadQuests.spells);
 
     const itemsOut = itemLines(ctx, kept, relations, sparse, spells);
     itemsOut.leftOut.forEach((id) => kept.items.delete(id));
@@ -1724,7 +1779,7 @@ function generate(
         "quest categories": sortLines.length,
         "frFR names": names.length,
     };
-    const { dropped, chances, qualities, fishing, faces } = ctx;
+    const { dropped, chances, qualities, fishing, faces, rewards } = ctx;
     return {
         files,
         counts,
@@ -1733,6 +1788,7 @@ function generate(
         qualities,
         fishing,
         faces,
+        rewards,
         journal: journalCounts,
         spells: spells.counts,
         quests: questsOut.counted,
@@ -1895,9 +1951,22 @@ if (import.meta.main) {
             wowheadDisplays.set(id, page.displayID);
         }
     }
+    // Wowhead's quest rewards: the items of every quest its list has, the spells of each
+    // quest page read (`bun run wowhead quests` caches both).
+    const wowheadQuests: WowheadQuests = { items: new Map(), spells: new Map() };
+    for (const row of questList()?.quests ?? []) {
+        wowheadQuests.items.set(Number(row.id), rewardItems(row));
+    }
+    for (const [id, page] of cachedPages("quest")) {
+        if (page.rewards) {
+            wowheadQuests.spells.set(id, page.rewards.spells);
+        }
+    }
     const wowheadParts = [
         wowheadFishing.size > 0 ? `fishing, ${wowheadFishing.size} items` : "",
         wowheadDisplays.size > 0 ? `faces, ${wowheadDisplays.size} NPCs` : "",
+        wowheadQuests.items.size > 0 ? `item rewards, ${wowheadQuests.items.size} quests` : "",
+        wowheadQuests.spells.size > 0 ? `reward spells, ${wowheadQuests.spells.size} quests` : "",
     ].filter((part) => part !== "");
     const wowhead = wowheadParts.length > 0 ? `, Wowhead (${wowheadParts.join("; ")})` : "";
     const header =
@@ -1906,12 +1975,13 @@ if (import.meta.main) {
         ` QuestieDB (${questie})${wowhead}, the Dungeon Journal addon's boss loot (${DUNGEONJOURNAL_VERSION})` +
         ` and CMaNGOS (${mangos}). Do not edit.`;
     const journal = await journalBosses(repoRoot, refresh);
-    const { files, counts, dropped, chances, qualities, fishing, faces, spells, quests, unplaced, journal: journalCounts } = generate(
+    const { files, counts, dropped, chances, qualities, fishing, faces, rewards, spells, quests, unplaced, journal: journalCounts } = generate(
         dump,
         tables,
         cmangos,
         wowheadFishing,
         wowheadDisplays,
+        wowheadQuests,
         journal.bosses,
         header,
     );
@@ -1942,6 +2012,10 @@ if (import.meta.main) {
     console.log(`quests' tags and requirements: ${JSON.stringify(quests)}`);
     console.log(`fished items' places: ${JSON.stringify(fishing)}${wowheadFishing.size > 0 ? "" : " (no Wowhead pages cached: bun run wowhead fished)"}`);
     console.log(`NPCs' faces: ${JSON.stringify(faces)}${wowheadDisplays.size > 0 ? "" : " (no Wowhead pages cached: bun run wowhead faces)"}`);
+    console.log(`quests' item rewards: ${JSON.stringify(rewards)}${wowheadQuests.items.size > 0 ? "" : " (no Wowhead quest list cached: bun run wowhead quests)"}`);
+    if (wowheadQuests.spells.size === 0) {
+        console.log("quests' reward spells: CMaNGOS's alone (no Wowhead quest pages cached: bun run wowhead quests)");
+    }
     const unplacedAreas = [...unplaced]
         .map(([area, placed]): [number, number] => [area, placed.size])
         .sort((a, b) => b[1] - a[1] || a[0] - b[0])
