@@ -4,6 +4,11 @@
 -- *_DATA_LOAD_RESULT), the entry's record is merged again (the client names
 -- an item then) and drawn again, in the details and the results. An entry
 -- whose data fails to load is asked for once: it is drawn without it.
+--
+-- A page listing entries of which our database lacks what the client knows (a
+-- dungeon's drops, their quality) asks for them all (Load), nothing said
+-- meanwhile: each one's record is merged again as it loads, and the page drawn
+-- again, once a frame, while it is still the one shown.
 
 local _, ns = ...
 
@@ -30,28 +35,71 @@ function LoaderMixin:Wait(layout, id)
     return true
 end
 
-function LoaderMixin:OnLoaded(id, success)
-    if id ~= self.waiting then
+-- Asks for the data of those of `ids` that haven't loaded, for the page the
+-- details show: drawn again as they load.
+function LoaderMixin:Load(ids)
+    local shown = Encyclopedia.Details:GetShown()
+    self.page = shown and { kind = shown.kind, id = shown.id } or nil
+    for _, id in ipairs(ids) do
+        if not self.IsCached(id) and not self.failed[id] and not self.listed[id] then
+            self.listed[id] = true
+            self.Request(id)
+        end
+    end
+    if next(self.listed) then
+        self.listener:Start()
+    end
+end
+
+-- The page that listed entries now loaded is drawn again, if still shown: once
+-- a frame, as a list's entries load one after the other.
+function LoaderMixin:QueueRedraw()
+    if self.queued then
         return
     end
-    self.waiting = nil
-    self.listener:Stop()
+    self.queued = true
+    C_Timer.After(0, function()
+        self.queued = false
+        local page, shown = self.page, Encyclopedia.Details:GetShown()
+        if page and shown and shown.kind == page.kind and shown.id == page.id then
+            Encyclopedia.Details:Redraw()
+        end
+    end)
+end
+
+function LoaderMixin:OnLoaded(id, success)
+    local waited, listed = id == self.waiting, self.listed[id]
+    if not waited and not listed then
+        return
+    end
+    self.listed[id] = nil
+    if waited then
+        self.waiting = nil
+    end
+    if not self.waiting and not next(self.listed) then
+        self.listener:Stop()
+    end
     if not success then
         self.failed[id] = true
     end
     local kind = self.kind
     Encyclopedia.Sources:Forget(kind, id)
-    local shown = Encyclopedia.Details:GetShown()
-    if shown and shown.kind == kind and shown.id == id then
-        Encyclopedia.Details:Show(shown.kind, shown.id, shown.ids)
+    if waited then
+        local shown = Encyclopedia.Details:GetShown()
+        if shown and shown.kind == kind and shown.id == id then
+            Encyclopedia.Details:Show(shown.kind, shown.id, shown.ids)
+        end
+        Encyclopedia.Window:Redraw(kind, id)
     end
-    Encyclopedia.Window:Redraw(kind, id)
+    if listed then
+        self:QueueRedraw()
+    end
 end
 
 -- A loader of the data of entries of `kind`: IsCached(id), Request(id), and
 -- `event`, the answer to Request (id, success).
 function Loader:Create(kind, event, IsCached, Request)
-    local loader = Mixin({ kind = kind, IsCached = IsCached, Request = Request, failed = {} }, LoaderMixin)
+    local loader = Mixin({ kind = kind, IsCached = IsCached, Request = Request, failed = {}, listed = {} }, LoaderMixin)
     loader.listener = ns:CreateEventListener({
         [event] = function(_, id, success)
             loader:OnLoaded(id, success)
@@ -65,6 +113,8 @@ end
 function Loader:Stop()
     for _, loader in ipairs(loaders) do
         loader.waiting = nil
+        loader.page = nil
+        wipe(loader.listed)
         wipe(loader.failed)
         loader.listener:Stop()
     end

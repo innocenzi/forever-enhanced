@@ -363,6 +363,88 @@ test("an item several of a dungeon's bosses drop is listed once, after them", fu
     )
 end)
 
+-- Rhahk'Zor drops two of Forever's own items: our database has no quality for them, and
+-- the client hasn't their data. One is rare, the other of no worth.
+local WILLCRUSHER, SHACKLE = 276732, 276733
+local function UseUnknownDrops(world)
+    UseData(world)
+    local encyclopedia = Encyclopedia(world)
+    encyclopedia.Data.ITEMS = Lines({
+        encyclopedia.Data.ITEMS,
+        Line({ tostring(WILLCRUSHER), "Alcaz Willcrusher", "", "644" }, 14),
+        Line({ tostring(SHACKLE), "Worn Shackle", "", "644" }, 14),
+    })
+    encyclopedia.Data.NPCS = Lines({
+        NPC(639, "Edwin VanCleef", "Defias Kingpin", 21, 1581, "2874:100,5191:20,5193:30"),
+        NPC(643, "Sneed", "", 20, 1581),
+        NPC(644, "Rhahk'Zor", "The Foreman", 19, 1581, WILLCRUSHER .. "," .. SHACKLE),
+        NPC(1696, "Targorr the Dread", "", 24, 717),
+        NPC(12118, "Lucifron", "", 63, 2717),
+        NPC(226923, "Grimroot", "", 60, 15475),
+    })
+    world.unloadedItems[WILLCRUSHER], world.unloadedItems[SHACKLE] = true, true
+    world.quality[WILLCRUSHER], world.quality[SHACKLE] = 3, 1
+    encyclopedia.Sources:Changed()
+    encyclopedia:GetCharacterStore().dungeons = { id = DEADMINES }
+end
+
+test("a boss's drop whose quality only the client knows is listed once its data loads", function(world)
+    UseUnknownDrops(world)
+    ShowTab(world)
+    local encyclopedia = Encyclopedia(world)
+    local loot, _, unknown = encyclopedia.DungeonSource:GetLoot(DEADMINES)
+    equal(loot[644], nil, "nothing under the boss yet")
+    equal(table.concat(unknown, " "), WILLCRUSHER .. " " .. SHACKLE, "its drops of unknown quality")
+    equal(#Details(world):GetLinkRows(), 7, "two quests, three bosses and the last one's two items")
+    local requests = world.itemDataRequests
+    equal(#requests, 2, "their data asked for, once each")
+    equal(requests[1] .. " " .. requests[2], WILLCRUSHER .. " " .. SHACKLE, "both")
+
+    world:LoadItem(WILLCRUSHER)
+    world:LoadItem(SHACKLE)
+    equal(#Details(world):GetLinkRows(), 7, "not drawn again for each")
+    world:NextFrame()
+    local rows = Details(world):GetLinkRows()
+    equal(#rows, 8, "the rare one listed, the one of no worth left out")
+    equal(rows[3].entry.kind .. rows[3].entry.id, "npc644", "the boss")
+    equal(rows[4].entry.kind .. rows[4].entry.id, "item" .. WILLCRUSHER, "its drop under it")
+    equal(encyclopedia.Sources:Get("item", WILLCRUSHER).quality, 3, "its record merged again, with its quality")
+    equal(#world.itemDataRequests, 2, "nothing asked for again")
+end)
+
+test("a drop that loads while another page shows is listed when the dungeon shows again", function(world)
+    UseUnknownDrops(world)
+    world.quality[SHACKLE] = 2
+    ShowTab(world)
+    Window(world):Pick({ kind = "dungeon", id = STOCKADE })
+    world:LoadItem(WILLCRUSHER)
+    -- (the other reaches the client's cache some other way: no answer to our request)
+    world.unloadedItems[SHACKLE] = nil
+    world:NextFrame()
+    equal(Details(world):GetShown().id, STOCKADE, "the page shown left as it is")
+    equal(#Details(world):GetLinkRows(), 1, "its boss alone")
+
+    Window(world):Pick({ kind = "dungeon", id = DEADMINES })
+    local rows = Details(world):GetLinkRows()
+    equal(#rows, 9, "both listed")
+    equal(rows[4].entry.id, WILLCRUSHER, "the one that loaded")
+    equal(rows[5].entry.id, SHACKLE, "and the one the client learned of otherwise")
+    equal(#world.itemDataRequests, 2, "nothing asked for again")
+end)
+
+test("a drop the server doesn't know is asked for once, and never listed", function(world)
+    UseUnknownDrops(world)
+    ShowTab(world)
+    world:FailItemLoad(WILLCRUSHER)
+    world:FailItemLoad(SHACKLE)
+    world:NextFrame()
+    equal(#Details(world):GetLinkRows(), 7, "neither listed")
+    Window(world):Pick({ kind = "dungeon", id = STOCKADE })
+    Window(world):Pick({ kind = "dungeon", id = DEADMINES })
+    equal(#Details(world):GetLinkRows(), 7, "nor when the dungeon shows again")
+    equal(#world.itemDataRequests, 2, "nor asked for again")
+end)
+
 test("a quest the player can't take says why on its dungeon's page", function(world)
     UseData(world)
     world.player.level = 5

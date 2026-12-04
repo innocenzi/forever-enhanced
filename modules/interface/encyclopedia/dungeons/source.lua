@@ -84,6 +84,17 @@ local function SortByChance(items)
     return items
 end
 
+-- A drop's record. One merged before the client had the item's data, and so left
+-- without a quality, is merged again now that it has.
+local function Drop(itemID)
+    local item = Encyclopedia.Sources:Get("item", itemID)
+    if item and not item.quality and C_Item.IsItemDataCachedByID(itemID) then
+        Encyclopedia.Sources:Forget("item", itemID)
+        item = Encyclopedia.Sources:Get("item", itemID)
+    end
+    return item
+end
+
 -- The dungeon's loot: byBoss ({ [npcID] = { { kind = "item", id, chance }, ... } }: each
 -- boss's own items, the most likely first; a boss without any has no list) and shared
 -- (the items SHARED_BOSSES of its bosses or more drop, once each: { kind = "item", id,
@@ -91,16 +102,24 @@ end
 -- known). A boss's items are its drops (its NPC's own Drops section, world drops already
 -- left out) of LOOT_QUALITY or better that aren't quest items. Read when a dungeon's
 -- page shows, not with its record: it reads every drop.
+-- Third, unknown: the drops whose quality nothing tells yet, by item ID, once each. Our
+-- database lacks the quality of some of Forever's own items, and the client tells it only
+-- once it has the item's data: the page asks for it, and lists them then.
 function Source:GetLoot(instanceID)
     local instance = Dungeons():GetInstance(instanceID)
     local drops, droppers, firstSeen = {}, {}, {}
+    local unknown, isUnknown = {}, {}
     for _, boss in ipairs(instance and instance.bosses or {}) do
         for _, npcID in ipairs(boss.npcs) do
             local npc = Encyclopedia.Sources:Get("npc", npcID)
             local items = {}
             for _, link in ipairs(npc and npc.links.drops or {}) do
-                local item = Encyclopedia.Sources:Get("item", link.id)
-                if item and (item.quality or 0) >= LOOT_QUALITY and not item.questItem then
+                local item = Drop(link.id)
+                local loot = item and not item.questItem
+                if loot and not item.quality and not isUnknown[link.id] then
+                    isUnknown[link.id] = true
+                    table.insert(unknown, link.id)
+                elseif loot and (item.quality or 0) >= LOOT_QUALITY then
                     table.insert(items, link)
                     if not droppers[link.id] then
                         droppers[link.id] = {}
@@ -142,7 +161,7 @@ function Source:GetLoot(instanceID)
             byBoss[npcID] = SortByChance(own)
         end
     end
-    return byBoss, SortByChance(shared)
+    return byBoss, SortByChance(shared), unknown
 end
 
 Encyclopedia:RegisterSource(Source)

@@ -974,7 +974,9 @@ local function DrawDungeon(record)
     if #list == 0 then
         return
     end
-    local loot, shared = Encyclopedia.DungeonSource:GetLoot(record.id)
+    local loot, shared, unknown = Encyclopedia.DungeonSource:GetLoot(record.id)
+    -- (drops whose quality only the client knows: listed once it has their data)
+    Encyclopedia.ItemBlock:Load(unknown)
     for _, link in ipairs(list) do
         DrawBoss(link)
         DrawBlockLoot(link.id, loot[link.id] or {})

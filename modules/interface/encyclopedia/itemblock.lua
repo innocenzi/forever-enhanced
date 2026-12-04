@@ -11,7 +11,8 @@
 --             drop", "Fishing"), in the details pane's grid.
 -- An item whose data hasn't loaded waits for it (loader.lua), then is drawn
 -- again, now with the client's name and quality (client.lua); one the server
--- doesn't know, without its lines.
+-- doesn't know, without its lines. A page listing items asks for theirs the
+-- same way (Load).
 
 local _, ns = ...
 
@@ -120,6 +121,13 @@ local function Source(record)
         table.insert(sources, PROFESSIONS_FISHING)
     end
     return #sources > 0 and table.concat(sources, "\n") or nil
+end
+
+-- Asks for the data of those of `itemIDs` the client hasn't, for the page shown,
+-- which lists them: drawn again as they load (a dungeon's drops, whose quality
+-- only the client may know).
+function ItemBlock:Load(itemIDs)
+    loader:Load(itemIDs)
 end
 
 function ItemBlock:Draw(layout, record)
