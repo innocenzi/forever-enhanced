@@ -54,7 +54,10 @@ function Page:Draw(layout, record, openLink)
     end
     open = openLink
     local floor = dungeons:GetInstance(record.id).floors[1]
-    local row = layout:Row("dungeonMap", CreateRow, math.floor(layout:Width() * floor.height / floor.width))
+    -- (as tall as its first floor at the pane's width, a tall one, cut out of the
+    -- minimap, no taller than it is wide)
+    local height = math.floor(layout:Width() * math.min(1, floor.height / floor.width))
+    local row = layout:Row("dungeonMap", CreateRow, height)
     views[row]:SetInstance(record.id, floors[record.id])
     layout:Gap(8)
     -- (for tests)

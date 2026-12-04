@@ -158,6 +158,71 @@ test("draws the floor's tiles and names the bosses in the client's language", fu
     equal(Dungeons():GetName(DEADMINES), "The Deadmines", "the instance's name")
 end)
 
+test("draws a floor cut out of the minimap from inside its first tile", function(world)
+    -- 700 by 600 pixels of a 2 by 2 grid of 512 pixel tiles, one of them missing.
+    Dungeons().Data[STOCKADE].floors[1] =
+        { width = 700, height = 600, tile = 512, left = 300, top = 100, tiles = { 71, 0, 73, 74 } }
+    EnterInstance(world, STOCKADE)
+    world:OpenMap()
+    local _, view = Frame()
+    local _, _, _, x, y = view.tiles[1]:GetPoint(1)
+    equal(x, -300, "the first tile starts left of the floor")
+    equal(y, 100, "and above it")
+    _, _, _, x, y = view.tiles[4]:GetPoint(1)
+    equal(x, 212, "the second column")
+    equal(y, -412, "the second row")
+    expect(view.tiles[1]:IsShown(), "a tile is shown")
+    expect(not view.tiles[2]:IsShown(), "a cell without a tile is left empty")
+    -- The same textures draw the next map whole.
+    EnterInstance(world, DEADMINES)
+    world:OpenMap()
+    _, _, _, x, y = view.tiles[1]:GetPoint(1)
+    equal(x, 0, "another map's first tile is back in its corner")
+    equal(y, 0, "at the top")
+    expect(view.tiles[2]:IsShown(), "and all its tiles are shown")
+end)
+
+test("draws a drawn map from the addon's own texture, its levels named and its artist credited", function(world)
+    world.areaNames[17310] = "Festering Grotto"
+    _G.DUNGEON_FLOOR_TEST2 = "The Underbelly"
+    local drawn = { credit = "An Artist", width = 1024, height = 683, tile = 1024 }
+    local function Level(fields, texture)
+        local level = { tiles = { texture } }
+        for key, value in pairs(drawn) do
+            level[key] = value
+        end
+        for key, value in pairs(fields) do
+            level[key] = value
+        end
+        return level
+    end
+    Dungeons().Data[STOCKADE].floors = {
+        Level({ area = 17310 }, "hold"),
+        Level({ name = "DUNGEON_FLOOR_TEST2" }, "hold-underbelly"),
+        Level({ label = "burrow" }, "hold-burrow"),
+        Level({}, "hold-other"),
+    }
+    EnterInstance(world, STOCKADE)
+    world:OpenMap()
+    local _, view = Frame()
+    local media = "Interface\\AddOns\\ForeverEnhanced\\modules\\map\\dungeons\\media\\"
+    equal(view.tiles[1].texture, media .. "hold", "the level's texture")
+    equal(view.credit:GetText(), world.L["map.dungeons.mapBy"]:format("An Artist"), "who drew it")
+    local menu = world:DropdownMenu(view.dropdown)
+    equal(menu[1].text, "Festering Grotto", "a level named by its area")
+    equal(menu[2].text, "The Underbelly", "by the game's string")
+    equal(menu[3].text, world.L["map.dungeons.levels.burrow"], "by ours")
+    equal(menu[4].text, world.L["map.dungeons.floor"]:format(4), "else by its number")
+    world:PickDropdownEntry(view.dropdown, menu[3])
+    equal(view.tiles[1].texture, media .. "hold-burrow", "the level picked")
+    -- The game's own maps name no one.
+    WorldMapFrame:Hide()
+    EnterInstance(world, DEADMINES)
+    world:OpenMap()
+    equal(view.credit:GetText() or "", "", "no credit on the game's own map")
+    _G.DUNGEON_FLOOR_TEST2 = nil
+end)
+
 test("goes away when leaving the instance and when turned off", function(world)
     EnterInstance(world, DEADMINES)
     world:OpenMap()
@@ -187,4 +252,54 @@ test("lets other features use its data while off", function(world)
     equal(view:GetFloor(), 2, "a view of its own")
     equal(view.clip:GetWidth(), 501, "the art fitted to the frame's width")
     equal(view.clip:GetHeight(), 334, "at its own proportions")
+end)
+
+-- (the generated data itself, not the fixture)
+register("every drawn level of the data has its texture and a name", function(world)
+    local drawn = 0
+    for instanceID, instance in pairs(Dungeons().Data) do
+        for index, floor in ipairs(instance.floors) do
+            for _, tile in ipairs(floor.tiles) do
+                if type(tile) == "string" then
+                    drawn = drawn + 1
+                    local file = io.open("modules/map/dungeons/media/" .. tile .. ".blp", "rb")
+                    expect(file ~= nil, "the texture " .. tile)
+                    if file then
+                        equal(file:read(4), "BLP2", tile .. " is a texture the game reads")
+                        file:close()
+                    end
+                    expect(floor.credit ~= nil, tile .. " names who drew it")
+                end
+            end
+            if floor.label then
+                local key = "map.dungeons.levels." .. floor.label
+                expect(world.L[key] ~= key, "the string " .. key)
+            end
+            if #instance.floors > 1 and type(floor.tiles[1]) == "string" then
+                expect(
+                    floor.name ~= nil or floor.area ~= nil or floor.label ~= nil,
+                    ("a name for level %d of instance %d"):format(index, instanceID)
+                )
+            end
+        end
+    end
+    expect(drawn > 0, "the data has drawn maps")
+end)
+
+register("every placed boss of the data is on a level of its dungeon, inside its map", function()
+    local placed = 0
+    for instanceID, instance in pairs(Dungeons().Data) do
+        for _, boss in ipairs(instance.bosses) do
+            if boss.floor then
+                placed = placed + 1
+                local floor = instance.floors[boss.floor]
+                local where = ("NPC %d of instance %d"):format(boss.npcs[1], instanceID)
+                expect(floor ~= nil, "a level for " .. where)
+                expect(boss.x >= 0 and boss.x <= 1 and boss.y >= 0 and boss.y <= 1, where .. " is on the map")
+            else
+                expect(boss.x == nil and boss.y == nil, "no place without a level")
+            end
+        end
+    end
+    expect(placed > 0, "the data places bosses")
 end)

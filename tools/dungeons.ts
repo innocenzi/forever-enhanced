@@ -20,25 +20,46 @@
 //   Forever's client holds (measured in game: the Deadmines, old Scholomance). A floor
 //   is named by the game's own string when Forever's GlobalStrings has it
 //   (DUNGEON_FLOOR_<MAP><n>, numbered in the floors' order: check the names in game).
+//   The dungeons it has no map of: Forever's own have Santiago Reyes' drawn maps
+//   (tools/dungeons/drawn.ts: his pictures, reduced and written to the addon's
+//   modules/map/dungeons/media as textures, one a level), and the others (Season of
+//   Discovery's) the client's own minimap of the instance (tools/dungeons/minimap.ts: the
+//   tiles its WDT names, drawn by file ID too), the part MINIMAPS below names, chosen by
+//   eye on a preview. MINIMAPS keeps a crop for the dungeons with drawn maps too, should
+//   those have to go. A dungeon whose minimap shows nothing of it (underground: Karazhan
+//   Crypts) is left without a map.
 // - Boss positions: computed, not Blizzard's. A boss's spawn in CMaNGOS's Classic
 //   database, through the floor's rectangle in the world (UiMapAssignment). The client
 //   picks a floor by the building's part the player stands in, which a position alone
 //   doesn't give: where several floors hold the spawn, the floor is that of the nearest
 //   creature on that map only one floor holds; without one, the boss gets no pin. Check
-//   them in game; PINS below places and corrects.
+//   them in game; PINS below places and corrects. CMaNGOS has no spawns of Forever's own
+//   dungeons: on their drawn maps the bosses are where the Forever Dungeon Routes addon
+//   puts them (tools/dungeons/spots.ts: another author's, approximate, to be released
+//   only with its author's agreement).
 //
 //   bun run dungeons                    latest Forever (wowf) build
 //   bun run dungeons --build 1.60.1.71139
 //   bun run dungeons --refresh          download again instead of using tools/.cache
+//   bun run dungeons --preview 3039     writes tools/.cache/dungeons/preview/3039.png, that
+//                                       instance's whole minimap under a grid (a magenta line
+//                                       a cell, a yellow one a tenth; the first cell is
+//                                       printed) with its crop outlined, and 3039.crop.png,
+//                                       the crop alone: what to choose MINIMAPS' numbers on
 
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { dump, sqlTables } from "./cmangos";
+import { DRAWN, drawnFloor, drawnTexture } from "./dungeons/drawn";
+import { bounds, type Crop, minimapCells, minimapFloor, preview } from "./dungeons/minimap";
+import { SPOTS, SPOTS_SOURCE } from "./dungeons/spots";
 import { collectAreas } from "./instances";
 import { World } from "./seamless/world";
-import { buildArgument, float, integer, latestBuild, parseCsv, type Row, table } from "./wago";
+import { buildArgument, float, gameFile, integer, latestBuild, parseCsv, type Row, table } from "./wago";
 
 const OUTPUT = "modules/map/dungeons/data.lua";
+// The drawn maps' textures (its other files are written by hand).
+const MEDIA = "modules/map/dungeons/media";
 const NPCS = "encyclopedia/npcs.lua";
 const QUESTS = "encyclopedia/quests.lua";
 const CACHE = "tools/.cache/dungeons";
@@ -64,6 +85,14 @@ const ENCOUNTERS: Record<string, string[]> = {
     "silithid royalty": ["princess yauj", "vem", "lord kri"],
     "twin emperors": ["emperor vek'lor", "emperor vek'nilash"],
     "the four horsemen": ["highlord mograine", "thane korth'azz", "lady blaumeux", "sir zeliek"],
+    // Forever's own, whose NPCs bear another name than their encounter.
+    "mana elemental": ["arcanic enigma"],
+    "deathless guardians": ["deathless marrow"],
+    "the butcher": ["the baron"],
+    "ravasaur hunters": ["izha'rel", "tor'rel"],
+    "handler ashka": ["war handler ashka"],
+    "overseer mugg": ["overlord mugg"],
+    infurnus: ["magmatus"],
     // Events without a boss of their own.
     "ring of law": [],
     "the vault": [],
@@ -73,22 +102,66 @@ const ENCOUNTERS: Record<string, string[]> = {
 /** NPC -> its place, where the computed one is wrong: [floor (from 1), x, y] (0 to 1). */
 const PINS: Record<number, [floor: number, x: number, y: number]> = {};
 
+/**
+ * Instance map -> the part of its minimap that is its map, in minimap cells (left, top,
+ * right, bottom; `--preview` shows them): the instances Cataclysm Classic has no map of.
+ */
+const MINIMAPS: Record<number, Crop> = {
+    // Demon Fall Canyon
+    2784: [37.1, 28.3, 38.8, 29.3],
+    // The Tainted Scar
+    2789: [35.9, 53.4, 37.5, 55.6],
+    // The Crystal Vale
+    2804: [28, 43.2, 31, 46],
+    // City of Dalaran
+    2959: [30.5, 30.8, 32.4, 33.2],
+    // The Drowned City
+    2970: [25.4, 56.1, 28.25, 57.95],
+    // Blackmaw Hold
+    2974: [24.05, 24.4, 27.55, 26.55],
+    // Alcaz Prison
+    2994: [26.3, 48.3, 26.8, 48.8],
+    // Excavation Site: Wetlands
+    2998: [34.6, 38.5, 36.8, 40],
+    // Ruins of Lordaeron
+    2999: [31, 28.4, 32.1, 29.6],
+    // The Shaper's Terrace
+    3001: [32.9, 42, 35.5, 43.5],
+    // Krol'dok Stronghold
+    3039: [38.6, 44.3, 41.3, 46.75],
+    // The Hall of Thanes
+    3065: [31.5, 30.8, 32.55, 32.25],
+};
+
 // placed: the encyclopedia knows where it is (its zone, or its dungeon).
 type NPC = { id: number; name: string; dungeon: number; placed: boolean };
 export type Floor = {
-    uiMapID: number;
+    // Cataclysm Classic's map of it; none for a drawn floor or one made of the minimap.
+    uiMapID?: number;
     // The global string naming it (DUNGEON_FLOOR_BLACKROCKDEPTHS1: "Detention Block"), if any.
     name?: string;
+    // A drawn floor without one: the area naming it, else a string of ours.
+    area?: number;
+    label?: string;
+    // Who drew it, when it isn't the game's.
+    credit?: string;
     width: number;
     height: number;
     tile: number;
-    tiles: number[];
+    // Row by row: file IDs, 0 where a minimap has no tile; a drawn floor's are the
+    // addon's own textures, by name.
+    tiles: (number | string)[];
+    // A minimap's floor: how far into its first tile it starts, in pixels.
+    left?: number;
+    top?: number;
     // The floor's rectangle in the world: x and y run up and to the left of the map.
-    minX: number;
-    minY: number;
-    maxX: number;
-    maxY: number;
+    // None for a drawn floor, which isn't to scale.
+    minX?: number;
+    minY?: number;
+    maxX?: number;
+    maxY?: number;
 };
+type Placed = Floor & { minX: number; minY: number; maxX: number; maxY: number };
 export type Boss = { npcs: number[]; encounter: number; floor?: number; x?: number; y?: number };
 export type Instance = {
     id: number;
@@ -242,8 +315,14 @@ export function collectFloors(mapID: number, uiMaps: Row[], assignments: Row[], 
     return floors;
 }
 
-function holds(floor: Floor, spawn: Spawn): boolean {
-    return spawn.x >= floor.minX && spawn.x <= floor.maxX && spawn.y >= floor.minY && spawn.y <= floor.maxY;
+function holds(floor: Floor, spawn: Spawn): floor is Placed {
+    return (
+        floor.minX !== undefined &&
+        spawn.x >= floor.minX &&
+        spawn.x <= floor.maxX! &&
+        spawn.y >= floor.minY! &&
+        spawn.y <= floor.maxY!
+    );
 }
 
 /**
@@ -279,6 +358,9 @@ export function floorOf(floors: Floor[], spawn: Spawn, others: Spawn[], unknown:
 
 /** A spawn's place on a floor's map, 0 to 1 from its top left. */
 export function placeOn(floor: Floor, spawn: Spawn): [x: number, y: number] {
+    if (!holds(floor, spawn)) {
+        throw new Error("a spawn off the floor it was placed on");
+    }
     return [(floor.maxY - spawn.y) / (floor.maxY - floor.minY), (floor.maxX - spawn.x) / (floor.maxX - floor.minX)];
 }
 
@@ -288,16 +370,28 @@ const quote = (text: string) => JSON.stringify(text);
 
 /** `names`: DungeonEncounter ID -> its name in English and in French. */
 export function renderLua(instances: Instance[], names: Map<number, [string, string]>, build: string, cmangos: string): string {
+    const sources = [
+        `Forever's DB2 tables (build ${build})`,
+        `Cataclysm Classic's maps (${CATACLYSM_BUILD})`,
+        "the encyclopedia's NPCs",
+        `CMaNGOS (${cmangos})`,
+        "Santiago Reyes' drawn maps",
+        ...(Object.keys(SPOTS).length > 0 ? [SPOTS_SOURCE] : []),
+    ];
     const lines = [
-        `-- Generated by tools/dungeons.ts from Forever's DB2 tables (build ${build}), Cataclysm Classic's maps (${CATACLYSM_BUILD}), the encyclopedia's NPCs and CMaNGOS (${cmangos}). Do not edit.`,
+        `-- Generated by tools/dungeons.ts from ${sources.slice(0, -1).join(", ")} and ${sources.at(-1)}. Do not edit.`,
         "-- Instance map ID (GetInstanceInfo) -> raid, english (its names in English, for searches",
         "-- in other languages), minLevel and maxLevel (the levels the group finder suggests it",
         "-- for, when it lists it), area (the one naming it), areas (every",
         "-- area of it: what the encyclopedia's records call their dungeon), floors (each a map:",
-        "-- name, the global string naming it, when the game has one;",
-        "-- its size in pixels, its tiles' side and their file IDs, row by row) and bosses in",
-        "-- order (their NPCs; the encounter's name, and in French when it differs; floor, x and",
-        "-- y, 0 to 1 from the floor's top left, when known) and quests (by level).",
+        "-- name, the global string naming it, when the game has one, else area, the area naming",
+        "-- it, or label, a string of ours, map.dungeons.levels.<label>; credit, who drew it, when",
+        "-- it isn't the game's; its size in pixels, its tiles' side and their file IDs, row by",
+        "-- row, 0 for none, or the names of the addon's own textures, media/<name>.blp; left and",
+        "-- top, for a floor cut out of the minimap: how far into its first tile it starts, in",
+        "-- pixels), bosses in order (their NPCs; the encounter's name, and in French when it",
+        "-- differs; floor, x and y, 0 to 1 from the floor's top left, when known) and quests (by",
+        "-- level).",
         "",
         "local _, ns = ...",
         "",
@@ -315,9 +409,19 @@ export function renderLua(instances: Instance[], names: Map<number, [string, str
         }
         lines.push(`        english = ${quote(instance.english)},`, `        area = ${instance.area},`, `        areas = { ${instance.areas.join(", ")} },`, "        floors = {");
         for (const floor of instance.floors) {
-            lines.push(
-                `            { ${floor.name ? `name = "${floor.name}", ` : ""}width = ${floor.width}, height = ${floor.height}, tile = ${floor.tile}, tiles = { ${floor.tiles.join(", ")} } },`,
-            );
+            const fields = [
+                floor.name && `name = "${floor.name}"`,
+                floor.area && `area = ${floor.area}`,
+                floor.label && `label = "${floor.label}"`,
+                floor.credit && `credit = ${quote(floor.credit)}`,
+                `width = ${floor.width}`,
+                `height = ${floor.height}`,
+                `tile = ${floor.tile}`,
+                floor.left !== undefined && `left = ${floor.left}`,
+                floor.top !== undefined && `top = ${floor.top}`,
+                `tiles = { ${floor.tiles.map((tile) => (typeof tile === "string" ? `"${tile}"` : tile)).join(", ")} }`,
+            ];
+            lines.push(`            { ${fields.filter(Boolean).join(", ")} },`);
         }
         lines.push("        },", "        bosses = {");
         for (const boss of instance.bosses) {
@@ -344,6 +448,32 @@ if (import.meta.main) {
     const mapCsv = await forever("Map");
     const areas = collectAreas(mapCsv, await forever("AreaTable"));
     const maps = new Map(parseCsv(mapCsv).map((row) => [integer(row, "ID"), row]));
+    const minimapOf = async (mapID: number) => {
+        const wdt = integer(maps.get(mapID)!, "WdtFileDataID");
+        return minimapCells(await gameFile(cache, wdt, `wdt/${wdt}.wdt`, build, refresh));
+    };
+
+    const previewed = args.includes("--preview") ? Number(args[args.indexOf("--preview") + 1]) : undefined;
+    if (previewed !== undefined) {
+        if (!maps.has(previewed)) {
+            throw new Error("--preview needs an instance map's ID, e.g. --preview 3039");
+        }
+        const cells = await minimapOf(previewed);
+        const whole = bounds(cells);
+        const crop = MINIMAPS[previewed];
+        const tile = (fileID: number) => gameFile(cache, fileID, `blp/${fileID}.blp`, build, refresh);
+        const folder = path.join(cache, "preview");
+        await mkdir(folder, { recursive: true });
+        await writeFile(path.join(folder, `${previewed}.png`), await preview(cells, whole, tile, true, crop));
+        if (crop) {
+            await writeFile(path.join(folder, `${previewed}.crop.png`), await preview(cells, crop, tile, false));
+        }
+        console.log(
+            `${maps.get(previewed)!.MapName_lang}: ${cells.size} tiles, cells ${whole[0]}, ${whole[1]} to ${whole[2]}, ${whole[3]}` +
+                ` (${path.relative(repoRoot, folder)}/${previewed}.png${crop ? ` and ${previewed}.crop.png` : ""})`,
+        );
+        process.exit(0);
+    }
     const areaNames = new Map(parseCsv(await forever("AreaTable")).map((row) => [integer(row, "ID"), row.AreaName_lang]));
     const levels = collectLevels(parseCsv(await forever("GroupFinderActivity")));
     const encounters = parseCsv(await forever("DungeonEncounter"));
@@ -393,6 +523,7 @@ if (import.meta.main) {
     }
 
     const instances: Instance[] = [];
+    const media = new Map<string, Uint8Array>();
     const leftOut: string[] = [];
     const unknownFloors: string[] = [];
     let pins = 0;
@@ -419,11 +550,25 @@ if (import.meta.main) {
         const area = [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? areaIDs[0];
 
         const floors = collectFloors(mapID, uiMaps, assignments, world, floorNames);
+        // (the spots are places on the drawn maps, and on no other)
+        const drawn = floors.length === 0 && DRAWN[mapID] !== undefined;
+        if (drawn) {
+            for (const level of DRAWN[mapID]) {
+                floors.push(drawnFloor(level));
+                media.set(`${level.file}.blp`, await drawnTexture(cache, level, refresh));
+            }
+        } else if (floors.length === 0 && MINIMAPS[mapID]) {
+            floors.push(minimapFloor(await minimapOf(mapID), MINIMAPS[mapID]));
+        }
         const onMap = spawns.get(mapID) ?? new Map<number, Spawn>();
         const others = [...onMap.values()];
         const bosses = matched.map(({ npcs: ids, encounter }): Boss => {
             const boss: Boss = { npcs: ids, encounter };
-            const fixed = PINS[ids[0]];
+            const spot = drawn ? SPOTS[encounter] : undefined;
+            if (spot && !floors[spot[0] - 1]) {
+                throw new Error(`encounter ${encounter}: ${map.MapName_lang} has no level ${spot[0]}`);
+            }
+            const fixed = PINS[ids[0]] ?? spot;
             const spawn = ids.map((id) => onMap.get(id)).find((found) => found);
             if (fixed) {
                 [boss.floor, boss.x, boss.y] = fixed;
@@ -456,6 +601,18 @@ if (import.meta.main) {
         });
     }
 
+    // The drawn maps' textures, and none a level no longer has.
+    const mediaFolder = path.join(repoRoot, MEDIA);
+    await mkdir(mediaFolder, { recursive: true });
+    for (const file of await readdir(mediaFolder)) {
+        if (file.endsWith(".blp") && !media.has(file)) {
+            await rm(path.join(mediaFolder, file));
+        }
+    }
+    for (const [file, texture] of media) {
+        await writeFile(path.join(mediaFolder, file), texture);
+    }
+
     const output = path.join(repoRoot, OUTPUT);
     await writeFile(output, renderLua(instances, names, build, (await import("./cmangos")).CMANGOS_COMMIT.slice(0, 7)));
     // StyLua's layout, so `bun run lint` passes on the generated file.
@@ -465,6 +622,7 @@ if (import.meta.main) {
     }
     const withMaps = instances.filter((instance) => instance.floors.length > 0).length;
     console.log(`${OUTPUT}: ${instances.length} instances (${withMaps} with maps), ${bossCount} bosses, ${pins} placed (build ${build})`);
+    console.log(`${MEDIA}: ${media.size} drawn maps, ${([...media.values()].reduce((sum, texture) => sum + texture.length, 0) / 1e6).toFixed(1)} MB`);
     console.log(`without a map: ${instances.filter((instance) => instance.floors.length === 0).map((instance) => instance.name).join(", ")}`);
     console.log(`not placed, their floor unknown (several hold the boss; PINS can place them):\n  ${unknownFloors.join("\n  ") || "none"}`);
     console.log(`encounters left out (no NPC of that name):\n  ${leftOut.join("\n  ") || "none"}`);

@@ -1,6 +1,7 @@
 -- The map widget: one floor of an instance, its art fitted to the widget's frame and
 -- centered, a dropdown to pick the floor when there are several (Blizzard's, in its top
--- left corner), and the bosses of that floor as pins.
+-- left corner), the bosses of that floor as pins, and who drew the map when it isn't the
+-- game's (its bottom left corner).
 --
 --   local view = Dungeons.View:Create(parent, callbacks)
 --   view.frame                       the widget's frame: the owner sizes and anchors it
@@ -17,7 +18,10 @@
 --
 -- The art is Cataclysm Classic's dungeon map tiles, by file ID (data.lua): a floor's
 -- tiles are squares laid row by row, the last row and column running past the art's
--- own size, clipped.
+-- own size, clipped. A dungeon Cataclysm Classic has no map of has either a drawn map,
+-- a texture of the addon's own (media/, named instead of a file ID), or the client's
+-- minimap of it: tiles too, but the floor starts `left`, `top` pixels into its first
+-- tile, and has no tile (0) where the minimap has none.
 
 local _, ns = ...
 
@@ -29,8 +33,10 @@ Dungeons.View = View
 local PIN_SIZE = 30
 local PIN_ICON_SIZE = 22
 local SKULL = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"
-local DROPDOWN_WIDTH = 120
+local DROPDOWN_WIDTH = 190
 local DROPDOWN_OFFSET = 8
+local CREDIT_OFFSET = 8
+local MEDIA = "Interface\\AddOns\\ForeverEnhanced\\modules\\map\\dungeons\\media\\"
 
 local Methods = {}
 Methods.__index = Methods
@@ -93,10 +99,15 @@ local function DrawPin(view, pin, boss)
     end
 end
 
--- A floor's name: the game's own when it has one ("Detention Block"), else its number.
+-- A floor's name: the game's own when it has one (a global string, "Detention Block",
+-- or the area it is), else ours for a drawn level, else its number.
 local function FloorName(instance, floor)
-    local name = instance.floors[floor].name
-    return name and _G[name] or ns.L["map.dungeons.floor"]:format(floor)
+    local data = instance.floors[floor]
+    local name = data.name and _G[data.name] or data.area and C_Map.GetAreaInfo(data.area)
+    if not name and data.label then
+        name = ns.L["map.dungeons.levels." .. data.label]
+    end
+    return name or ns.L["map.dungeons.floor"]:format(floor)
 end
 
 local function Draw(view)
@@ -104,6 +115,7 @@ local function Draw(view)
     view.clip:SetShown(floor ~= nil)
     view.pinFrame:SetShown(floor ~= nil)
     view.dropdown:SetShown(instance ~= nil and #instance.floors > 1)
+    view.credit:SetText(floor and floor.credit and ns.L["map.dungeons.mapBy"]:format(floor.credit) or "")
     for _, pin in ipairs(view.pins) do
         pin:Hide()
     end
@@ -114,7 +126,8 @@ local function Draw(view)
         return
     end
     view.canvas:SetSize(floor.width, floor.height)
-    local columns = math.ceil(floor.width / floor.tile)
+    local left, top = floor.left or 0, floor.top or 0
+    local columns = math.ceil((floor.width + left) / floor.tile)
     for index, fileID in ipairs(floor.tiles) do
         local tile = view.tiles[index]
         if not tile then
@@ -123,9 +136,13 @@ local function Draw(view)
         end
         tile:SetSize(floor.tile, floor.tile)
         tile:ClearAllPoints()
-        tile:SetPoint("TOPLEFT", ((index - 1) % columns) * floor.tile, -math.floor((index - 1) / columns) * floor.tile)
-        tile:SetTexture(fileID)
-        tile:Show()
+        tile:SetPoint(
+            "TOPLEFT",
+            ((index - 1) % columns) * floor.tile - left,
+            top - math.floor((index - 1) / columns) * floor.tile
+        )
+        tile:SetTexture(type(fileID) == "string" and MEDIA .. fileID or fileID)
+        tile:SetShown(fileID ~= 0)
     end
     for index = #floor.tiles + 1, #view.tiles do
         view.tiles[index]:Hide()
@@ -213,6 +230,8 @@ function View:Create(parent, callbacks)
     view.pinFrame:SetAllPoints()
     view.pinFrame:SetFrameLevel(view.clip:GetFrameLevel() + 5)
     view.pinFrame:Hide()
+    view.credit = view.pinFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    view.credit:SetPoint("BOTTOMLEFT", view.clip, "BOTTOMLEFT", CREDIT_OFFSET, CREDIT_OFFSET)
     view.dropdown = CreateFrame("DropdownButton", nil, frame, "WowStyle1DropdownTemplate")
     view.dropdown:SetWidth(DROPDOWN_WIDTH)
     view.dropdown:SetPoint("TOPLEFT", DROPDOWN_OFFSET, -DROPDOWN_OFFSET)

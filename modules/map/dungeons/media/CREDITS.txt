@@ -1,0 +1,13 @@
+The maps in this folder are Santiago Reyes' drawn maps of World of Warcraft Forever's
+new dungeons, from his project "Atlas de Azeroth: Forever" (https://sreyesmaps.com).
+
+They are his work, not this addon's. They are here reduced in size and otherwise as he
+published them, his watermark included, under the terms he gives addons on his site:
+credit him, leave the watermark and credits as they are, and make no money from the
+maps. The addon names him under each map.
+
+They are not covered by this addon's licence: all rights stay with Santiago Reyes.
+Please ask him before reusing them.
+
+World of Warcraft is Blizzard Entertainment's; these maps are fan-made and are not
+official art.
