@@ -1,13 +1,15 @@
-// Wowhead's pages as tools/wowhead.ts caches them, for the generators to read without
-// Playwright: tools/.cache/wowhead/<kind>/<id>.json, one WowheadPage each, and its list of
-// every quest (tools/.cache/wowhead/quests.json, a QuestList).
+// Wowhead's pages as tools/wowhead.ts caches them when it reads them:
+// tools/.cache/wowhead/<kind>/<id>.json, one WowheadPage each, its list of every quest
+// (quests.json, a QuestList) and of the fished items (fished.json). Only the scraper reads
+// them, to fill the committed dataset (tools/wowhead/dataset.ts), which the generators read.
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 export const CACHE = path.join(import.meta.dir, "..", ".cache", "wowhead");
 
 export type Kind = "item" | "npc" | "object" | "quest" | "zone";
+export const KINDS: Kind[] = ["item", "npc", "object", "quest", "zone"];
 export type Row = Record<string, unknown> & { id: number };
 /** A page read: its tabs' rows by tab ID ("fished-in", "dropped-by", ...). */
 export type WowheadPage = {
@@ -45,15 +47,17 @@ export function readPage(kind: Kind, id: number): WowheadPage | undefined {
     return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as WowheadPage) : undefined;
 }
 
-/** Every cached page of a kind that Wowhead has (found), by ID. */
-export function cachedPages(kind: Kind): Map<number, WowheadPage> {
-    const pages = new Map<number, WowheadPage>();
-    const dir = path.join(CACHE, kind);
-    for (const name of existsSync(dir) ? readdirSync(dir) : []) {
-        const id = Number(name.replace(/\.json$/, ""));
-        const page = Number.isInteger(id) ? readPage(kind, id) : undefined;
-        if (page?.found) {
-            pages.set(id, page);
+/** Every cached page, of every kind, those Wowhead doesn't have included. */
+export function cachedPages(): WowheadPage[] {
+    const pages: WowheadPage[] = [];
+    for (const kind of KINDS) {
+        const dir = path.join(CACHE, kind);
+        for (const name of existsSync(dir) ? readdirSync(dir) : []) {
+            const id = Number(name.replace(/\.json$/, ""));
+            const page = Number.isInteger(id) ? readPage(kind, id) : undefined;
+            if (page) {
+                pages.push(page);
+            }
         }
     }
     return pages;
@@ -64,16 +68,13 @@ export function questList(): QuestList | undefined {
     return existsSync(QUEST_LIST) ? (JSON.parse(readFileSync(QUEST_LIST, "utf8")) as QuestList) : undefined;
 }
 
-/** The items a quest list row rewards: those given and those to choose from, each once, by ID. */
-export function rewardItems(row: Row): number[] {
-    const pairs = [row.itemrewards, row.itemchoices].flatMap((list) => (Array.isArray(list) ? list : []));
-    const items = pairs.map((pair) => Number(Array.isArray(pair) ? pair[0] : 0)).filter((item) => item > 0);
-    return [...new Set(items)].sort((a, b) => a - b);
-}
+export const FISHED_LIST = path.join(CACHE, "fished.json");
 
-/** A loot tab's chance (0 to 1) for one of its rows: count out of outof, when both are there. */
-export function chance(row: Row): number | undefined {
-    const count = Number(row.count);
-    const outof = Number(row.outof);
-    return count > 0 && outof > 0 ? count / outof : undefined;
+/** The cached list of fished items and when it was read (the file's date), or undefined when it never was. */
+export function fishedList(): { items: number[]; fetchedAt: string } | undefined {
+    if (!existsSync(FISHED_LIST)) {
+        return undefined;
+    }
+    const items = JSON.parse(readFileSync(FISHED_LIST, "utf8")) as number[];
+    return { items, fetchedAt: statSync(FISHED_LIST).mtime.toISOString() };
 }

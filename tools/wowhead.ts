@@ -1,6 +1,7 @@
-// Reads Wowhead's WoW Forever pages into tools/.cache/wowhead, for the generators (the
-// encyclopedia's fishing zones and drop counts), with Wowhead's permission: one page at a
-// time, slowly, each visited as a reader would.
+// Reads Wowhead's WoW Forever pages into the committed dataset the generators read
+// (tools/data/wowhead, tools/wowhead/dataset.ts: the encyclopedia's fishing zones, NPC
+// faces and quest rewards), with Wowhead's permission: one page at a time, slowly, each
+// visited as a reader would.
 //
 // A page's tabs ("Fished in", "Dropped by", "Contained in"...) are Listviews whose rows the
 // page writes as JSON (`new Listview({ id: 'fished-in', ..., data: [...] })`): each row an
@@ -34,22 +35,30 @@
 //                                           and of the quests the encyclopedia has a reward
 //                                           spell for (encyclopedia/quests.lua): a quest
 //                                           page keeps what its Rewards section links to
-//   options: --refresh (read cached pages again), --delay <seconds> between pages
-//            (default 5, at least 2), each wait random within a quarter of it either way,
-//            --limit <count> pages at most, --headless (Cloudflare usually refuses it)
+//   bun run wowhead distill                 no page read: puts what the cache holds into
+//                                           the dataset (with --refresh, every cached page
+//                                           again: after changing what the dataset keeps)
+//   options: --refresh (read again the pages already read), --delay <seconds> between
+//            pages (default 5, at least 2), each wait random within a quarter of it either
+//            way, --limit <count> pages at most, --headless (Cloudflare usually refuses it)
 //
 // A refusal (403, 405, 429, any status but 200 or 404) stops the run at once.
 //
-// Cached as tools/.cache/wowhead/<kind>/<id>.json (WowheadPage) and, for the quest list,
-// tools/.cache/wowhead/quests.json (QuestList); tools/wowhead/pages.ts reads them back for
-// the generators.
+// A page read lands whole in the cache, tools/.cache/wowhead/<kind>/<id>.json (WowheadPage;
+// the quest list: quests.json, a QuestList; tools/wowhead/pages.ts), gitignored: what a run
+// read, and what an earlier one left there (stopped before it could), is then put into the
+// dataset, which is what to commit. A page the dataset has is not read again, cached or not:
+// a clone without the cache reads only what is new.
 
-import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { type BrowserContext, chromium, type Page, type Response } from "playwright";
+import { type Dataset, loadDataset, mergeFished, mergePage, mergeQuestList, saveDataset } from "./wowhead/dataset";
 import {
     CACHE,
+    cachedPages,
+    FISHED_LIST,
+    fishedList,
     type Kind,
     pageFile,
     QUEST_LIST,
@@ -288,6 +297,46 @@ async function readTabs(page: Page): Promise<Record<string, Row[]>> {
     ) as Promise<Record<string, Row[]>>;
 }
 
+// Dataset --------------------------------------------------------------------------------
+
+/** The dataset being filled: how many reads went into it, and the tabs it left out for not knowing them. */
+type Kept = { dataset: Dataset; merged: number; unknown: Set<string> };
+
+/**
+ * Puts into the dataset what the cache holds that it lacks or has an older read of (every
+ * cached page, with `again`), oldest first: the latest read of a thing wins.
+ */
+function mergeCache(kept: Kept, again: boolean): void {
+    const pages = cachedPages().sort((a, b) => (a.fetchedAt < b.fetchedAt ? -1 : a.fetchedAt > b.fetchedAt ? 1 : 0));
+    for (const page of pages) {
+        if (mergePage(kept.dataset, page, again, kept.unknown)) {
+            kept.merged++;
+        }
+    }
+    const quests = questList();
+    if (quests && mergeQuestList(kept.dataset, quests, again)) {
+        kept.merged++;
+    }
+    const fished = fishedList();
+    if (fished && mergeFished(kept.dataset, fished.items, fished.fetchedAt, again)) {
+        kept.merged++;
+    }
+}
+
+/** Writes the dataset and says what changed. */
+function save(kept: Kept): void {
+    const changed = saveDataset(kept.dataset);
+    console.log(
+        changed.length > 0
+            ? `dataset: ${kept.merged} pages and lists put into tools/data/wowhead (${changed.join(", ")} changed): commit it`
+            : "dataset: nothing new",
+    );
+    if (kept.unknown.size > 0) {
+        const tabs = [...kept.unknown].sort().join(", ");
+        console.warn(`tabs left out of the dataset, missing from TAB_ROWS in tools/wowhead/dataset.ts: ${tabs}`);
+    }
+}
+
 // Reading --------------------------------------------------------------------------------
 
 type Options = { refresh: boolean; delay: number; limit: number; headless: boolean };
@@ -300,11 +349,11 @@ const pause = (options: Options) => sleep(options.delay * (1 - JITTER + Math.ran
 
 const isCheck = (html: string) => CHECK_TITLE.test(titleOf(html));
 
-/** Reads the pages of `ids` not cached yet (all with --refresh), one at a time. */
-async function readPages(page: Page, kind: Kind, ids: number[], options: Options): Promise<void> {
-    const todo = options.refresh ? ids : ids.filter((id) => !existsSync(pageFile(kind, id)));
+/** Reads the pages of `ids` the dataset lacks (all with --refresh), one at a time. */
+async function readPages(page: Page, kind: Kind, ids: number[], options: Options, kept: Kept): Promise<void> {
+    const todo = options.refresh ? ids : ids.filter((id) => !kept.dataset.pages.get(kind)?.has(id));
     const pages = todo.slice(0, options.limit);
-    console.log(`${kind}: ${pages.length} to read (${ids.length - todo.length} cached)`);
+    console.log(`${kind}: ${pages.length} to read (${ids.length - todo.length} read already)`);
     if (pages.length === 0) {
         return;
     }
@@ -328,7 +377,7 @@ async function readPages(page: Page, kind: Kind, ids: number[], options: Options
         }
         if ((status !== 200 && status !== 404) || isCheck(html)) {
             // Wowhead refused (a rate limit's 405 or 429, a 403, an error): the run stops at
-            // once, never pressing on. What was read stays cached, the rest is read next run.
+            // once, never pressing on. What was read is kept, the rest is read next run.
             const saved = path.join(CACHE, "refused.html");
             await writeFile(saved, html);
             throw new Error(
@@ -354,6 +403,9 @@ async function readPages(page: Page, kind: Kind, ids: number[], options: Options
             result.rewards = parseRewards(html);
         }
         await writeFile(pageFile(kind, id), `${JSON.stringify(result)}\n`);
+        if (mergePage(kept.dataset, result, true, kept.unknown)) {
+            kept.merged++;
+        }
         const summary = Object.entries(result.tabs).map(([tab, rows]) => `${tab} ${rows.length}`);
         if (kind === "npc") {
             summary.unshift(result.displayID ? `display ${result.displayID}` : "no display");
@@ -450,11 +502,18 @@ async function listQuests(page: Page, known: number[], options: Options): Promis
     return [...quests.values()].sort((a, b) => Number(a.id) - Number(b.id));
 }
 
-/** The quest list: the cached one, else (and with --refresh) read from Wowhead and cached. */
-async function readQuestList(page: Page, known: number[], options: Options): Promise<QuestList> {
-    const cached = options.refresh ? undefined : questList();
-    if (cached) {
-        return cached;
+/**
+ * The quest list (how many quests it has, and those its "Spell rewarded" filter lists): the
+ * dataset's, else (and with --refresh) read from Wowhead and kept.
+ */
+async function readQuestList(
+    page: Page,
+    known: number[],
+    options: Options,
+    kept: Kept,
+): Promise<{ listed: number; spellRewarded: number[] }> {
+    if (!options.refresh && kept.dataset.questList) {
+        return { listed: kept.dataset.quests.size, spellRewarded: kept.dataset.questList.spellRewarded };
     }
     const quests = await listQuests(page, known, options);
     await pause(options);
@@ -465,8 +524,11 @@ async function readQuestList(page: Page, known: number[], options: Options): Pro
     const spellRewarded = rewarding.map((row) => Number(row.id)).sort((a, b) => a - b);
     const list: QuestList = { fetchedAt: new Date().toISOString(), quests, spellRewarded };
     await writeFile(QUEST_LIST, `${JSON.stringify(list)}\n`);
+    if (mergeQuestList(kept.dataset, list, true)) {
+        kept.merged++;
+    }
     await pause(options);
-    return list;
+    return { listed: quests.length, spellRewarded };
 }
 
 // The encyclopedia's NPCs (its generated npcs.lua, database.lua's NPCS lines) without a
@@ -539,14 +601,22 @@ function parseArgs(argv: string[]): { command: string; ids: number[]; options: O
 
 async function main() {
     const { command, ids, options } = parseArgs(process.argv.slice(2));
-    const listed = command === "fished" || command === "faces" || command === "quests";
-    const commands = ["item", "npc", "object", "quest", "fished", "faces", "quests"];
+    const listed = command === "fished" || command === "faces" || command === "quests" || command === "distill";
+    const commands = ["item", "npc", "object", "quest", "fished", "faces", "quests", "distill"];
     if (!commands.includes(command) || (!listed && ids.length === 0)) {
         console.log(
-            "usage: bun run wowhead <item|npc|object|quest> <id>... | fished | faces | quests [--refresh] [--delay s] [--limit n] [--headless]",
+            "usage: bun run wowhead <item|npc|object|quest> <id>... | fished | faces | quests | distill [--refresh] [--delay s] [--limit n] [--headless]",
         );
         process.exit(1);
     }
+    const kept: Kept = { dataset: loadDataset(), merged: 0, unknown: new Set() };
+    if (command === "distill") {
+        mergeCache(kept, options.refresh);
+        save(kept);
+        return;
+    }
+    // What an earlier run read without keeping it (stopped before it could).
+    mergeCache(kept, false);
     // Read before the browser opens: a missing npcs.lua or quests.lua stops the run there.
     const faceless = command === "faces" ? await facelessNpcs() : [];
     const known = command === "quests" ? await encyclopediaQuests() : { ids: [], teaching: [] };
@@ -559,35 +629,36 @@ async function main() {
         await devTools.send("Network.setBlockedURLs", { urls: BLOCKED_URLS });
         if (command === "fished") {
             // The list read once, then kept (read again with --refresh).
-            const listFile = path.join(CACHE, "fished.json");
-            let fished: number[];
-            if (existsSync(listFile) && !options.refresh) {
-                fished = JSON.parse(await readFile(listFile, "utf8")) as number[];
-            } else {
+            let fished = options.refresh ? undefined : kept.dataset.fished?.items;
+            if (!fished) {
                 fished = await listItems(page, FISHED_FILTER);
-                await writeFile(listFile, `${JSON.stringify(fished)}\n`);
+                await writeFile(FISHED_LIST, `${JSON.stringify(fished)}\n`);
+                if (mergeFished(kept.dataset, fished, new Date().toISOString(), true)) {
+                    kept.merged++;
+                }
                 await sleep(options.delay * 1000);
             }
             console.log(`fished items: ${fished.length}`);
-            await readPages(page, "item", fished, options);
+            await readPages(page, "item", fished, options, kept);
         } else if (command === "faces") {
-            await readPages(page, "npc", faceless, options);
+            await readPages(page, "npc", faceless, options, kept);
         } else if (command === "quests") {
-            const list = await readQuestList(page, known.ids, options);
+            const list = await readQuestList(page, known.ids, options, kept);
             // The quests Wowhead says reward a spell, then those only the encyclopedia does
             // (CMaNGOS's Classic rewards: their pages say whether Forever kept them).
             const rewarded = new Set(list.spellRewarded);
             const others = known.teaching.filter((id) => !rewarded.has(id));
             console.log(
-                `quests: ${list.quests.length} listed, ${rewarded.size} rewarding a spell,` +
+                `quests: ${list.listed} listed, ${rewarded.size} rewarding a spell,` +
                     ` ${others.length} more the encyclopedia has a reward spell for`,
             );
-            await readPages(page, "quest", [...list.spellRewarded, ...others], options);
+            await readPages(page, "quest", [...list.spellRewarded, ...others], options, kept);
         } else {
-            await readPages(page, command as Kind, ids, options);
+            await readPages(page, command as Kind, ids, options, kept);
         }
     } finally {
         await context.close();
+        save(kept);
     }
 }
 

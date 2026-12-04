@@ -1,0 +1,10 @@
+{
+"345":{"category":145,"description":"Health potions consumed","name":"Health potions consumed","parentcat":130,"points":0,"side":3,"type":2},
+"922":{"category":145,"description":"Mana potions consumed","name":"Mana potions consumed","parentcat":130,"points":0,"side":3,"type":2},
+"62031":{"category":15593,"description":"Complete the following dungeons.","name":"Novice Spelunker","parentcat":-1,"points":0,"reward":"Earn 1 Legacy Point.","side":3,"type":1},
+"62032":{"category":15593,"description":"Complete the following dungeons.","name":"Experienced Spelunker","parentcat":-1,"points":0,"reward":"Earn 1 Legacy Point.","side":3,"type":1},
+"62033":{"category":15593,"description":"Complete the following dungeons.","name":"Master Spelunker","parentcat":-1,"points":0,"reward":"Earn 1 Legacy Point.","side":3,"type":1},
+"64016":{"category":15593,"description":"Complete the following dungeons.","name":"Novice Spelunker","parentcat":-1,"points":0,"reward":"Earn 1 Legacy Point.","side":3,"type":1},
+"64017":{"category":15593,"description":"Complete the following dungeons.","name":"Experienced Spelunker","parentcat":-1,"points":0,"reward":"Earn 1 Legacy Point.","side":3,"type":1},
+"64018":{"category":15593,"description":"Complete the following dungeons.","name":"Master Spelunker","parentcat":-1,"points":0,"reward":"Earn 1 Legacy Point.","side":3,"type":1}
+}

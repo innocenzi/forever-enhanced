@@ -69,10 +69,10 @@
 // they open (unlocks: those listing them as previous or previousAny, and their next), for
 // quest chains.
 //
-// Wowhead's Forever pages, read beforehand into tools/.cache/wowhead (`bun run wowhead
-// fished`, with Wowhead's permission), give where items are fished on Forever itself: for an
-// item whose page has a "Fished in" tab, its zones (AreaIDs) and chances (catches of it out of
-// catches there) replace CMaNGOS's. Without that cache, CMaNGOS's alone are written (the run
+// Wowhead's Forever pages, read beforehand into the committed dataset tools/data/wowhead
+// (tools/wowhead/dataset.ts; `bun run wowhead fished`, with Wowhead's permission), give
+// where items are fished on Forever itself: for an item whose page has a "Fished in" tab, its
+// zones (AreaIDs) and chances (catches of it out of catches there) replace CMaNGOS's (the run
 // says how many came from each). NPC pages (`bun run wowhead faces`) give the models of NPCs
 // CMaNGOS doesn't know (Forever's own) or whose CMaNGOS model Forever lacks: an NPC's
 // display is CMaNGOS's, else Wowhead's, when Forever's CreatureDisplayInfo has it. Its quest
@@ -104,12 +104,12 @@ import {
 } from "./encyclopedia/spells";
 import { buildArgument, cached, integer, latestBuild, parseCsv, type Row, table } from "./wago";
 import {
-    cachedPages,
-    questList,
+    foundPages,
+    loadDataset,
     rewardItems,
     chance as wowheadChance,
     type Row as WowheadRow,
-} from "./wowhead/pages";
+} from "./wowhead/dataset";
 
 const QUESTIEDB_COMMIT = "0288caa3f15f8639540d5d90ffe90db25d350033";
 
@@ -899,15 +899,15 @@ type Context = {
     chances: Counts;
     /** Where the qualities ItemSparse lacks came from. */
     qualities: Counts;
-    /** Wowhead's "Fished in" rows by item (its cached pages): zones by AreaID, with counts. */
+    /** Wowhead's "Fished in" rows by item (the dataset's item pages): zones by AreaID, with counts. */
     wowheadFishing: Map<number, WowheadRow[]>;
     /** Where each fished item's places came from. */
     fishing: Counts;
-    /** Wowhead's model of each NPC whose page was read (its cached pages): display IDs by NPC. */
+    /** Wowhead's model of each NPC whose page was read (the dataset's NPC pages): display IDs by NPC. */
     wowheadDisplays: Map<number, number>;
     /** Where each NPC's display came from, or that it has none. */
     faces: Counts;
-    /** Wowhead's quest rewards (its cached quest list and quest pages). */
+    /** Wowhead's quest rewards (the dataset's quest list and quest pages). */
     wowheadQuests: WowheadQuests;
     /** Where each quest's item rewards came from, and how Wowhead's differ from QuestieDB's. */
     rewards: Counts;
@@ -1936,39 +1936,50 @@ if (import.meta.main) {
     const questie = QUESTIEDB_COMMIT.slice(0, 7);
     const mangos = CMANGOS_COMMIT.slice(0, 7);
     const source = `build ${build}, Classic Era ${CLASSIC_ERA_BUILD}, QuestieDB ${questie}, CMaNGOS ${mangos}`;
-    // Wowhead's "Fished in" tabs, from the pages tools/wowhead.ts cached (none without them).
+    // Wowhead's data, from the committed dataset tools/wowhead.ts fills (tools/data/wowhead).
+    const wowheadData = loadDataset();
+    // Its "Fished in" tabs.
     const wowheadFishing = new Map<number, WowheadRow[]>();
-    for (const [id, page] of cachedPages("item")) {
+    for (const [id, page] of foundPages(wowheadData, "item")) {
         const rows = page.tabs["fished-in"];
         if (rows?.length) {
             wowheadFishing.set(id, rows);
         }
     }
-    // Wowhead's NPC models, from the pages `bun run wowhead faces` cached.
+    // Its NPC models (`bun run wowhead faces`).
     const wowheadDisplays = new Map<number, number>();
-    for (const [id, page] of cachedPages("npc")) {
+    for (const [id, page] of foundPages(wowheadData, "npc")) {
         if (page.displayID) {
             wowheadDisplays.set(id, page.displayID);
         }
     }
-    // Wowhead's quest rewards: the items of every quest its list has, the spells of each
-    // quest page read (`bun run wowhead quests` caches both).
+    // Its quest rewards: the items of every quest its list has, the spells of each quest
+    // page read (`bun run wowhead quests` reads both).
     const wowheadQuests: WowheadQuests = { items: new Map(), spells: new Map() };
-    for (const row of questList()?.quests ?? []) {
-        wowheadQuests.items.set(Number(row.id), rewardItems(row));
+    for (const [id, row] of wowheadData.quests) {
+        wowheadQuests.items.set(id, rewardItems(row));
     }
-    for (const [id, page] of cachedPages("quest")) {
+    for (const [id, page] of foundPages(wowheadData, "quest")) {
         if (page.rewards) {
             wowheadQuests.spells.set(id, page.rewards.spells);
         }
     }
-    const wowheadParts = [
-        wowheadFishing.size > 0 ? `fishing, ${wowheadFishing.size} items` : "",
-        wowheadDisplays.size > 0 ? `faces, ${wowheadDisplays.size} NPCs` : "",
-        wowheadQuests.items.size > 0 ? `item rewards, ${wowheadQuests.items.size} quests` : "",
-        wowheadQuests.spells.size > 0 ? `reward spells, ${wowheadQuests.spells.size} quests` : "",
-    ].filter((part) => part !== "");
-    const wowhead = wowheadParts.length > 0 ? `, Wowhead (${wowheadParts.join("; ")})` : "";
+    const wowheadParts: [string, number][] = [
+        ["fishing", wowheadFishing.size],
+        ["faces", wowheadDisplays.size],
+        ["item rewards", wowheadQuests.items.size],
+        ["reward spells", wowheadQuests.spells.size],
+    ];
+    // The dataset is committed: a part of it missing is a broken checkout, never a reason to
+    // write the encyclopedia without it (CMaNGOS's and QuestieDB's Classic data in its place).
+    const missing = wowheadParts.filter(([, size]) => size === 0).map(([part]) => part);
+    if (missing.length > 0) {
+        throw new Error(`tools/data/wowhead holds nothing for ${missing.join(", ")}: restore it (it is committed)`);
+    }
+    const [fishingItems, faceNpcs, rewardQuests, spellQuests] = wowheadParts.map(([, size]) => size);
+    const wowhead =
+        `, Wowhead (fishing, ${fishingItems} items; faces, ${faceNpcs} NPCs;` +
+        ` item rewards, ${rewardQuests} quests; reward spells, ${spellQuests} quests)`;
     const header =
         `-- Generated by tools/encyclopedia.ts from Forever's DB2 tables (build ${build},` +
         ` Classic Era's ${CLASSIC_ERA_BUILD}),` +
@@ -2010,12 +2021,9 @@ if (import.meta.main) {
     console.log(`Dungeon Journal ${DUNGEONJOURNAL_VERSION}: ${JSON.stringify(journalCounts)}, shared loot of unknown bosses: ${journal.unknownShared}`);
     console.log(`spells: ${JSON.stringify(spells)}`);
     console.log(`quests' tags and requirements: ${JSON.stringify(quests)}`);
-    console.log(`fished items' places: ${JSON.stringify(fishing)}${wowheadFishing.size > 0 ? "" : " (no Wowhead pages cached: bun run wowhead fished)"}`);
-    console.log(`NPCs' faces: ${JSON.stringify(faces)}${wowheadDisplays.size > 0 ? "" : " (no Wowhead pages cached: bun run wowhead faces)"}`);
-    console.log(`quests' item rewards: ${JSON.stringify(rewards)}${wowheadQuests.items.size > 0 ? "" : " (no Wowhead quest list cached: bun run wowhead quests)"}`);
-    if (wowheadQuests.spells.size === 0) {
-        console.log("quests' reward spells: CMaNGOS's alone (no Wowhead quest pages cached: bun run wowhead quests)");
-    }
+    console.log(`fished items' places: ${JSON.stringify(fishing)}`);
+    console.log(`NPCs' faces: ${JSON.stringify(faces)}`);
+    console.log(`quests' item rewards: ${JSON.stringify(rewards)}`);
     const unplacedAreas = [...unplaced]
         .map(([area, placed]): [number, number] => [area, placed.size])
         .sort((a, b) => b[1] - a[1] || a[0] - b[0])
