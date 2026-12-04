@@ -18245,18 +18245,18 @@ Encyclopedia.Data.ITEMS = [==[
 219447	Dream-Touched Dragon Egg	1		441124
 219448	Dreamengine	1		441128
 219449	Azsharan Prophecy	1		441129
-219454	Star Lotus	1											81833
-219486	Starsilver Ore	2											81834
-219487	Starshell	1	221328										81835
-219488	Star-Touched Dragonegg	1		441133									81826
-219490	Elunar Relic	1		441140									81830
-219491	Dreampearl	1		441141									81832
-219514	Moonroot	1											81865
-219515	Greater Moonstone	2	222789										81866
-219517	Moondragon Scale	1	221367,221369										81867
-219518	Harpy Screed	1		441314									81864
-219519	Mad Keeper's Notes	1		441312									81863
-219520	Moonglow Dragonegg	1		441310									81861
+219454	Star Lotus	1
+219486	Starsilver Ore	2
+219487	Starshell	1	221328
+219488	Star-Touched Dragonegg	1		441133
+219490	Elunar Relic	1		441140
+219491	Dreampearl	1		441141
+219514	Moonroot	1
+219515	Greater Moonstone	2	222789
+219517	Moondragon Scale	1	221367,221369
+219518	Harpy Screed	1		441314
+219519	Mad Keeper's Notes	1		441312
+219520	Moonglow Dragonegg	1		441310
 219526	Mission Brief: Duskwood	1
 219759	Charla's Field Report	1
 219770	Gemeron's Field Report	1
@@ -18273,15 +18273,15 @@ Encyclopedia.Data.ITEMS = [==[
 219925	Intelligence Report: Satyrnaar	1
 219926	Intelligence Report: Warsong Lumber Camp	1
 219927	Emerald Chip	2
-219928	Intelligence Report: Agol'watha	1											81789
+219928	Intelligence Report: Agol'watha	1
 219929	Bloody Missive	1
 219930	Bloody Missive	1	221575
 219935	Kajind's Blade	1	221651
-219937	Intelligence Report: Shaol'watha	1											81817
-219938	Intelligence Report: Skulk Rock	1											81820
-219957	Intelligence Report: Oneiros	1											81858
-219958	Intelligence Report: Twin Colossals	1											81859
-219959	Intelligence Report: Ruins of Ravenwind	1											81860
+219937	Intelligence Report: Shaol'watha	1
+219938	Intelligence Report: Skulk Rock	1
+219957	Intelligence Report: Oneiros	1
+219958	Intelligence Report: Twin Colossals	1
+219959	Intelligence Report: Ruins of Ravenwind	1
 219962	Nightmare Incursions: Duskwood Mission I	2			219526
 219963	Deputization Authorization: Duskwood Mission I	2			219526
 219965	Deputization Authorization: Duskwood Mission II	2			219526

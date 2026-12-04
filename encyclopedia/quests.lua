@@ -4306,43 +4306,7 @@ Encyclopedia.Data.QUESTS = [==[
 81764	The Mysterious Merchant	50	45	A	n5492	n221575	Travel to Theramore and find the mysterious merchant.						1453			141			2
 81765	Elrick, Paladin of the Silver Hand	50	45	A	n221575	n6272	Speak with Elrick to learn more.						1445			141			2
 81766	The Bloody Missive	50	45	A		n5492	Bring the missive to Katherine the Pure at the Cathedral of Light in Stormwind.						1453			141			2
-81786	Hinterlands Mission I: Defeat Moonkin	52	47	AH	n221479	n221479	This quest is no longer available within the game.						1425
-81787	Hinterlands Mission II: Defeat Giant Turtles	52	47	AH	n221479	n221479	This quest is no longer available within the game.						1425
-81788	Hinterlands Mission III: Defeat Dragonkin	52	47	AH	n221479	n221479	This quest is no longer available within the game.						1425
-81789	Hinterlands Mission IV: Dragon Intelligence	52	47	AH	n221479	n221479	This quest is no longer available within the game.	219928					1425
 81790	Materials of Significance	53	45	A	n221636	n221636	Use the hints in Gregory's Note to determine where to find the magical components needed for the ritual. You will need help from allies for this.	220166,220167,220168,220169					1448			141			2
-81817	Hinterlands Mission V: Turtle Intelligence	52	47	AH	n221479	n221479	This quest is no longer available within the game.	219937					1425
-81820	Hinterlands Mission VI: Moonkin Intelligence	52	47	AH	n221479	n221479	This quest is no longer available within the game.	219938					1425
-81826	Hinterlands Mission VII: Recover Star-Touched Dragonegg	52	47	AH	n221479	n221479	This quest is no longer available within the game.	219488					1425
-81830	Hinterlands Mission VIII: Recover Elunar Relic	52	47	AH	n221479	n221479	This quest is no longer available within the game.	219490					1425
-81832	Hinterlands Mission IX: Recover Dreampearl	52	47	AH	n221479	n221479	This quest is no longer available within the game.	219491					1425
-81833	Hinterlands Mission X: Star Lotus	52	47	AH	n221479	n221479	This quest is no longer available within the game.	219454					1425
-81834	Hinterlands Mission XI: Starsilver Ore	52	47	AH	n221479	n221479	This quest is no longer available within the game.	219486					1425
-81835	Hinterlands Mission XII: Starshells	52	47	AH	n221479	n221479	This quest is no longer available within the game.	219487					1425
-81837	Hinterlands Mission XIII: Defeat Florius	52	47	AH	n221479	n221479	This quest is no longer available within the game.						1425
-81838	Hinterlands Mission XIV: Defeat Doomkin	52	47	AH	n221479	n221479	This quest is no longer available within the game.						1425
-81839	Hinterlands Mission XV: Defeat Ghamoo-Raja	52	47	AH	n221479	n221479	This quest is no longer available within the game.						1425
-81850	Hinterlands Mission XVI: Rescue Elianar Shadowdrinker	52	47	AH	n221479	n221479	This quest is no longer available within the game.						1425
-81851	Hinterlands Mission XVII: Rescue Serlina Starbright	52	47	AH	n221479	n221479	This quest is no longer available within the game.						1425
-81852	Hinterlands Mission XVIII: Rescue Veanna Cloudsleeper	52	47	AH	n221479	n221479	This quest is no longer available within the game.						1425
-81855	Feralas Mission I: Defeat Children of Cenarius	52	47	AH	n221480	n221480	This quest is no longer available within the game.						1444
-81856	Feralas Mission II: Defeat Harpies	52	47	AH	n221480	n221480	This quest is no longer available within the game.						1444
-81857	Feralas Mission III: Defeat Dragonkin	52	47	AH	n221480	n221480	This quest is no longer available within the game.						1444
-81858	Feralas Mission IV: Dragon Intelligence	52	47	AH	n221480	n221480	This quest is no longer available within the game.	219957					1444
-81859	Feralas Mission V: Cenarion Intelligence	52	47	AH	n221480	n221480	This quest is no longer available within the game.	219958					1444
-81860	Feralas Mission VI: Harpy Intelligence	52	47	AH	n221480	n221480	This quest is no longer available within the game.	219959					1444
-81861	Feralas Mission VII: Recover Moonglow Dragonegg	52	47	AH	n221480	n221480	This quest is no longer available within the game.	219520					1444
-81863	Feralas Mission VIII: Recover Keeper's Notes	52	47	AH	n221480	n221480	This quest is no longer available within the game.	219519					1444
-81864	Feralas Mission IX: Recover Harpy Screed	52	47	AH	n221480	n221480	This quest is no longer available within the game.	219518					1444
-81865	Feralas Mission X: Moonroot	52	47	AH	n221480	n221480	This quest is no longer available within the game.	219514					1444
-81866	Feralas Mission XI: Greater Moonstone	52	47	AH	n221480	n221480	This quest is no longer available within the game.	219515					1444
-81867	Feralas Mission XII: Greater Moondragon Scales	52	47	AH	n221480	n221480	This quest is no longer available within the game.	219517					1444
-81868	Feralas Mission XIII: Defeat Tyrannikus	52	47	AH	n221480	n221480	This quest is no longer available within the game.						1444
-81870	Feralas Mission XIV: Defeat Alondrius	52	47	AH	n221480	n221480	This quest is no longer available within the game.						1444
-81871	Feralas Mission XV: Defeat Slirena	52	47	AH	n221480	n221480	This quest is no longer available within the game.						1444
-81872	Feralas Mission XVI: Rescue Mellias Earthtender	52	47	AH	n221480	n221480	This quest is no longer available within the game.						1444
-81873	Feralas Mission XVII: Rescue Nerene Brooksinger	52	47	AH	n221480	n221480	This quest is no longer available within the game.						1444
-81874	Feralas Mission XVIII: Rescue Jamniss Treemender	52	47	AH	n221480	n221480	This quest is no longer available within the game.						1444
 81885	The Ritual	53	45	AH	n221587	n221587	Speak with Gregory to begin the ritual.						1448			141			2
 81900	The Burning Beast	54	45	AH	o441061	n7506	Find an expert on the beasts of the Blasted Lands.				81917		1418					81917
 81917	Chains That Bind	54	45	AH	n7506	n7506	Bring 5 infernal chain links to Bloodmage Lynnore in the Blasted Lands	220214		81900			1419

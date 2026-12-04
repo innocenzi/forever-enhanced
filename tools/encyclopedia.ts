@@ -32,8 +32,9 @@
 //
 // Entries nothing ties to the game world are left out: NPCs and objects with no spawn,
 // quest, drop, sale or content (totems, spell visuals, placeholders, doodads), quests
-// with neither a starter nor an ender (unused and not yet implemented ones), and the IDs
-// they and anything else name nothing for in every list.
+// with neither a starter nor an ender (unused and not yet implemented ones), quests the
+// game retired (RETIRED_QUEST_TEXT), and the IDs they and anything else name nothing for
+// in every list.
 //
 // Every client item has a record: its name and quality from ItemSparse (else QuestieDB's
 // name and CMaNGOS's quality, when CMaNGOS names it the same), its French name from
@@ -219,6 +220,9 @@ const SORT_BATTLEGROUNDS = -25;
 const QUEST_TYPE_ELITE = 1;
 // QuestieDB's specialFlags bit of repeatable quests.
 const SPECIAL_FLAG_REPEATABLE = 1;
+// What the game gives as the objectives of a quest it retired, the only thing telling one
+// apart: no source flags them (Season of Discovery's Hinterlands and Feralas missions).
+const RETIRED_QUEST_TEXT = "This quest is no longer available within the game.";
 
 // requiredRaces bits (QuestieDB's raceMaskById; Forever's Skyborne on bits 32 and 33).
 const ALLIANCE_RACES = [1n, 4n, 8n, 64n, 1024n, 2097152n, 16777216n, 1n << 32n].reduce((a, b) => a | b);
@@ -975,13 +979,15 @@ function selectItems(ctx: Context, sparse: Map<number, Row>): Set<number> {
     return items;
 }
 
-/** Quests something starts or ends. */
+/** Quests something starts or ends, but for those the game retired. */
 function selectQuests(ctx: Context, items: Set<number>): Set<number> {
     const npcs = idSet(ctx.dump.npcs);
     const objects = idSet(ctx.dump.objects);
     const quests = new Set<number>();
     for (const [id, quest] of entries(ctx.dump.quests)) {
-        if (
+        if (quest.objectivesText?.length === 1 && quest.objectivesText[0].trim() === RETIRED_QUEST_TEXT) {
+            count(ctx.dropped, "retired quests");
+        } else if (
             has(npcs, quest.startNpcs) ||
             has(objects, quest.startObjects) ||
             has(items, quest.startItems) ||
