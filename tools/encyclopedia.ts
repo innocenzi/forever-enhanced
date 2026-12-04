@@ -22,9 +22,12 @@
 // its synthetic continent and world areas. A quest's tags come from its zone (a dungeon,
 // raid or battleground, by the instance type of the dungeon's Map), `elite` from CMaNGOS's
 // quest type (quest_template.Type 1, of the quest it names the same) and `repeatable` from
-// QuestieDB's specialFlags (bit 0). A quest QuestieDB files under a
-// category (its zoneOrSort negative: a class, a profession, a holiday) names it (SORTS,
-// from the client's QuestSort), its zone then being its first placed starter's (else ender's).
+// QuestieDB's specialFlags (bit 0). The items its objectives need are QuestieDB's, which
+// doesn't say how many: the count is CMaNGOS's (ReqItemCount, of the quest it names the
+// same, for an item it asks for too), so Forever's own quests have none. A quest QuestieDB
+// files under a category (its zoneOrSort negative: a class, a profession, a holiday) names
+// it (SORTS, from the client's QuestSort), its zone then being its first placed starter's
+// (else ender's).
 // What a quest asks of the character comes from QuestieDB too: the races it is for (only
 // when some, not all, of a faction's), the quests it excludes (exclusiveTo), the quest
 // it is a breadcrumb for, the profession skill, the reputation (at least, below) and the
@@ -779,6 +782,22 @@ function pair(value: [number, number] | undefined): string {
     return value && value[0] > 0 && Number.isInteger(value[1]) ? `${value[0]}:${value[1]}` : "";
 }
 
+// How many items a CMaNGOS quest can ask for (ReqItemId1 to 4, ReqItemCount1 to 4).
+const REQUIRED_ITEM_SLOTS = [1, 2, 3, 4];
+
+/** How many of each item a CMaNGOS quest asks for, by item. */
+function requiredCounts(classic: Row): Map<number, number> {
+    const counts = new Map<number, number>();
+    for (const slot of REQUIRED_ITEM_SLOTS) {
+        const item = Number(classic[`ReqItemId${slot}`]);
+        const amount = Number(classic[`ReqItemCount${slot}`]);
+        if (item > 0 && amount > 0) {
+            counts.set(item, (counts.get(item) ?? 0) + amount);
+        }
+    }
+    return counts;
+}
+
 /** A name without case or punctuation, to compare a quest's names across sources. */
 function bare(name: string | undefined): string {
     return (name ?? "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -1511,6 +1530,13 @@ function questLines(
                 count(counted, what);
             }
         }
+        // How many of each item it needs, where CMaNGOS knows the same quest asking for it.
+        const amounts = sameQuest ? requiredCounts(classic) : undefined;
+        const requiredItems = idList(kept.items, quest.objectiveItems, dropped, "items").map((item) => {
+            const amount = amounts?.get(item);
+            count(counted, amount ? "required items counted" : "required items uncounted");
+            return amount ? `${item}:${amount}` : String(item);
+        });
         lines.push(
             record([
                 String(id),
@@ -1521,7 +1547,7 @@ function questLines(
                 [...letters("n", startNpcs), ...letters("o", startObjects), ...letters("i", startItems)].join(","),
                 [...letters("n", endNpcs), ...letters("o", endObjects)].join(","),
                 text(quest.objectivesText),
-                idList(kept.items, quest.objectiveItems, dropped, "items").join(","),
+                requiredItems.join(","),
                 // previous: every one of them; previousAny: any one of them.
                 idList(kept.quests, quest.preQuestGroup, dropped, "quests").join(","),
                 idList(kept.quests, quest.preQuestSingle, dropped, "quests").join(","),

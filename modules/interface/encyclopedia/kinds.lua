@@ -72,10 +72,10 @@ local sections = {}
 -- <module>.<feature>.sections.<kind>.<id>; value: what a link carries, shown
 -- on the right instead of the linked entry's level: "chance" (its links are
 -- drops, the most likely first), "count" (a recipe's reagents, how many it
--- makes) or "cost" (what a trainer asks); drawnInBody: the details pane draws
--- them in the entry's body (a quest's rewards, as item buttons, and the
--- spells they teach; a spell's ranks; a dungeon's quests and bosses), not with
--- the other sections.
+-- makes, how many of an item a quest needs) or "cost" (what a trainer asks);
+-- drawnInBody: the details pane draws them in the entry's body (a quest's
+-- rewards, as item buttons, and the spells they teach; a spell's ranks; a
+-- dungeon's quests and bosses), not with the other sections.
 function Kinds:AddSection(section)
     assert(byID[section.kind], "unknown kind " .. tostring(section.kind))
     sections[section.kind] = sections[section.kind] or {}
@@ -127,6 +127,7 @@ local VALUES = {
     creates = "count",
     reagents = "count",
     reagentFor = "count",
+    requires = "count",
     taughtBy = "cost",
 }
 -- Sections drawn in the entry's body (details.lua).

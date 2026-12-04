@@ -823,6 +823,29 @@ test("a quest shows its objectives, who starts it, what it needs and its rewards
     equal(Details(world):GetShown().id, 155, "the previous quest")
 end)
 
+test("a quest says how many of each item it needs, when known", function(world)
+    Open(world, function()
+        UseData(world)
+        local data = Encyclopedia(world).Data
+        -- Five cloths, and a head our data has no count for.
+        data.QUESTS = Lines({ data.QUESTS, "8249\tCloth Needed\t60\t50\tAH\tn234\tn234\t\t2589:5,3637" })
+        Encyclopedia(world).Sources:Changed()
+    end)
+    local requires = Encyclopedia(world).Sources:Get("quest", 8249).links.requires
+    equal(requires[1].id, 2589, "the cloth")
+    equal(requires[1].count, 5, "five of them")
+    equal(requires[2].id, 3637, "the head")
+    equal(requires[2].count, nil, "how many unknown")
+
+    Encyclopedia(world):Open("quest", 8249)
+    local values = {}
+    for _, row in ipairs(Details(world):GetLinkRows()) do
+        values[row.Name:GetText()] = row.Value:GetText()
+    end
+    equal(values["Linen Cloth"], world.L["interface.encyclopedia.count"]:format(5), "the amount on its row")
+    equal(values["Head of VanCleef"], "", "none where unknown")
+end)
+
 test("a place's row pins every spawn and opens the map there, never in combat", function(world)
     Open(world)
     Encyclopedia(world):Open("npc", 234)
