@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.1 - 2026-12-04
+
+
+### Fixes
+- **map:** show the bosses' faces on the dungeon map over the world map
+- **interface:** show the rewards quests give on Forever in the encyclopedia
+- **interface:** leave quests the game retired out of the encyclopedia
+
 ## 2.2.0 - 2026-12-04
 
 
