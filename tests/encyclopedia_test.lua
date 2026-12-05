@@ -1503,17 +1503,25 @@ test("the generated database's spells: Frostbolt from mage trainers, Linen Banda
         (link.kind == "npc" and trainers or books)[link.id] = link
     end
     expect(trainers[198] and trainers[198].cost > 0, "Khelden Bremen teaches it, for a cost")
-    expect(books[3090], "and the Tome of Frostbolt")
+    expect(not next(books), "not the Tome of Frostbolt, which the game no longer has")
+    expect(not database:Get("item", 3090), "the tome has no page")
+    expect(not database:Get("item", 18063), "nor has Test Epic Mount")
     local teaches = {}
     for _, link in ipairs(database:Get("npc", 198).links.teaches) do
         teaches[link.id] = true
     end
     expect(teaches[116], "Khelden Bremen teaches Frostbolt")
+
+    local taughtBy = {}
+    for _, link in ipairs(database:Get("spell", 7929).links.taughtBy) do
+        taughtBy[link.kind .. link.id] = true
+    end
+    expect(taughtBy.item16112, "Heavy Silk Bandage: taught by its manual")
     local taught = {}
-    for _, link in ipairs(database:Get("item", 3090).links.teaches) do
+    for _, link in ipairs(database:Get("item", 16112).links.teaches) do
         taught[link.id] = true
     end
-    expect(taught[116], "the tome teaches it")
+    expect(taught[7929], "the manual teaches it")
 
     local bandage = assert(database:Get("spell", 3275), "Linen Bandage, the recipe")
     equal(bandage.skillName, TEST_LOCALE == "frFR" and "Secourisme" or "First Aid", "First Aid")

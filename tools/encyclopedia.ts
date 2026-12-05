@@ -41,9 +41,15 @@
 //
 // Every client item has a record: its name and quality from ItemSparse (else QuestieDB's
 // name and CMaNGOS's quality, when CMaNGOS names it the same), its French name from
-// ItemSparse in frFR (else QuestieDB's frFR lookup). All but the test items the game tags
-// "PTR Only" (ItemNameDescription: the enchants its test realms' vendors sell) that nothing
-// here relates to anything: their page would hold that tag alone.
+// ItemSparse in frFR (else QuestieDB's frFR lookup). All but the items no player gets, when
+// nothing here relates them to anything (their page would hold their name alone):
+//   - those the game no longer has (ItemSparse's deprecated flag: beta's spell books and
+//     class gear, test gear), left out before the spells are collected, so that they teach
+//     none: a spell only they teach (a test mount's) goes with them;
+//   - the test items the game tags "PTR Only" (ItemNameDescription: the enchants its test
+//     realms' vendors sell);
+//   - those named as only unused ones are (UNUSED_ITEM_NAMES: the weapons NPCs hold, test
+//     gear, placeholders), which no flag tells apart.
 //
 // CMaNGOS's Classic database (tools/cmangos.ts) adds what Forever's data lacks, joined by
 // ID, Classic values to check in game: drop chances (encyclopedia/loot.ts) on the pairs QuestieDB lists, the NPCs
@@ -138,6 +144,27 @@ const FISHED_SOMEWHERE = "?";
 
 // ItemNameDescription's text for the items of test realms (the line under their name).
 const PTR_ONLY = "PTR Only";
+
+// ItemSparse.Flags_0: the item no longer exists in the game.
+const ITEM_FLAG_DEPRECATED = 0x10;
+
+// Names only items no player gets have, the deprecated flag missing on most: the weapons
+// NPCs hold ("Monster - Sword, Short Basic"), test gear ("Level 60 Test Gear Leather -
+// Rogue 2"), placeholders ("[PH] Shining Dawn Gauntlets"), leftovers ("Unused Feathered
+// Gauntlets", "Head of Instructor Razuvious DEP"). Real items match some ("High Test
+// Eternium Fishing Line"): one is left out only when nothing relates it to anything.
+const UNUSED_ITEM_NAMES = [
+    /^(OLD)?Monster - /,
+    /\btest\b/i,
+    /dep[rt]ecated/i,
+    /^OLD|\b(OLD|DEP)\b|\(old\)/,
+    /\bunused\b/i,
+    /\bPH\b/,
+    /\b(DND|DNT|DNR)\b/,
+    /\bDebug\b/i,
+    /\bQA\b/,
+];
+const isUnusedItemName = (name: string) => UNUSED_ITEM_NAMES.some((pattern) => pattern.test(name));
 
 // UiMap.Type of the maps spawns are on: zones (cities included) and orphans
 // (battlegrounds). QuestieDB's synthetic areas on continents and the world (10073, 10074,
@@ -1295,12 +1322,59 @@ function ptrOnlyItems(ctx: Context, sparse: Map<number, Row>): Set<number> {
     return new Set([...sparse].filter(([, row]) => tags.has(integer(row, "ItemNameDescriptionID"))).map(([id]) => id));
 }
 
+/** The items holding other items: kept whatever they are, their contents naming them. */
+const containerItems = (relations: Relations) =>
+    new Set([...relations.ofItem.values()].flatMap((relation) => relation.inItems));
+
 /**
- * ITEMS, and each item's English name. A test item with nothing to show (no relation of its
- * own, and in no other item's containedInItems) gets no line: `leftOut`, for the caller to
- * take out of `kept.items`, so nothing written after names it.
+ * The items the game no longer has (ItemSparse's deprecated flag) that nothing kept drops,
+ * holds, sells, rewards or asks for, in ascending order: for the caller to take out of
+ * `kept.items` before the spells are collected, so that they teach none and nothing
+ * written names them.
  */
-function itemLines(ctx: Context, kept: Kept, relations: Relations, sparse: Map<number, Row>, spells: Spells) {
+function deprecatedItems(
+    kept: Kept,
+    relations: Relations,
+    sparse: Map<number, Row>,
+    fished: Map<number, string[]>,
+): number[] {
+    const containers = containerItems(relations);
+    const related = (id: number) => {
+        const relation = relations.ofItem.get(id);
+        return (
+            containers.has(id) ||
+            fished.has(id) ||
+            relations.requiredForOfItem.has(id) ||
+            (relation !== undefined &&
+                (relation.worldDrop ||
+                    relation.fished ||
+                    has(kept.npcs, relation.droppedBy) ||
+                    has(kept.objects, relation.inObjects) ||
+                    has(kept.items, relation.inItems) ||
+                    has(kept.npcs, relation.soldBy) ||
+                    has(kept.quests, relation.rewardFrom) ||
+                    has(kept.quests, relation.startsQuest)))
+        );
+    };
+    return sorted([...kept.items]).filter((id) => {
+        const row = sparse.get(id);
+        return row !== undefined && (integer(row, "Flags_0") & ITEM_FLAG_DEPRECATED) !== 0 && !related(id);
+    });
+}
+
+/**
+ * ITEMS, and each item's English name. A test or unused item with nothing to show (no
+ * relation of its own, and in no other item's containedInItems) gets no line: `leftOut`,
+ * for the caller to take out of `kept.items`, so nothing written after names it.
+ */
+function itemLines(
+    ctx: Context,
+    kept: Kept,
+    relations: Relations,
+    sparse: Map<number, Row>,
+    spells: Spells,
+    fished: Map<number, string[]>,
+) {
     // An item ItemSparse lacks takes CMaNGOS's Classic quality, when CMaNGOS names it the
     // same (an ID Forever reused for another item keeps none).
     const normalize = (name: string) => name.trim().toLowerCase();
@@ -1317,10 +1391,9 @@ function itemLines(ctx: Context, kept: Kept, relations: Relations, sparse: Map<n
         count(ctx.qualities, "from CMaNGOS");
         return String(Number(row.Quality));
     };
-    const fished = fishedIn(ctx);
     const { cmangos, dropped } = ctx;
     const ptrOnly = ptrOnlyItems(ctx, sparse);
-    const containers = new Set([...relations.ofItem.values()].flatMap((relation) => relation.inItems));
+    const containers = containerItems(relations);
     const lines: string[] = [];
     const names = new Map<number, string>();
     const leftOut: number[] = [];
@@ -1349,8 +1422,9 @@ function itemLines(ctx: Context, kept: Kept, relations: Relations, sparse: Map<n
             (spells.reagentForOfItem.get(id) ?? []).map(([spell, quantity]) => `${spell}:${quantity}`).join(","),
             (relations.requiredForOfItem.get(id) ?? []).join(","),
         ];
-        if (ptrOnly.has(id) && !containers.has(id) && related.every((field) => field === "")) {
-            count(dropped, "test items (PTR Only) with nothing to show");
+        const unused = ptrOnly.has(id) ? "test items (PTR Only)" : isUnusedItemName(name) ? "unused items (by name)" : "";
+        if (unused && !containers.has(id) && related.every((field) => field === "")) {
+            count(dropped, `${unused} with nothing to show`);
             leftOut.push(id);
             continue;
         }
@@ -1743,9 +1817,14 @@ function generate(
         npcs: selectNpcs(ctx, quests, relations, places.npcs),
         objects: selectObjects(ctx, quests, relations, places.objects),
     };
+    const fished = fishedIn(ctx);
+    for (const id of deprecatedItems(kept, relations, sparse, fished)) {
+        kept.items.delete(id);
+        count(ctx.dropped, "deprecated items with nothing to show");
+    }
     const spells = collectSpells(tables, cmangos.spellRows, kept, isPlaceholder, wowheadQuests.spells);
 
-    const itemsOut = itemLines(ctx, kept, relations, sparse, spells);
+    const itemsOut = itemLines(ctx, kept, relations, sparse, spells, fished);
     itemsOut.leftOut.forEach((id) => kept.items.delete(id));
     const npcsOut = npcLines(ctx, kept, relations, places.npcs, spells);
     const sortNames = questSorts(tables);

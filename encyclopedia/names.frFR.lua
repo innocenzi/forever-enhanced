@@ -15671,63 +15671,23 @@ i57	Robe d'acolyte
 i59	Chaussures d'acolyte
 i60	Tunique doublée
 i61	Pantalon nain en cuir
-i77	[PÉRIMÉ] Jacque de tailleur en tissu
 i79	Chausses naines en tissu
 i80	Chaussures bordées de fourrure
 i85	Gilet en cuir sale
-i86	[PÉRIMÉ] Vieille ceinture
-i87	[PÉRIMÉ] Vieilles bottes
-i88	[PÉRIMÉ] Vieux pantalon
-i94	[PÉRIMÉ] Ceinture de novice nain
-i95	[PÉRIMÉ] Bottes de novice nain
-i97	[PÉRIMÉ] Robe de novice nain
-i98	[PÉRIMÉ] Ceinture d'écuyer nain
-i99	[PÉRIMÉ] Bottes d'écuyer nain
-i100	[PÉRIMÉ] Pantalon d'écuyer nain
-i101	[PÉRIMÉ] Chemise d'écuyer nain
-i102	[PÉRIMÉ] Ceinture de recrue naine
-i103	[PÉRIMÉ] Bottes de recrue naine
-i104	[PÉRIMÉ] Solide pantalon marron
-i105	[PÉRIMÉ] Chemise de recrue naine
-i113	[PÉRIMÉ] Pantalon d'apprenti nain
-i114	[PÉRIMÉ] Bottes d'apprenti nain
-i115	[PÉRIMÉ] Ceinture d'apprenti nain
 i117	Viande séchée coriace
 i118	Potion de soins mineure
-i119	[PÉRIMÉ] Gilet de voleur
 i120	Pantalon de nervi
 i121	Bottes de nervi
-i123	[PÉRIMÉ] Chemise d'apprenti orc
-i124	[PÉRIMÉ] Pantalon d'apprenti orc
-i125	[PÉRIMÉ] Bottes d'apprenti orc
-i126	[PÉRIMÉ] Ceinture d'apprenti orc
 i127	Chemise de trappeur
-i128	[PÉRIMÉ] Pantalon de trappeur tauren
 i129	Bottes robustes de trappeur
-i130	[PÉRIMÉ] Ceinture de trappeur tauren
-i131	[PÉRIMÉ] Ceinture d'acolyte orc
-i132	[PÉRIMÉ] Bottes d'acolyte orc
-i133	[PÉRIMÉ] Chemise d'acolyte orc
-i134	[PÉRIMÉ] Chemise en cuir raide
-i135	[PÉRIMÉ] Pantalon en cuir raide
-i136	[PÉRIMÉ] Vieilles bottes en cuir
-i138	[PÉRIMÉ] Harnais de guerre
 i139	Pantalon de bagarreur
 i140	Bottes de bagarreur
-i143	Monstre - Bouclier, Garde de Hurlevent
 i147	Pantalon robuste de trappeur
 i148	Chemise robuste de trappeur
-i149	[PÉRIMÉ] Ceinture d'apprenti tauren
-i150	[PÉRIMÉ] Pantalon d'apprenti tauren
-i151	[PÉRIMÉ] Chemise d'apprenti tauren
 i153	Kilt primitif
 i154	Mantelet primitif
-i155	[PÉRIMÉ] Ceinture de recrue taurène
-i156	[PÉRIMÉ] Pantalon de recrue taurène
-i157	[PÉRIMÉ] Chemise de recrue taurène
 i159	Eau de source
 i182	Tête de Garrick
-i184	[PÉRIMÉ] Petite sacoche marron
 i193	Gilet en étoffe rapiécée
 i194	Pantalon en étoffe rapiécé
 i195	Bottes en étoffe rapiécées
@@ -15746,7 +15706,6 @@ i286	Pantalon en écailles
 i287	Bottes en écailles
 i414	Dalaran piquant
 i422	Caprice des nains
-i527	[PÉRIMÉ] Collier de guerre gnoll
 i537	Ecaille de Furie terne
 i555	Plumes de vautour
 i556	Bec de busard
@@ -15766,26 +15725,22 @@ i729	Viande filandreuse de vautour
 i730	Oeil de murloc
 i731	Groin de Broche-tripes
 i733	Ragoût de la marche de l'Ouest
-i734	[PÉRIMÉ] Médaillon de Malakai
 i735	Médaillons de Rolf et Malakai
 i737	Eau de la source sacrée
 i738	Sac d’orge
 i739	Sac de maïs
 i740	Sac de seigle
-i741	[PÉRIMÉ] Lingot de cuivre
 i742	Une branche de sycomore
 i743	Fagot de chêne
 i744	Flacon de botte de Thunderbrew
 i745	Documents du maréchal McBride
 i748	Bon pour une pièce d'armure de Hurlevent
 i750	Viande de loup coriace
-i751	[PÉRIMÉ] Fémur de loup
 i752	Masque rouge
 i753	Epée courte de Dragonmaw
 i754	Epée courte de vengeance
 i755	Bougie fondue
 i756	Pioche de tunnelier
-i761	[PÉRIMÉ] Truite d'Elwynn
 i763	Brassards couverts de glace
 i765	Feuillargent
 i766	Masse à ailettes
@@ -15803,9 +15758,7 @@ i780	Aileron de murloc déchiré
 i781	Marteau en pierre de gnoll
 i782	Brassard peint de gnoll
 i783	Peau légère
-i784	[PÉRIMÉ] Petite glande incendiaire
 i785	Mage royal
-i786	[PÉRIMÉ] Lingot de cuivre pur
 i787	Maquereau ombré
 i789	Marteau de guerre d’agilité
 i790	Hache de forestier de protection contre les arcanes
@@ -15820,9 +15773,6 @@ i798	Pantalon en cuir grossier
 i799	Gilet en cuir grossier
 i804	Grand sac bleu
 i805	Petite bourse rouge
-i806	[PÉRIMÉ] Sacoche marron en cuir
-i807	[PÉRIMÉ] Lingot de fer
-i808	[PÉRIMÉ] Malachite
 i809	Rasoir sanglant
 i810	Marteau du vent nordique
 i811	Hache des bois profonds
@@ -15833,7 +15783,6 @@ i816	Dague courte
 i818	Oeil de tigre
 i820	Trancheuse
 i821	Gilet rivepatte en cuir
-i823	[PÉRIMÉ] Invocation de cheval (monture)
 i826	Hache brutale de Rivepatte
 i827	Masse rivetée
 i828	Petite bourse bleue
@@ -15841,13 +15790,11 @@ i829	Masque en cuir rouge
 i832	Ceinture de Défias en argent
 i833	Pierre de vie
 i835	Grand filet
-i836	[PÉRIMÉ] Filet alourdi
 i837	Armure en toile renforcée
 i838	Pantalon en toile renforcée
 i839	Gants en toile renforcée
 i840	Chaussures en toile renforcée
 i841	Montre de Froncebouille
-i842	[PÉRIMÉ] Invocation de loup (monture)
 i843	Bottes en cuir tanné
 i844	Gants en cuir tanné
 i845	Pantalon en cuir tanné
@@ -15860,7 +15807,6 @@ i851	Coutelas
 i852	Masse
 i853	Hachette
 i854	Bâton
-i855	[PÉRIMÉ] Sacoche blanche en cuir
 i856	Sac bleu en cuir
 i857	Grand sac rouge
 i858	Potion de soins inférieure
@@ -15880,10 +15826,8 @@ i872	Fend-le-roc
 i873	Bâton de Jordan
 i875	Invocation de cheval bai
 i876	Vieille targe en bois
-i877	[PÉRIMÉ] Vieux crâne
 i878	Petite filière
 i880	Bâton des horreurs
-i883	[PÉRIMÉ] Crâne aux yeux rouges
 i884	Côte de goule
 i885	Hache en métal noir
 i886	Epée courte en métal noir
@@ -15893,21 +15837,15 @@ i889	Une lettre poussiéreuse
 i890	Bâton maudit de l'enchanteur
 i892	Gants de sortilège gnoll
 i893	Croc de loup redoutable
-i894	[PÉRIMÉ] Griffe de Ravageur
 i895	Crâne de worgen
 i896	Croc de worgen
 i897	Brassards du loup enragé
-i898	[PÉRIMÉ] Croc cassé d'araignée venimeuse
 i899	Croc de Tisse-venin
-i900	[PÉRIMÉ] Invocation de Cavale de cauchemar (monture)
-i902	[PÉRIMÉ] Invocation de palomino (monture)
-i903	[PÉRIMÉ] Invocation de Pinto (monture)
 i910	Une vieille lettre
 i911	Branche de bois de fer
 i914	Grande cotte d'anneaux ogre
 i915	Masque rouge en soie
 i916	Une page de journal déchirée
-i917	[PÉRIMÉ] Armure de l'ombre en cuir
 i918	Sac en peau de déviant
 i920	Masse à pointes maléfique
 i921	Une vieille page de journal
@@ -15919,8 +15857,6 @@ i926	Hache de bataille
 i927	Hache double
 i928	Grand bâton
 i929	Potion de soins
-i930	[PÉRIMÉ] Sacoche sans fond
-i931	[PÉRIMÉ] Sac lourd marron
 i932	Sacoche de selle de palefroi corrompu
 i933	Grand sac à dos
 i934	Faucheuse de Stalvan
@@ -15930,7 +15866,6 @@ i937	Bâton noir en bois de Pénombre
 i938	Pages de journal maculées de boue
 i939	Une page de journal maculée de sang
 i940	Robe de perspicacité
-i941	[PÉRIMÉ] Pierre de vitesse
 i942	Anneau de glace
 i943	Bâton de geôlier
 i944	Bâton de mage élémentaire
@@ -15938,32 +15873,11 @@ i945	Epée des ténèbres
 i948	Epée de la nature
 i954	Parchemin de force
 i955	Parchemin d'intelligence
-i956	[PÉRIMÉ] Déclencheur de zone - Mine Veine-de-jaspe
 i957	Cargaison de William
-i958	[PÉRIMÉ] Déclencheur de zone - Mine de Darkhollow
-i960	[PÉRIMÉ] Déclencheur de zone - Fargodeep
 i961	Herbe de soins
 i962	Tourte de panse de porc
-i964	[PÉRIMÉ] Chemise rouge en lin
-i965	[PÉRIMÉ] Sac rouge en lin
-i966	Tome de Bouclier de givre
-i967	Tome de Gardien de givre
-i968	Tome de Trait de feu
-i973	Tome de Boule de feu II
-i974	Tome d'Armure de givre II
-i975	Tome d'Entraves de glace
-i976	Tome de Délivrance de la malédiction
-i980	Tome de Bouclier de givre II
 i981	Collier de Bernice
 i983	Echarpe rouge en lin
-i985	Tome de Déverrouillage de Khadgar
-i986	Tome d'Eclair de givre II
-i989	Tome de Nova de givre
-i992	Tome de Boule de feu III
-i994	Tome d'Armure de glace
-i997	Epée flamboyante de faiblesse
-i1002	Tome d'Invisibilité inférieure
-i1004	Tome d'Entraves de glace II
 i1006	Collier de cuivre
 i1008	Epée de taille
 i1009	Marteau compact
@@ -15971,75 +15885,21 @@ i1010	Bâton court
 i1011	Hache tranchante
 i1013	Vis en fer
 i1015	Steak de loup
-i1016	[PÉRIMÉ] Patte de rôdeuse
 i1017	Kébab de loup assaisonné
 i1019	Masque rouge en lin
-i1028	[PÉRIMÉ] Camail abimé
-i1029	Tablette du totem du serpent
-i1030	Tablette de Volonté inflexible
-i1031	Tablette d'Eclair de lave
-i1032	Tablette de Totem d'agitation
-i1033	Tablette d'Annuler poison
-i1034	Tablette de Force permanente
-i1035	Tablette d'Appel des esprits
-i1036	Tablette d'Annuler maladie
-i1037	Tablette d'Eclair II
-i1038	Tablette de Restauration II
 i1041	Cor du loup noir
-i1042	[PÉRIMÉ] Invocation de loup blanc (monture)
-i1043	[PÉRIMÉ] Invocation de loup rouge (monture)
-i1044	[PÉRIMÉ] Invocation de loup brun (monture)
-i1046	[PÉRIMÉ] Tromblon léger
-i1047	[PÉRIMÉ] Tromblon lourd
-i1048	Tablette de Bouclier de foudre II
-i1049	Tablette d'Expiation
-i1052	Tablette d'Armure spirituelle II
-i1053	Tablette d'Eclair de lave II
-i1057	Tablette de Restauration III
-i1058	Tablette d'Eclair III
-i1061	Tablette d'Annuler poison II
-i1063	Tablette d'Annuler maladie II
-i1072	Bouteille de tord-boyaux pleine
 i1074	Patte d'araignée
 i1075	Pendentif sombrepoil
 i1076	Anneau du renégat défias
 i1077	Anneau de mage défias
-i1078	[PÉRIMÉ] Injonction de Comté-du-Lac
 i1080	Viande de condor coriace
 i1081	Chair croustillante d'araignée
 i1082	Goulash des Carmines
 i1083	Glyphe d'Azora
-i1084	Codex de Rénovation
-i1085	Codex de Vision télépathique
-i1086	Codex de Feu intérieur
-i1087	Codex de Mot de l’ombre : Douleur
-i1088	Codex de Rénovation II
-i1089	Codex d'Annuler maladie
-i1090	Codex de Résurrection
-i1091	Codex de Châtiment sacré II
-i1092	Codex de Soins inférieurs II
-i1093	Codex de Délivrance de la malédiction
-i1095	Codex de Dissipation de la magie
-i1096	Codex de Mot de l’ombre : Douleur II
-i1099	[PÉRIMÉ] Codex de Subsistance II
-i1100	Codex de Châtiment sacré III
-i1101	Codex de Rénovation V
-i1102	Codex de Soins inférieurs III
-i1105	Codex de Rénovation VI
-i1108	Codex de Rénovation III
-i1109	Codex d'Emprise
-i1111	Codex de Sommeil
-i1112	Codex de Mot sacré : Robustesse II
 i1113	Pain invoqué
 i1114	Pain de seigle invoqué
-i1115	[PÉRIMÉ] Scalp effiloché
 i1116	Anneau d'argent pur
-i1119	Esprits en bouteille
 i1121	Bottes du Lynx
-i1122	[PÉRIMÉ] Amulette d'Etalon blanc
-i1123	[PÉRIMÉ] Amulette du pinto
-i1124	[PÉRIMÉ] Amulette du palomino
-i1125	[PÉRIMÉ] Amulette de la cavale de cauchemar
 i1127	Sac de poudre noire
 i1129	Croc de goule
 i1130	Fiole de venin d'araignée
@@ -16047,34 +15907,19 @@ i1131	Totem d'affliction
 i1132	Cor du loup des bois
 i1133	Cor du loup blanc
 i1134	Cor du loup gris
-i1136	Libram : Faveur divine II
-i1138	Libram : Faveur divine
-i1139	Libram : Epuration
-i1141	Libram : Lumière sacrée II
-i1144	Libram : Bouclier divin
-i1146	Libram : Résurrection
-i1149	Libram : Sceau de puissance II
-i1150	Libram : Purification
-i1151	Libram : Lumière sacrée III
 i1154	Ceinture de la milice du peuple
 i1155	Bâtonnet du somnanbule
 i1156	Anneau somptueux
-i1157	[PÉRIMÉ] Hachette de la milice
 i1158	Solide masse en métal
 i1159	Bâton de la milice
 i1161	Epée courte de la milice
 i1164	Tome de Sam
-i1166	Targe ébréchée
-i1167	Petite targe
 i1168	Bouclier flamboyant
 i1169	Bouclier sombre
-i1170	[PÉRIMÉ] Gilet marron en cuir
 i1171	Robe de confection
 i1172	Torche de Grayson
 i1173	Bottes usées
-i1174	[PÉRIMÉ] Bottes légères de soldat
 i1175	Une dent en or
-i1176	Sels odorants
 i1177	Huile d'Olaf
 i1178	Roquette explosive
 i1179	Lait glacé
@@ -16082,19 +15927,14 @@ i1180	Parchemin d'endurance
 i1181	Parchemin d'esprit
 i1182	Brassards cloutés de cuivre
 i1183	Garde-poignets élastiques
-i1184	[PÉRIMÉ] Insigne écarlate
-i1186	[PÉRIMÉ] Fouet du sous-chef gnoll
 i1187	Collier clouté
 i1189	Anneau de surveillant
 i1190	Cape de surveillant
 i1191	Sac de billes
-i1192	[PÉRIMÉ] Camail de surveillant
-i1193	Targe cerclée
 i1194	Bâtarde
 i1195	Pelle de kobold
 i1196	Tabard
 i1197	Masse géante
-i1199	Pierre d'âme
 i1200	Grand bouclier en bois
 i1201	Ecu terne
 i1202	Pavois
@@ -16116,23 +15956,9 @@ i1219	Machette des Carmines
 i1220	Couperet vif
 i1221	Ecaille ventrale de jeune dragon
 i1222	Dent cassée
-i1224	Grimoire de Détection des démons
-i1228	Grimoire d'Ebullition
-i1229	Grimoire de Création de Pierre d'âme
-i1231	Grimoire de Trait de l’ombre II
-i1232	Grimoire de Peau de démon II
-i1238	Grimoire de Peur
-i1239	Grimoire de Siphon de mana
-i1243	Grimoire de Trait de l’ombre III
-i1244	Grimoire d'Armure démoniaque
-i1245	Grimoire d'Immolation II
-i1246	Grimoire de Respiration démoniaque
-i1250	Grimoire de Détection d'Invisibilité inférieure
 i1251	Bandage en lin
 i1252	Note de Mamie Stonefield
-i1253	[PÉRIMÉ] Rossignol invoqué
 i1254	Pierre de feu inférieure
-i1255	[PÉRIMÉ] Gemme de mana invoquée
 i1256	Feuille de Varech cristallin
 i1257	Liqueur d'invisibilité
 i1260	Tête de Tharil'zun
@@ -16141,17 +15967,11 @@ i1262	Tonneau de Tonnebière
 i1263	Incandescente
 i1264	Brise-crâne
 i1265	Dard de scorpion
-i1266	[PÉRIMÉ] Tueuse d'orcs
-i1267	[PÉRIMÉ] Tonneau de Merlot
-i1268	[PÉRIMÉ] Bouteille de tord-boyaux
-i1269	[PÉRIMÉ] Outre de rhum
 i1270	Cape finement tissée
-i1272	[PÉRIMÉ] Mantelet de toile fine
 i1273	Cotte d'anneaux de la forêt
 i1274	Houblon
 i1275	Lorica d'adjoint
 i1276	Targe en acier trempé
-i1279	[PÉRIMÉ] Chaperon en cuir souple
 i1280	Chaperon enveloppant
 i1282	Camail en métal étincelant
 i1283	Note de Verner
@@ -16163,7 +15983,6 @@ i1293	La situation de Comté-du-Lac
 i1294	La réponse du général
 i1296	Masse de Rochenoire
 i1297	Robe de l'exhalombre
-i1298	[PÉRIMÉ] Garde-poignets de mage de la nuit
 i1299	Ceinture spirituelle inférieure
 i1300	Bâton spirituel inférieur
 i1302	Gants de dragonnet noir
@@ -16173,31 +15992,19 @@ i1306	Garde-poignets en crinière de loup
 i1307	Plan de route du Collecteur
 i1309	Boîte d'outils d'Oslow
 i1310	Pantalon de Smith
-i1311	[PÉRIMÉ] Couteau à bois d'Oslow
-i1312	[PÉRIMÉ] Marteau d'Oslow
-i1313	[PÉRIMÉ] Piolet d'Oslow
 i1314	Doigts de goule
 i1315	Collier de lis
 i1317	Bâton de racine durcie
 i1318	Découpeuse
 i1319	Anneau de volonté de fer
-i1321	[PÉRIMÉ] Poisson-lune grillé
 i1322	Huile de foie de poisson
-i1324	[PÉRIMÉ] Repas de Parker
 i1325	Bouquet de jonquilles
 i1326	Poisson-lune sauté
 i1327	Note de Wiley
-i1328	Livre de Lucioles
-i1332	Livre de Guérison du poison
-i1334	Livre de Récupération II
-i1339	Livre de Sarments
-i1341	Livre d'Eclat lunaire
 i1349	Caisse d'Abercrombie
-i1350	[PÉRIMÉ] Poupée-maléfice
 i1351	Brassards d'osselets
 i1352	Mortier de crâne craquelé
 i1353	Rapport de Shaw
-i1354	[PÉRIMÉ] Châle fait main
 i1355	Cape en peau de daim
 i1356	Recommandation - Forêt d'Elwynn
 i1357	Carte au trésor du capitaine Sander
@@ -16206,42 +16013,32 @@ i1359	Gants marqués d'un lion
 i1360	Gantelets de Hurlevent en mailles
 i1361	Un autre indice menant au trésor de Sander
 i1362	Le dernier indice menant au trésor de Sander
-i1363	[PÉRIMÉ] Couvre-oeil du capitaine Sander
 i1364	Gilet rapiécé en cuir
 i1366	Pantalon rapiécé en cuir
 i1367	Bottes rapiécées en cuir
 i1368	Gants rapiécés en cuir
 i1369	Ceinture rapiécée en cuir
 i1370	Brassards rapiécés en cuir
-i1371	[PÉRIMÉ] Protège-épaules rapiécés en cuir
 i1372	Cape déchirée
 i1374	Chaussures râpées
 i1376	Cape râpée
 i1377	Gants râpés
 i1378	Pantalon râpé
-i1379	[PÉRIMÉ] Protège-épaules en tissu râpé
 i1380	Robe râpée
 i1381	Un message mystérieux
 i1382	Masse de pierre
 i1383	Tomahawk
 i1384	Lame terne
-i1385	[PÉRIMÉ] Maillet de fermier
 i1386	Hache des chardons
 i1387	Pourfendeuse
 i1388	Bâton noueux
 i1389	Marteau de mine kobold
 i1391	Bâton mystique Rivepatte
-i1392	[PÉRIMÉ] Garde-poignets du gardien des tourbières
 i1394	Gourdin de bois d'épave
 i1395	Pantalon d'apprenti
 i1396	Pantalon d'acolyte
-i1397	[PÉRIMÉ] Pantalon d'acolyte orc
-i1398	[PÉRIMÉ] Pantalon de novice nain
 i1399	Bougie magique
-i1400	Insigne de Swiftfeather
 i1401	Feuille de Thé vert
-i1402	Soufre
-i1403	[PÉRIMÉ] Pierre de cap
 i1404	Charme des flots
 i1405	Bâton d'écume
 i1406	Lance incrustée de perles
@@ -16262,21 +16059,17 @@ i1420	Brassards usés en cuir
 i1421	Cape usée en peau
 i1422	Gants usés en cuir
 i1423	Pantalon usé en cuir
-i1424	[PÉRIMÉ] Protège-épaules usés en cuir
 i1425	Gilet usé en cuir
 i1427	Bottes en patchwork
 i1429	Cape en patchwork
 i1430	Gants en patchwork
 i1431	Pantalon en patchwork
-i1432	[PÉRIMÉ] Protège-épaules en patchwork
 i1433	Armure en patchwork
 i1434	Bâton de cire luminescent
-i1435	[PÉRIMÉ] Palanche d'ouvrier du pont
 i1436	Culotte des frontaliers
 i1438	Bouclier de guerrier
 i1440	Casse-tête gnoll
 i1443	Amulette de Cainwyn
-i1444	[PÉRIMÉ] Pierre d'Inferno
 i1445	Espauliers rochenoires
 i1446	Bottes rochenoires
 i1447	Anneau des sauveurs
@@ -16299,7 +16092,6 @@ i1467	Poisson-lune
 i1468	Aileron de murloc
 i1469	Cimeterre d'Atun
 i1470	Sac en peau de murloc
-i1472	[PÉRIMÉ] Charme de pierre du lac polie
 i1473	Bâton des rivières
 i1475	Petite glande à venin
 i1476	Patte d'araignée brisée
@@ -16318,13 +16110,11 @@ i1488	Armure de vengeur
 i1489	Armure du voile funèbre
 i1490	Talisman de gardien
 i1491	Anneau de précision
-i1492	[PÉRIMÉ] Recette : Soupe d'aileron de murloc
 i1493	Cimeterre des maraudeurs
 i1495	Chaussures en calicot
 i1497	Cape en calicot
 i1498	Gants en calicot
 i1499	Pantalon en calicot
-i1500	[PÉRIMÉ] Protège-épaules en calicot
 i1501	Tunique en calicot
 i1502	Ceinture déformée en cuir
 i1503	Bottes déformées en cuir
@@ -16332,7 +16122,6 @@ i1504	Brassards déformés en cuir
 i1505	Cape déformée
 i1506	Gants déformés en cuir
 i1507	Pantalon déformé en cuir
-i1508	[PÉRIMÉ] Protège-épaules en cuir traité
 i1509	Gilet déformé en cuir
 i1510	Marteau lourd
 i1511	Epée commune
@@ -16348,93 +16137,46 @@ i1521	Hache ogre
 i1522	Lance de chasseur de têtes
 i1523	Grand gourdin de pierre
 i1524	Défense de Skullsplitter
-i1527	[PÉRIMÉ] Poignée de foin
 i1528	Poignée d'avoine
 i1532	Tête réduite
-i1533	[PÉRIMÉ] Idole bloodscalp
-i1534	Libram : Lumière sacrée IV
-i1535	[PÉRIMÉ] Gilet bloodscalp
-i1536	Libram : Sceau de colère
 i1537	Sac de nourriture de la Vieille Blanchy
 i1539	Bâton noueux de l'Ermite
-i1544	[PÉRIMÉ] Bougie de fumée noire
-i1545	[PÉRIMÉ] Mantelet des mers
 i1547	Bouclier de la Foi
-i1554	Tome de Trait de givre III
 i1557	Targe des Mers
-i1559	Tome de Projectile des arcanes II
 i1560	Sandales branchie-bleue
 i1561	Robe de moissonneur
 i1566	Grande lame de la milice du peuple
-i1567	Tome de Déverrouillage de Khadgar II
-i1568	Tome d'Elémentaire d'eau
-i1571	Tome de Nova de givre II
-i1574	Tome de Gardien de feu
-i1588	Tablette d'Eclair de glace III
-i1589	Tablette d'Armure spirituelle III
-i1591	Tablette de Bouclier de foudre III
 i1596	Mèche de cheveux fantômes
-i1597	Tablette de Tempête de foudre
 i1598	Racine pourrie
 i1602	Faucille
-i1603	Tablette d'Appel des esprits II
 i1604	Epée chromatique
 i1607	Gardienne d'âme
 i1608	Masse Brise-tête du singe
-i1612	[PÉRIMÉ] Idole de Skullsplitter
 i1613	Bâton de chasseur d'esprit de défense
-i1619	Tablette de Tempête de foudre II
-i1622	[PÉRIMÉ] Fouet de contremaître
-i1623	Sacoche en peau de raptor
 i1624	Heaume skullsplitter
 i1625	Flamberge exquise de brigandage
 i1630	Electro-lanterne cassée
 i1637	Lettre à Ello
-i1638	[PÉRIMÉ] Morceau de Pierre épineuse
 i1639	Hache dévorante d’endurance
 i1640	Monstrueuse hache de guerre d’endurance
-i1641	Codex de Mot de l’ombre : Douleur III
 i1645	Jus de baie lunaire
-i1648	Codex de Soins IV
-i1649	[PÉRIMÉ] Sandwich au jambon
-i1651	Codex de Mot sacré : Bouclier VI
 i1652	Solide boîte de repas
-i1654	[PÉRIMÉ] Métal de Strangleslash
-i1655	[PÉRIMÉ] Codex de Subsistance III
 i1656	Lettre traduite
-i1657	Codex de Résurrection II
-i1658	Codex de Mot de l’ombre : Douleur IV
 i1659	Gants d'ingénieur
-i1663	[PÉRIMÉ] Carte de la mine de Strangleronce
 i1664	Bâtonnet de renforcement
-i1672	[PÉRIMÉ] Tête d'ogre
-i1676	Codex de Sommeil II
 i1677	Broigne en écailles de drake
 i1678	Bottes ogre noires
 i1679	Massue Korg
 i1680	Tranche-tête
-i1681	Grimoire de Faiblesse
-i1684	[PÉRIMÉ] Couvre-chef totémique
 i1685	Sac en peau de troll
 i1686	Moustache à poil dur
 i1687	Griffe rétractile
 i1688	Longue queue soyeuse
-i1689	[PÉRIMÉ] Peau de tigre moyenne
-i1690	[PÉRIMÉ] Moustache de panthère
-i1691	[PÉRIMÉ] Griffe d'ébène de panthère
-i1692	[PÉRIMÉ] Croc d'Ombregueule
-i1693	[PÉRIMÉ] Peau d'Ombregueule
-i1694	[PÉRIMÉ] Peau de Flagellant
-i1695	[PÉRIMÉ] Peau de Traqueur de la jungle
 i1696	Griffe de raptor
 i1697	Dent de raptor
-i1698	[PÉRIMÉ] Griffe de Flagellant
-i1699	[PÉRIMÉ] Queue de Traqueur de la jungle
-i1700	[PÉRIMÉ] Totem de sang
 i1701	Griffe de basilic
 i1702	Epine dorsale intacte de basilic
 i1703	Queue de basilic de cristal
-i1704	[PÉRIMÉ] Oeil de basilic Œil-de-glace
 i1705	Pierre de lune inférieure
 i1706	Eclats de Profondazur
 i1707	Brie de Hurlevent
@@ -16448,11 +16190,9 @@ i1715	Armure jazeran polie
 i1716	Robe des magi
 i1717	Tunique en mailles doublières
 i1718	Pantalon en cuir de basilic
-i1719	[PÉRIMÉ] Hache troll
 i1720	Bâton de la Nature
 i1721	Marteau de guerre viking
 i1722	Marteau de guerre fracasseur
-i1724	[PÉRIMÉ] Meute de la jungle
 i1725	Grand sac à dos
 i1726	Lance en os empoisonnée
 i1727	Epée de putréfaction
@@ -16464,7 +16204,6 @@ i1732	Brassards usés en mailles
 i1733	Cape usée
 i1734	Gants usés en mailles
 i1735	Pantalon usé en mailles
-i1736	[PÉRIMÉ] Protège-épaules en mailles oxydées
 i1737	Haubergeon usé
 i1738	Ceinture en mailles entrelacées
 i1739	Bottes en mailles entrelacées
@@ -16567,22 +16306,13 @@ i1850	Brassards en cuir traité
 i1851	Eau de purification
 i1852	Brassards en écailles
 i1853	Ceinture en écailles
-i1854	[PÉRIMÉ] Broche du veilleur
 i1875	Plaque de Crispechardon
-i1877	Livre de Récupération III
-i1882	Livre d'Eclat lunaire III
-i1886	Livre d'Eclat lunaire II
 i1893	Piolet vengeur
 i1894	Carte du syndicat des mineurs
-i1912	[PÉRIMÉ] Roseau
 i1913	Masse cloutée
-i1914	[PÉRIMÉ] Marteau en argent miniature
-i1915	[PÉRIMÉ] Sac de dents
 i1917	Dague ornée
-i1918	[PÉRIMÉ] Rossignol
 i1922	Fournitures pour Sven
 i1923	Sacoche de l'Ambassadeur
-i1924	[PÉRIMÉ] Tube en bois creux
 i1925	Rapière défias
 i1926	Masse équilibrée
 i1927	Fendoir des Mortemines
@@ -16597,26 +16327,20 @@ i1936	Tournevis gobelin
 i1937	Coutelas trancheur
 i1938	Marteau majeur
 i1939	Outre de rhum doux
-i1940	[PÉRIMÉ] Outre de rhum
 i1941	Tonneau de merlot
 i1942	Bouteille de tord-boyaux
 i1943	Jambières en mailles des gobelins
 i1944	Gants de ferronnier
 i1945	Gants de menuiserie
 i1946	Miroir de Marie
-i1948	[PÉRIMÉ] Balais de grande taille
-i1950	[PÉRIMÉ] Lingot d'or
 i1951	Coutelas des Flots noirs
 i1955	Bottes en mailles Dragonmaw
 i1956	Ancien pendentif sombrepoil
 i1958	Fémur pétrifié
 i1959	Pioche en fer glacial
-i1960	[PÉRIMÉ] Espauliers de Forgefer en anneaux
 i1962	Pendentif sombrepoil luminescent
-i1963	[PÉRIMÉ] Morceaux d'os
 i1965	Gants du loup blanc
 i1968	Monocle d'ogre
-i1969	[PÉRIMÉ] Ceinture de garde de Hurlevent
 i1970	Baume de restauration
 i1971	Titre de propriété de Froncebouille
 i1972	Titre de propriété de la marche de l'Ouest
@@ -16624,7 +16348,6 @@ i1973	Orbe de tromperie
 i1974	Brassards de projection mentale
 i1975	Ancienne Epée de Pysan
 i1976	Tape-dur
-i1977	Sac à 20 emplacements
 i1978	Gants griffe-de-loup
 i1979	Mur des morts
 i1980	Anneau ténébreux
@@ -16638,20 +16361,15 @@ i1991	Pelle de puissance des gobelins
 i1992	Fétiche des marais
 i1993	Anneau de concentration
 i1994	Griffe d'ébène de protection contre la nature
-i1995	[PÉRIMÉ] Patte de chat
 i1996	Anneau vaudou
 i1997	Robe en feutre pressé
 i1998	Bâton de canalisation Bloodscalp
-i1999	[PÉRIMÉ] Harnais déchiré en cuir
-i2002	[PÉRIMÉ] Carquois de Jordan
-i2003	[PÉRIMÉ] Carquois de grande taille
 i2004	Journal de Grelin Whitebeard
 i2005	La première légende des trolls
 i2006	La deuxième légende des trolls
 i2007	La troisième légende des trolls
 i2008	La quatrième légende des trolls
 i2011	Sabre courbe
-i2012	[PÉRIMÉ] Phylactère de pourriture
 i2013	Bâton de la crypte
 i2014	Epée en métal noir
 i2015	Hache de guerre en métal noir
@@ -16671,32 +16389,27 @@ i2034	Robe d'érudition
 i2035	Lame des cieux noirs
 i2036	Gants de mine poussiéreux
 i2037	Bottes de tunnelier
-i2038	[PÉRIMÉ] Coiffe du puma
 i2039	Anneau des plaines
 i2040	Protecteur troll
 i2041	Tunique de la marche de l'Ouest
 i2042	Bâton de la marche de l'Ouest
 i2043	Anneau des Esprits glacés
 i2044	Hache des Esprits glacés
-i2045	[PÉRIMÉ] Capuche des esprits solitaires
 i2046	Kukri branchie-bleue
 i2047	Hache de Courbenclume
 i2048	Marteau de Courbenclume
-i2050	[PÉRIMÉ] Lingot d'argent
 i2054	Hache trogg
 i2055	Petit marteau en bois
 i2056	Le marteau de velours
 i2057	Epée courte défias
 i2058	Maillet de Kazon
 i2059	Cape de factionnaire
-i2060	[PÉRIMÉ] Morceau de viande de sanglier
 i2064	Gourdin trogg
 i2065	Lame mâcheroc
 i2066	Hachette mâcheroc
 i2067	Bâton des froideurs
 i2069	Gilet en peau d'ours noir
 i2070	Bleu de Darnassus
-i2071	[PÉRIMÉ] Eau de source des montagnes
 i2072	Bâton des mages nains de brigandage
 i2073	Hachette naine de protection contre la nature
 i2074	Epée courte endurcie
@@ -16718,17 +16431,13 @@ i2099	Canon à main nain
 i2100	Espingole soigneusement calibrée
 i2101	Carquois léger
 i2102	Petite giberne
-i2104	[PÉRIMÉ] Balle standard
 i2105	Chemise de nervi
-i2106	[PÉRIMÉ] Pantalon usé
-i2107	[PÉRIMÉ] Bottes de voyage
 i2108	Gilet frostmane en cuir
 i2109	Lorica frostmane
 i2110	Robe légère de fèvre-mage
 i2112	Pourpoint de bûcheron
 i2113	Note de Calor
 i2114	Robe neigeuse
-i2115	[PÉRIMÉ] Petite sacoche blanche
 i2117	Chaussures en étoffe légère
 i2119	Gants en étoffe légère
 i2120	Pantalon en étoffe légère
@@ -16739,12 +16448,10 @@ i2124	Brassards en cuir craquelé
 i2125	Gants en cuir craquelé
 i2126	Pantalon en cuir craquelé
 i2127	Gilet en cuir craquelé
-i2128	Claymore éraflée
 i2129	Grand bouclier rond
 i2130	Gourdin
 i2131	Epée courte
 i2132	Bâton court
-i2133	Petit bouclier
 i2134	Hache courte
 i2136	Eau purifiée invoquée
 i2137	Couteau tailladant
@@ -16777,20 +16484,17 @@ i2166	Jambières de contremaître
 i2167	Gants de contremaître
 i2168	Bottes de contremaître
 i2169	Lame sifflante
-i2170	[PÉRIMÉ] Bouclier de la princesse-araignée
 i2172	Ceinture rustique
 i2173	Vieille ceinture en cuir
 i2175	Hache de guerre sombrepoil
 i2186	Ceinture de tailleur
 i2187	Un tas de lettres
 i2188	Une lettre pour Grelin Whitebeard
-i2191	[PÉRIMÉ] Ticket de fin
 i2194	Marteau diamant
 i2195	Couteau de Courbenclume
 i2203	Tranchoir de Brashclaw
 i2204	Broche de Brashclaw
 i2205	Crépusculaire
-i2206	[PÉRIMÉ] Dague à pointe fine
 i2208	Poignard
 i2210	Targe endommagée
 i2211	Grand bouclier endommagé
@@ -16831,7 +16535,6 @@ i2250	Gâteaux au crabe brun
 i2251	Patte d'araignée fondante
 i2252	Diverses fournitures gobelines
 i2254	Marteau Icepane
-i2255	[PÉRIMÉ] Gants en cuir épais
 i2256	Gourdin squelettique
 i2257	Bâton frostmane
 i2258	Epée courte frostmane
@@ -16846,7 +16549,6 @@ i2267	Masse brisepierre
 i2268	Lame brisepierre
 i2271	Bâton béni du Prophète
 i2274	Gants de sapeur
-i2275	[PÉRIMÉ] Camail de sentinelle
 i2276	Bottes des marais
 i2277	Pantalon des Nécromanciens
 i2278	Epaulettes de pisteur sylvestre
@@ -16868,8 +16570,6 @@ i2300	Gilet en cuir estampé
 i2302	Bottes en cuir cousu main
 i2303	Pantalon en cuir cousu main
 i2304	Renfort d'armure léger
-i2305	[PÉRIMÉ] Cape d'hiver légère
-i2306	[PÉRIMÉ] Bottes d'hiver légères
 i2307	Bottes élégantes en cuir
 i2308	Cape élégante en cuir
 i2309	Bottes en cuir estampé
@@ -16885,15 +16585,12 @@ i2318	Cuir léger
 i2319	Cuir moyen
 i2320	Bobine de fil grossier
 i2321	Bobine de fil raffiné
-i2322	[PÉRIMÉ] Peau de sanglier des montagnes
-i2323	[PÉRIMÉ] Peau de Longroin
 i2324	Décolorant
 i2325	Teinture noire
 i2326	Brassards de tisse-lierre
 i2327	Brassards solides en cuir
 i2361	Marteau détérioré
 i2362	Vieux bouclier en bois
-i2363	[PÉRIMÉ] Passe-partout
 i2364	Gilet tissé
 i2366	Pantalon tissé
 i2367	Bottes tissées
@@ -16905,7 +16602,6 @@ i2373	Bottes endommagées en cuir
 i2374	Brassards endommagés en cuir
 i2375	Gants endommagés en cuir
 i2376	Vieil écu
-i2377	Targe ronde
 i2378	Doigt de squelette
 i2379	Lorica ternie
 i2380	Ceinture en anneaux ternis
@@ -16932,17 +16628,13 @@ i2400	Jambières en anneaux légers
 i2401	Bottes en anneaux légers
 i2402	Brassards en anneaux légers
 i2403	Gants en anneaux légers
-i2404	[PÉRIMÉ] Patron : Cape d'hiver légère
-i2405	[PÉRIMÉ] Patron : Bottes d'hiver légères
 i2406	Patron : Bottes élégantes en cuir
 i2407	Patron : Pourpoint blanc en cuir
 i2408	Patron : Gants élégants en cuir
 i2409	Patron : Tunique noire en cuir
 i2410	Torche fumante
 i2411	Bride d'étalon noir
-i2412	[PÉRIMÉ] Bride de cavale de cauchemar
 i2414	Bride de pinto
-i2415	Etalon blanc
 i2417	Lorica doublée
 i2418	Jambières en anneaux doublés
 i2419	Ceinture en anneaux doublés
@@ -16963,10 +16655,6 @@ i2435	Gilet brodé
 i2437	Pantalon brodé
 i2438	Bottes brodées
 i2440	Gants brodés
-i2441	Targe annelée
-i2442	Targe renforcée
-i2443	Targe en métal
-i2444	Targe ornée
 i2445	Grand bouclier en métal
 i2446	Grand pavois
 i2447	Pacifique
@@ -16982,8 +16670,6 @@ i2456	Potion de régénération mineure
 i2457	Elixir d'Agilité mineure
 i2458	Elixir de Robustesse mineure
 i2459	Potion de rapidité
-i2461	[PÉRIMÉ] Potion de résistance élémentaire
-i2462	[PÉRIMÉ] Potion d'Invulnérabilité inférieure (Préparée)
 i2463	Doublet en cuir clouté
 i2464	Ceinture en cuir clouté
 i2465	Pantalon en cuir clouté
@@ -16999,16 +16685,8 @@ i2474	Brassards en cuir renforcé
 i2475	Gants en cuir renforcé
 i2476	Cuissot de basilic glacé
 i2477	Crâne de ravageur
-i2478	[PÉRIMÉ] Fontes de rafraîchissement
 i2479	Hache large
 i2480	Grand gourdin
-i2481	Epée de péon
-i2482	Tomahawk inférieur
-i2483	Hache large grossière
-i2484	Petit couteau
-i2485	Gourdin fendu
-i2486	Grande masse en pierre
-i2487	Bâton d'acolyte
 i2488	Glaive
 i2489	Epée à deux mains
 i2491	Hache lourde
@@ -17016,14 +16694,6 @@ i2492	Trique
 i2493	Maillet en bois
 i2494	Stylet
 i2495	Bâton de marche
-i2496	Epée courte d'écumeur
-i2497	Claymore rouillée
-i2498	Petit tomahawk
-i2499	Hache double
-i2500	Marteau léger
-i2501	Marteau de guerre en bois
-i2502	Dague éraflée
-i2503	Bâton court d'adepte
 i2504	Vieil arc court
 i2505	Arc court poli
 i2506	Arc courbe en bois de corne
@@ -17033,12 +16703,8 @@ i2509	Tromblon orné
 i2510	Tromblon solide
 i2511	Espingole de chasseur
 i2512	Flèche grossière
-i2513	[PÉRIMÉ] Projectile en fer
-i2514	[PÉRIMÉ] Flèche aiguisée
 i2515	Flèche pointue
 i2516	Balle légère
-i2517	[PÉRIMÉ] Flèche standard
-i2518	[PÉRIMÉ] Projectile durci
 i2519	Balle lourde
 i2520	Epée large
 i2522	Croissant
@@ -17059,7 +16725,6 @@ i2547	Gants d'éleveur de sangliers
 i2548	Tonneau de Barleybrew Scalder
 i2549	Bâton des ombres
 i2553	Recette : Elixir d'Agilité mineure
-i2554	[PÉRIMÉ] Recette : Elixir de Robustesse
 i2555	Recette : Potion de Rapidité
 i2560	Journal complet de la Tremblotte
 i2561	Tête de Chok'sul
@@ -17074,8 +16739,6 @@ i2569	Bottes en lin
 i2570	Cape en lin
 i2571	Chausses de Viny
 i2572	Robe rouge en lin
-i2573	[PÉRIMÉ] Gants sylvestres en soie
-i2574	[PÉRIMÉ] Gilet trogg
 i2575	Chemise rouge en lin
 i2576	Chemise blanche en lin
 i2577	Chemise bleue en lin
@@ -17089,7 +16752,6 @@ i2584	Cape en laine
 i2585	Robe grise en laine
 i2586	Robe de maître de jeu
 i2587	Chemise grise en laine
-i2588	[PÉRIMÉ] Couvre-oeil en cuir rouge
 i2589	Etoffe de lin
 i2590	Toile d'araignée des bois
 i2591	Etoffe trogg sale
@@ -17099,10 +16761,7 @@ i2594	Cruche d’hydromiel nain
 i2595	Bidon de bourbon des terres Ingrates
 i2596	Outre de bière naine
 i2598	Patron : Robe rouge en lin
-i2599	[PÉRIMÉ] Patron : Gants sylvestres en soie
-i2600	[PÉRIMÉ] Patron : Veste trogg
 i2601	Patron : Robe grise en laine
-i2602	[PÉRIMÉ] Patron : Robe en plumes
 i2604	Teinture rouge
 i2605	Teinture verte
 i2606	Venin de rôdeuse
@@ -17133,7 +16792,6 @@ i2634	Extraits de fougère vénéneuse
 i2635	Ceinture en anneaux distendus
 i2636	Idole de pierre sculptée
 i2637	Rapport d'état d'Ironband
-i2638	[PÉRIMÉ] Poudre d'approbation d'Ironband
 i2639	Lettre de Merrin
 i2640	Equipement de mineur
 i2642	Bottes en anneaux distendus
@@ -17141,7 +16799,6 @@ i2643	Brassards en anneaux distendus
 i2644	Cape en anneaux distendus
 i2645	Gants en anneaux distendus
 i2646	Pantalon en anneaux distendus
-i2647	[PÉRIMÉ] Protège-épaules en anneaux distendus
 i2648	Lorica distendue
 i2649	Ceinture en anneaux fins
 i2650	Bottes en anneaux fins
@@ -17149,7 +16806,6 @@ i2651	Brassards en anneaux fins
 i2652	Cape en anneaux fins
 i2653	Gants en anneaux fins
 i2654	Pantalon en anneaux fins
-i2655	[PÉRIMÉ] Protège-épaules en anneaux fins
 i2656	Lorica fine
 i2657	Sac en cuir rouge
 i2658	Fragment Ados
@@ -17183,7 +16839,6 @@ i2688	Noisette
 i2690	Ceinture à loquet
 i2691	Bottes de tailleur
 i2692	Epices fortes
-i2693	[VIEUX] Sels aromatiques de Hurlevent
 i2694	Jambières de colon
 i2696	Tonneau d'Evershine
 i2697	Recette : Tourte au foie de Broche-tripes
@@ -17245,11 +16900,6 @@ i2785	Arc à double courbure rigide
 i2786	Tromblon huilé
 i2787	Dague trogg
 i2788	Bière brune de la Griffe noire
-i2789	[PÉRIMÉ] Rossignol en cuivre courbe
-i2790	[PÉRIMÉ] Rossignol en cuivre droit
-i2791	[PÉRIMÉ] Rossignol en cuivre fin
-i2792	[PÉRIMÉ] Rossignol abîmé en bronze
-i2793	[PÉRIMÉ] Livre : L'histoire de Hurlevent
 i2794	Un vieux livre d'histoire
 i2795	Livre : Les tensions du fer
 i2797	Coeur de Mokk
@@ -17258,15 +16908,9 @@ i2799	Croc de gorille
 i2800	Robe noire en velours
 i2801	Lame d'Hanna
 i2802	Emblème flamboyant
-i2803	[PÉRIMÉ] Charme statique
-i2804	[PÉRIMÉ] Talisman de gel
 i2805	Cape en fourrure de yéti
 i2806	Paquet pour Foudrepique
 i2807	Guillotine
-i2808	Torche des Flammes
-i2811	[PÉRIMÉ] Bâton de Sancteforge
-i2812	[PÉRIMÉ] Dague de Sancteforge
-i2814	[PÉRIMÉ] Marteau de Sancteforge
 i2815	Fendoir courbe
 i2816	Sceptre de nécrorateur
 i2817	Tunique en cuir souple
@@ -17278,7 +16922,6 @@ i2822	Cure-dent Mo'Grosh
 i2823	Ouvre-boîte Mo'grosh
 i2824	Ouragan
 i2825	Arc de Flèche de feu
-i2826	[PÉRIMÉ] Médaille de robustesse
 i2828	Cadavre de Nissa
 i2829	Cadavre de Gregor
 i2830	Cadavre de Thurman
@@ -17334,10 +16977,8 @@ i2882	Plans : Epaulières en bronze argenté
 i2883	Plans : Poignard mortel en bronze
 i2885	Documents de la Croisade écarlate
 i2886	Côtes de sanglier des rochers
-i2887	Peau de loup déchirée
 i2888	Côtes de sanglier à la bière
 i2889	Recette : Côtes de sanglier à la bière
-i2890	Peau de sanglier déchirée
 i2891	Lettre pour l'architecte de la ville
 i2892	Poison mortel
 i2893	Poison mortel II
@@ -17363,21 +17004,12 @@ i2913	Mantelet de Gamn en soie
 i2915	Brise-glace de Taran
 i2916	Bouclier du lion d'or
 i2917	Anneau tranquille
-i2918	[PÉRIMÉ] Camail de force intérieure
-i2919	Relique des Anciens
-i2920	Relique sacrée
-i2921	Relique bénie
-i2922	Relique spirituelle
-i2923	Relique de Droiture
 i2924	Viande de crocilisque
 i2925	Peau de crocilisque
 i2926	Tête de Bazil Thredd
 i2927	Tourment progressif
 i2928	Poudre de délabrement
-i2929	Poussière tombale
 i2930	Essence de douleur
-i2931	[PÉRIMÉ] Angoisse de la vierge
-i2932	Sarment du tourment
 i2933	Sceau de Wrynn
 i2934	Lanières de cuir déchirées
 i2939	Larme de crocilisque
@@ -17388,7 +17020,6 @@ i2943	Oeil de Paleth
 i2944	Oeil maudit de Paleth
 i2946	Dague de lancer équilibrée
 i2947	Petit couteau de lancer
-i2948	[PÉRIMÉ] Talisman de purification
 i2949	Bottes des marins
 i2950	Bâtonnet glacial
 i2951	Anneau du sous-bois
@@ -17432,28 +17063,17 @@ i2989	Tunique brunie
 i2990	Jambières brunies
 i2991	Bottes brunies
 i2992	Gants brunis
-i2993	[PÉRIMÉ] Casque en cuir gravé
-i2994	[PÉRIMÉ] Monocle de prophète
-i2995	[PÉRIMÉ] Camail en mailles brunies
 i2996	Rouleau d'étoffe en lin
 i2997	Rouleau d'étoffe de laine
 i2998	Une simple boussole
 i2999	Outils de Steelgrill
 i3000	Carapace de la mère des couvées
-i3001	[PÉRIMÉ] Folie de Medivh
-i3002	Relique de la Corne de Justice
-i3003	Relique de l'Oeil
-i3004	Relique des morts
-i3005	Relique de la Vérité
-i3006	Fragment de relique sacrée
-i3007	[PÉRIMÉ] Espauliers en sombrefer
 i3008	Cape en fourrure de wendigo
 i3010	Sable fin
 i3011	Coiffure de plumes
 i3012	Parchemin d'Agilité
 i3013	Parchemin de Protection
 i3014	Hache détériorée
-i3015	[PÉRIMÉ] Pierre de Cliqueteuse
 i3016	Grimoire de Gunther
 i3017	Ordres de Sevren
 i3018	Peau de Lupos
@@ -17466,12 +17086,8 @@ i3024	BKP 2700 "Massacreur"
 i3026	Arc renforcé
 i3027	Arc courbe lourd
 i3028	Arc long
-i3029	[PÉRIMÉ] Flèche de bois cinglant
 i3030	Flèche rasoir
-i3031	[PÉRIMÉ] Flèche tranchante
-i3032	[PÉRIMÉ] Projectile d'impact
 i3033	Balle dure
-i3034	[PÉRIMÉ] Tir BKP "Impact"
 i3035	Potiron arrosé
 i3036	Arc court lourd
 i3037	Arc courbe souple
@@ -17480,29 +17096,17 @@ i3040	Escopette de chasseur
 i3041	Tromblon "Oeil du mage"
 i3042	BKP petit calibre "Moineau"
 i3045	Bottes en écailles brillantes
-i3046	[PÉRIMÉ] Camail en écailles luisantes
 i3047	Gants en écailles brillantes
 i3048	Jambières en écailles brillantes
 i3049	Cuirasse en écailles brillantes
-i3050	[PÉRIMÉ] jambières en mailles hivernales
-i3051	[PÉRIMÉ] Gants en mailles hivernales
-i3052	[PÉRIMÉ] Camail en mailles hivernales
 i3053	Plastron d'Humbert
-i3054	[PÉRIMÉ] Bottes en mailles hivernales
 i3055	Plastron sylvestre en cuir
 i3056	Pantalon sylvestre en cuir
 i3057	Bottes sylvestres en cuir
 i3058	Gants sylvestres en cuir
-i3059	[PÉRIMÉ] Casque sylvestre en cuir
-i3060	[PÉRIMÉ] Bottes des bois profonds
-i3061	[PÉRIMÉ] Cuirasse des bois profonds
-i3062	[PÉRIMÉ] Gants des bois profonds
-i3063	[PÉRIMÉ] Casque des bois profonds
-i3064	[PÉRIMÉ] Pantalon des bois profonds
 i3065	Bottes éclatantes
 i3066	Gants éclatants
 i3067	Pantalon éclatant
-i3068	[PÉRIMÉ] Capuche argentée
 i3069	Robe éclatante
 i3070	Cape d'enseigne
 i3071	Hachette découpante
@@ -17511,7 +17115,6 @@ i3073	Pantalon fumant
 i3074	Gants fumants
 i3075	Oeil de flamme
 i3076	Bottes fumantes
-i3077	[PÉRIMÉ] Capuche en étoffe de pierre
 i3078	Perce-coeur naga
 i3079	Carabine de Skorn
 i3080	Bougie de signal
@@ -17522,61 +17125,15 @@ i3084	Engrenage gyromécanique
 i3085	Tonneau de Shimmer Stout
 i3086	Bidon de Shimmer Stout
 i3087	Chope de Shimmer Stout
-i3088	Livre de Récupération IV
-i3089	Tome de Choc de flammes
-i3090	Tome d'Eclair de givre
-i3091	Tome d'Intelligence des arcanes II
-i3092	Tome de Choc de flammes II
-i3093	Tome de Choc de flammes II
-i3094	Tome de Trait de feu II
-i3095	Tome de Trait de feu III
-i3096	Tome du Chute de plumes
-i3097	Tome d'Invocation d'eau II
-i3098	Tome de Lenteur
-i3099	Tome d'Armure de glace II
-i3100	Tome de Blizzard II
-i3101	Tome de Nova de givre III
-i3102	Tome d'Intelligence des arcanes III
 i3103	Marteau des Frigères
 i3107	Couteau de lancer perçant
 i3108	Couteau de lancer lourd
 i3110	Oreille de Rat des tunnels
 i3111	Hache de lancer grossière
-i3113	Codex de Mot sacré : Bouclier
-i3114	Codex de Mot de l’ombre : Désarroi
-i3115	Codex de Rénovation IV
-i3116	Codex de Mot sacré : Bouclier II
 i3117	Journal d'Hildelve
-i3118	Codex de Soins supérieurs
-i3119	Codex de Mot sacré : Bouclier V
-i3120	Codex de Châtiment sacré IV
-i3121	Codex de Lévitation
-i3122	Codex de Mot sacré : Bouclier III
-i3123	Codex de Mot sacré : Robustesse III
-i3124	Codex de Feu intérieur III
-i3125	Tablette de Totem du serpent II
-i3126	Tablette d'Horion II
-i3127	Tablette d'Horion III
-i3129	Tablette d'Eclair IV
-i3130	Tablette de Restauration IV
 i3131	Hache de lancer équilibrée
-i3132	Tablette d'Eclair de lave IV
-i3133	Tablette de Totem de mana
-i3134	Grimoire de Malédiction de Mannoroth
 i3135	Hache de lancer aiguisée
 i3137	Hache de lancer mortelle
-i3138	Grimoire de Trait de l’ombre IV
-i3139	Grimoire d'Armure démoniaque II
-i3140	Grimoire d'Ebullition II
-i3141	Grimoire de Drain de vie
-i3142	Grimoire de Malédiction de Sargeras
-i3143	Grimoire d'Esprit ardent
-i3144	Grimoire d'Esprit ardent II
-i3146	Grimoire d'Esprit ardent III
-i3147	[PÉRIMÉ] Chemise rapiécée
-i3148	[PÉRIMÉ] Chemise de travail
-i3149	[PÉRIMÉ] Gilet déchiré
-i3150	[PÉRIMÉ] Pantalon rapiécé
 i3151	Haubergeon de sapeur
 i3152	Gants de pilotage
 i3153	Cape tachée d'huile
@@ -17585,7 +17142,6 @@ i3155	Remède d'Arugal
 i3156	Bracelet de Glouton
 i3157	Bracelet de Ténébreux
 i3158	Brassards en peau brûlée
-i3159	[PÉRIMÉ] Mantelet de croisé
 i3160	Targe doublée de fer
 i3161	Robe du gardien
 i3162	Côtes ébréchées
@@ -17640,23 +17196,18 @@ i3211	Brassards brunis
 i3212	Brassards en écailles brillantes
 i3213	Brassards de vétéran
 i3214	Brassards de guerrier
-i3215	[PÉRIMÉ] Brassards en mailles hivernales
 i3216	Robe d’hiver chaude
 i3217	Ceinture de contremaître
 i3218	Chaîne de Bois-du-Bûcher
-i3219	[PÉRIMÉ] Mantelet de noblesse
 i3220	Boudin
-i3221	[PÉRIMÉ] Mantelet de sage
 i3223	Sceptre frostmane
 i3224	Brassards bordés d'argent
 i3225	Couteau taché de sang
-i3226	[PÉRIMÉ] Espauliers de veilleur
 i3227	Bâton Plaie-de-nuit
 i3228	Menottes forcées
 i3229	Echarpe en soie de Tarentule
 i3230	Brassards du loup noir
 i3231	Espauliers de coupe-gorge
-i3232	[PÉRIMÉ] jambières en écailles de drake
 i3233	Sac en peau de gnoll
 i3234	Anneau de Deliah
 i3235	Anneau de dédain
@@ -17676,7 +17227,6 @@ i3255	Journal de Berard
 i3256	Mousse de Furtif du lac
 i3257	Mousse de Rampant du lac
 i3258	Tumeur durcie
-i3259	Peau de chauve-souris déchirée
 i3260	Robe écarlate d'initié
 i3261	Cape entoilée
 i3262	Marteau en bois vermoulu
@@ -17688,7 +17238,6 @@ i3267	Epée courte des Réprouvés
 i3268	Dague des Réprouvés
 i3269	Maillet des Réprouvés
 i3270	Gilet en lin
-i3271	[PÉRIMÉ] Mantelet en lin
 i3272	Jambières en peau de zombie
 i3273	Haubergeon robuste
 i3274	Bottes en lin
@@ -17715,7 +17264,6 @@ i3294	Gourdin du mort
 i3295	Lame du mort
 i3296	Dague du mort
 i3297	Gangremousse
-i3298	[PÉRIMÉ] Sacoche en peau d'ours
 i3299	Canine cassée
 i3300	Patte de lapin
 i3301	Canine pointue
@@ -17749,12 +17297,10 @@ i3329	Planche cloutée
 i3330	Haubert de Dargol
 i3331	Cape de Melrache
 i3332	Bottes de Perrine
-i3333	[PÉRIMÉ] Espauliers du capitaine de la Croisade
 i3334	Pelle de fermier
 i3335	Balai de fermier
 i3336	Perce-chair
 i3337	Etendard de guerre Dragonmaw
-i3338	[PÉRIMÉ] Pierre d'obsidienne
 i3339	Combustible nain
 i3340	Minerai d'incendicite
 i3341	Gantelets de force d'ogre
@@ -17815,7 +17361,6 @@ i3406	Plume noire
 i3407	Saphir des cieux
 i3408	Rune de nidification
 i3409	Croc de Sabre-de-nuit
-i3410	[PÉRIMÉ] Croc d'ours
 i3411	Plume de Hibou Strigid
 i3412	Soie d'araignée Tissebois
 i3413	Perforatrice
@@ -17839,12 +17384,9 @@ i3430	Carabine de précision de défense
 i3431	Cuir clouté d'os
 i3434	Sable de léthargie
 i3435	Brassards en peau de zombie
-i3436	[PÉRIMÉ] Mantelet capitonné
 i3437	Ceinture à boucle
-i3438	Ankh de Résurrection
 i3439	Bottes en peau de zombie
 i3440	Brise-os
-i3441	[PÉRIMÉ] Agent de faiblesse
 i3442	Echarpe d'apprenti
 i3443	Tomahawk de cérémonie
 i3444	Gilet de laboureur
@@ -17862,7 +17404,6 @@ i3455	Epée courte de Traqueur noir
 i3456	Sifflet de chien
 i3457	Pantalon estampillé
 i3458	Gantelets en mailles robustes
-i3459	[PÉRIMÉ] Protège-épaules en cuir tanné
 i3460	Boisson spéciale de Johaan
 i3461	Grande robe de l'adjudicateur
 i3462	Ecorcheuse
@@ -17901,18 +17442,13 @@ i3496	Sang de lion des montagnes
 i3497	Elixir de douleur
 i3498	Collier de Taretha
 i3499	Clé en or bruni
-i3500	[PÉRIMÉ] Serrure endommagée
-i3501	[PÉRIMÉ] Serrure rouillée
 i3502	Fleurs de fangemufle
-i3503	[PÉRIMÉ] Document de prémonition
-i3504	[PÉRIMÉ] Lettre codée
 i3505	Chevalière d'Alterac
 i3506	Poudre de fangemufle
 i3508	Brouet de fangemufle
 i3509	Ecaille de Daguéchine
 i3510	Oeil d'Aileron déchiré
 i3511	Cape de la milice du peuple
-i3513	[PÉRIMÉ] Contrat du magicien
 i3514	Crâne de Mor'Ladim
 i3515	Bâton d'Ataeric
 i3516	Tête de Lescovar
@@ -17920,22 +17456,14 @@ i3517	Tonneau de Shindigger
 i3518	Lettre décodée
 i3520	Baril infecté
 i3521	Lettre astucieusement codée
-i3522	Cuirasse d'elfe de la nuit noire
-i3526	Gants d'elfe de la nuit noirs
-i3527	Cuirasse d'elfe de la nuit blanche
 i3528	Cuirasse rouge en cuir C03
-i3529	Casque noir d'elfe de la nuit
 i3530	Bandage en laine
 i3531	Bandage épais en laine
 i3533	Bottes en cuir rouge C03
 i3535	Brassards en cuir rouge C03
-i3536	Bandeau de chasseur de démon
 i3537	Cuirasse noire en cuir D02
-i3538	Cuirasse grise en cuir D02
 i3541	Bottes noires en cuir D02
-i3542	Bottes en cuir gris D02
 i3545	Brassards noirs en cuir D02
-i3546	Brassards en cuir gris D02
 i3547	Cuirasse blanche en cuir D03
 i3550	Tête de Targ
 i3551	Tête de Fouilleboue
@@ -17954,7 +17482,6 @@ i3564	Chargement de fer
 i3565	Gants tachés de bière
 i3566	Armure de la plaie des raptors
 i3567	Canne à pêche naine
-i3568	[PÉRIMÉ] Boîte à outils d'Oslow
 i3569	Robe de vicaire
 i3570	Pilon fracasseur
 i3571	Fléau des troggs
@@ -17965,11 +17492,9 @@ i3575	Barre de fer
 i3576	Barre d'étain
 i3577	Barre d'or
 i3578	Pantalon de moissonneur
-i3580	[PÉRIMÉ] Clé en fer
 i3581	Couteau-scie
 i3582	Cape résistante à l'acide
 i3583	Ceinture défraîchie
-i3584	[PÉRIMÉ] Tête de Perenolde
 i3585	Tunique camouflée
 i3586	Fendeuse
 i3587	Ceinture brodée
@@ -18009,7 +17534,6 @@ i3620	Cadavre de Lillith
 i3621	Tête d'Ivar
 i3622	Essence de Cinglenuit
 i3623	Tête de Thule
-i3624	[PÉRIMÉ] QDROP - Ma'ruk Wyrmscale
 i3625	Tête de Nek'rosh
 i3626	Tête du baron Vardus
 i3627	Croc de Vagash
@@ -18031,9 +17555,7 @@ i3642	Brassards ancestraux
 i3643	Brassards de lieur de sort
 i3644	Brassards barbares en tissu
 i3645	Crispins de prophète
-i3646	[PÉRIMÉ] Brassards en étoffe de pierre
 i3647	Brassards éclatants
-i3648	Targe de guerrier
 i3649	Targe tribale
 i3650	Bouclier de guerre
 i3651	Bouclier de vétéran
@@ -18060,9 +17582,7 @@ i3671	Crâne pourrissant
 i3672	Tête de Nagaz
 i3673	Flèche brisée
 i3674	Botte décomposée
-i3675	Torche consumée
 i3676	Ichor visqueux
-i3677	[PÉRIMÉ] Liste de Remington
 i3678	Recette : Steak de crocilisque
 i3679	Recette : Boudin
 i3680	Recette : Soupe aux ailerons de murloc
@@ -18071,7 +17591,6 @@ i3682	Recette : Omelette au goût étrange
 i3683	Recette : Tourte d'araignée fondante
 i3684	Tiare de Perenolde
 i3685	Oeuf de raptor
-i3687	[PÉRIMÉ] Vengeur impie
 i3688	Pierre de sang ovale
 i3689	Pierre de sang marbrée
 i3690	Eclat de pierre de sang
@@ -18082,7 +17601,6 @@ i3701	Recommandation portant le sceau de Darthalia
 i3702	Vésicule biliaire d'ours
 i3703	Bière d’Austrivage
 i3704	Clé rouillée en fer
-i3705	[PÉRIMÉ] Croc enragé
 i3706	Parchemin ensorcelé
 i3707	Parchemin de Nagaz
 i3708	Bâtonnet d'Helcular
@@ -18135,18 +17653,15 @@ i3758	Ceinture du Croisé
 i3759	Gants vitaux des sages
 i3760	Anneau de Fossoyeuse
 i3761	Bouclier Tête de mort
-i3762	Ceinture du Bibliothécaire
 i3763	Targe lunaire
 i3764	Bottes Mantis
 i3765	Epauliers de brigand
 i3766	Plume de gryphon
 i3767	Fin parchemin
-i3768	[PÉRIMÉ] Potion d'anti-magie
 i3769	Baguette brisée
 i3770	Côtelette de mouton
 i3771	Jarret de cochon sauvage
 i3772	Eau de source invoquée
-i3773	[PÉRIMÉ] Sève de Murkwood
 i3775	Poison affaiblissant
 i3776	Poison affaiblissant II
 i3777	Poudre léthargique
@@ -18160,10 +17675,6 @@ i3784	Bâton en métal
 i3785	Hache funèbre
 i3786	Miséricorde rutilante
 i3787	Gourdin en pierre
-i3788	Relique du Cristal d'âme
-i3789	Relique de la Pierre de piété
-i3790	Parchemin relique consacré
-i3791	Relique de la Lumière
 i3792	Ceinture entrelacée
 i3793	Bottes entrelacées
 i3794	Brassards entrelacés
@@ -18247,17 +17758,9 @@ i3874	Plans : Bottes en acier poli
 i3875	Plans : Bottes en écailles dorées
 i3876	Croc de Bhag'thera
 i3877	Serre de Téthis
-i3878	[PÉRIMÉ] Bijou d'invocation de mana
 i3879	Patte de Sin'Dall
 i3880	Tête de Bangalash
-i3881	[PÉRIMÉ] Tête de Kurzen
 i3882	Plume de busard
-i3883	[PÉRIMÉ] Chapeau en étoffe épaisse
-i3884	[PÉRIMÉ] Coiffe en cuir traité
-i3885	[PÉRIMÉ] Coiffe en mailles
-i3886	[PÉRIMÉ] Chapeau en étoffe matelassée
-i3887	[PÉRIMÉ] Coiffe en cuir bouilli
-i3888	[PÉRIMÉ] Coiffe en écailles polies
 i3889	Chapeau brun-roux
 i3890	Chapeau en cuir clouté
 i3891	Casque en anneaux doublés
@@ -18299,8 +17802,6 @@ i3929	Butin de Maury
 i3930	Clé de Maury
 i3931	Croc d'araignée empoisonné
 i3932	Coffre de Smotts
-i3933	[PÉRIMÉ] Glaive lunaire
-i3934	[PÉRIMÉ] Lame du gardien
 i3935	Coutelas de Smotts
 i3936	Ceinture en crochet
 i3937	Bottes en crochet
@@ -18396,10 +17897,6 @@ i4026	Mousquet de sentinelle
 i4027	Lame de Catelyn
 i4028	Tas de roseaux akiris
 i4029	Roseau akiris
-i4030	Relique sacrée de l'eau
-i4031	Relique du charme sacré
-i4032	Relique Marteau irradiant
-i4033	Halo de l'aube
 i4034	Pierre des Marées
 i4035	Robe brochée d'argent
 i4036	Crispins brochés d'argent
@@ -18460,7 +17957,6 @@ i4091	Dévoreuse
 i4092	Ecaille de basilic prismatique
 i4093	Grande queue de basilic
 i4094	Eclat de tablette
-i4095	[PÉRIMÉ] Kit de piège
 i4096	Poil de gorille grossier
 i4097	Croc de gorille ébréché
 i4098	Une note soigneusement pliée
@@ -18475,8 +17971,6 @@ i4106	Cristal réduit
 i4107	Gants de chasseur de tigres
 i4108	Jambières du chasseur de panthères
 i4109	Bottes d'Excelsior
-i4110	Arc de maître-chasseur
-i4111	Carabine de maître-chasseur
 i4112	Collier du Grand chaman
 i4113	Couverture-médecine
 i4114	Cape de sombreflux
@@ -18506,92 +18000,13 @@ i4137	Chaussures darkspear
 i4138	Tunique des Flots noirs
 i4139	Sandales du marcheur de la jungle
 i4140	Mantelet en feuille de palmier
-i4141	Tome d'Invocation de nourriture
 i4142	Tome de Métamorphose : Cochon
-i4143	Tome d'Invocation de nourriture II
 i4144	Tome de Métamorphose : Vache
-i4145	Tome d'Invocation de gemme de mana
-i4146	Tome de Métamorphose : Mouton
-i4147	Tome d'Invocation de nourriture III
-i4148	Tome de Contre-sort
-i4149	Tome de Bouclier de givre III
-i4150	Tome d'Invocation d'eau IV
-i4151	Tome d'Eclair de givre IV
-i4152	Tome d'Invocation de nourriture IV
-i4153	Tome de Projectiles des arcanes III
-i4154	Tome de Lenteur II
-i4155	Tome d'Elémentaire d'eau II
-i4156	[PÉRIMÉ] Tome d'Invocation de mana
-i4157	Tome d'Atténuation de la magie
-i4158	Tome de Déverrouillage de Khadgar II
-i4159	Tome de Projectiles des arcanes
-i4160	Tome d'Invisibilité
-i4161	Tome de Boule de feu IV
-i4162	Tome de Transfert II
-i4163	[PÉRIMÉ] Libram : Sceau de fureur
-i4164	Libram : Lumière sacrée V
-i4165	Libram : Lumière sacrée VI
-i4166	Libram : Sceau de protection
-i4167	Libram : Jugement
-i4168	Tablette de Totem d'enracinement
-i4169	Tablette de Volonté inflexible II
-i4170	Tablette de Rappel astral
-i4171	Tablette de Totem d'agitation III
-i4172	Tablette de Coup de tonnerre II
-i4173	Tablette d'Horion IV
-i4174	Tablette d'Horion V
-i4175	Tablette de Bouclier de foudre IV
-i4176	Tablette de Force permanente II
-i4177	Tablette de résistance à la Nature
-i4178	Tablette d'Eclair V
-i4179	Tablette de Restauration V
-i4180	Tablette de Forme éthérée II
-i4181	Tablette de Totem d'agitation IV
-i4182	Tablette de Volonté inflexible III
-i4183	Tablette de Totem de soins  V
-i4184	Tablette d'Eclair de lave V
-i4185	Tablette de Rappel astral (groupe)
-i4186	Tablette de résistance au Feu
-i4187	Tablette de Totem du serpent V
-i4188	Tablette de Totem d'invisibilité
-i4189	Tablette de Chaîne d'éclairs
 i4190	Armure de plumes
-i4191	[INUTILISÉ] Jambières de plumes
-i4192	[INUTILISÉ] Gantelets de plumes
-i4193	[PÉRIMÉ] Casque de plumes
 i4194	Brassards de plumes
 i4195	Bottes de plumes
-i4196	Mantelet de plumes
 i4197	Ailettes de Berylline
-i4198	Grimoire de Captation d'âme
-i4199	Grimoire de Captation d'âme II
-i4200	Grimoire d'Immolation III
-i4201	Grimoire d'Oeil de Kilrogg
-i4202	Grimoire de Peur II
-i4203	Grimoire de Pestilence II
-i4204	Grimoire de Captation d'âme III
-i4205	Grimoire d'Immolation IV
-i4206	Grimoire de Malédiction de Sargeras II
-i4207	Grimoire de Malédiction d'Archimonde
-i4208	Grimoire d'Explosion mentale
-i4209	Grimoire de Gardien de l’ombre
-i4210	Grimoire de Création de pierre de sang inférieure
-i4211	Grimoire de Pestilence
-i4212	Grimoire de Malédiction de Mannoroth III
 i4213	Grimoire de Malédiction
-i4214	Grimoire de Drain de vie III
-i4215	Grimoire de Pluie de feu
-i4216	Grimoire de Gardien sacré
-i4217	Grimoire de Captation d'âme IV
-i4218	Grimoire de Création de pierre de sang
-i4219	Grimoire d'Esprit ardent IV
-i4220	Grimoire d'Ebullition III
-i4221	Grimoire de Détection de l'invisibilité
-i4223	Livre d'Abolir magie
-i4225	Livre de Sarments III
-i4226	Livre de Colère VI
-i4228	Livre d'Eclat lunaire IV
-i4230	Livre de Toucher guérisseur VI
 i4231	Peau légère traitée
 i4232	Peau moyenne
 i4233	Peau moyenne traitée
@@ -18627,36 +18042,13 @@ i4262	Ceinture en cuir clouté de gemmes
 i4263	Bouclier militaire
 i4264	Ceinture barbare
 i4265	Renfort d'armure lourd
-i4266	Codex de Feu intérieur II
-i4267	Codex de Mot de l’ombre : Maladresse
-i4268	Codex de Soins II
-i4269	Codex de Prière de soins
-i4270	Codex de Soins III
-i4271	Codex de Châtiment sacré V
-i4272	Codex de Protection contre le Sacré
-i4273	Codex de soins
-i4274	Codex d'Esquive miraculeuse
-i4275	Codex de Dégénérescence mentale
-i4276	Codex de Mot de l’ombre : Maladresse II
-i4277	Codex de Mot de l’ombre : Désarroi II
 i4278	Minerai de pierre de sang inférieur
-i4279	Codex de Mot de l’ombre : Douleur V
-i4280	Codex de Mot sacré : Bouclier IV
-i4281	Codex de Protection contre l’ombre
-i4282	Codex de Dissiper magie II
-i4283	Codex de Sommeil III
-i4284	Codex de Châtiment sacré VI
-i4285	Codex de Mot sacré : Robustesse IV
-i4286	Codex de Prière de soins II
-i4287	Codex d'Annuler maladie II
-i4288	Codex de Délivrance de la malédiction II
 i4289	Sel
 i4290	Targe du brisquard
 i4291	Bobine de soie
 i4292	Patron : Sac vert en laine
 i4293	Patron : Gilet d'homme des collines en cuir
 i4294	Patron : Ceinture d'homme des collines
-i4295	[VIEUX] Patron : Gants de cuir à double couture
 i4296	Patron : Epaulières noires en cuir
 i4297	Patron : Gants barbare
 i4298	Patron : Ceinture du gardien
@@ -18779,18 +18171,15 @@ i4414	Schéma : Mortier portable en bronze
 i4415	Schéma : Monocle de l'artisan
 i4416	Schéma : Mine gobeline
 i4417	Schéma : Grande charge d'hydroglycérine
-i4418	[PÉRIMÉ] Gâteaux de Rampant
 i4419	Parchemin d'intelligence III
 i4421	Parchemin de Protection III
 i4422	Parchemin d'Endurance III
 i4424	Parchemin d'Esprit III
 i4425	Parchemin d'Agilité III
 i4426	Parchemin de force III
-i4427	[PÉRIMÉ] Parchemin d'Armure spirituelle V
 i4428	Palpe d'araignée
 i4429	Ordres de Deepfury
 i4430	Talisman éthéré
-i4431	[PÉRIMÉ] Fragment de Myzrael
 i4432	Lettre de Sully Balloo
 i4433	Enveloppe détrempée
 i4434	Pantalon d'épouvantail
@@ -18801,7 +18190,6 @@ i4438	Brassards du pugiliste
 i4439	Gourdin de contusions
 i4440	Glyphe de Strom
 i4441	Tord-boyaux de MacKreel
-i4442	[PÉRIMÉ] Mantelet noir
 i4443	Espauliers sinistres
 i4444	Bouclier de la défense noire
 i4445	Grave-chair
@@ -18810,8 +18198,6 @@ i4447	Cape de nuit
 i4448	Carcasse de Naraxis
 i4449	Croc de Naraxis
 i4450	Fragment de glyphe
-i4451	[PÉRIMÉ] Totem de stase
-i4452	[PÉRIMÉ] Gemme de résonance
 i4453	Glyphe de Thoradin
 i4454	Serre de Vultros
 i4455	Harnais en peau de raptor
@@ -18834,7 +18220,6 @@ i4471	Silex et amadou
 i4472	Parchemin de Myzrael
 i4473	Chaînes indicibles
 i4474	Arc de Ravenwood
-i4475	[PÉRIMÉ] Les royaumes du sud
 i4476	Robe du compagnon des bêtes
 i4477	Targe néfaste
 i4478	Jambières en écailles iridescentes
@@ -18845,7 +18230,6 @@ i4482	Documents scellés
 i4483	Clé ardente
 i4484	Clé armoriée
 i4485	Clé de tonnerre
-i4486	[PÉRIMÉ] Tête de Jorell
 i4487	Cartes de la Folie de la Vierge
 i4488	Cartes de l'Esprit des Pins argentés
 i4489	Journal de la Folie de la Vierge
@@ -18860,7 +18244,6 @@ i4497	Sac lourd marron
 i4498	Sacoche marron en cuir
 i4499	Grand sac brun
 i4500	Sac à dos de voyageur
-i4501	[PÉRIMÉ] Sac à dos brun du guetteur
 i4502	Echantillon de gemme elfique
 i4503	Défense de Witherbark
 i4504	Cape de garde nain
@@ -18882,7 +18265,6 @@ i4519	Fragment de parchemin fripé
 i4520	Fragment de parchemin noirci
 i4521	Granit d'Alterac
 i4522	Bourse-médecine Witherbark
-i4523	[PÉRIMÉ] Couteau de chasseur d'ombre
 i4524	Mémorial de Balloo
 i4525	Baguette d'invocation de Trelane
 i4526	Amulette de Griffe du raptor
@@ -18933,8 +18315,6 @@ i4571	Couteau de guerre de magie
 i4575	Bâton d'homme-médecine de l’ours
 i4576	Arc léger
 i4577	Fusil compact
-i4578	[PÉRIMÉ] Queue de panthère
-i4579	[PÉRIMÉ] Peau de panthère tachetée
 i4580	Croc de Dents de sabre
 i4581	Touffe de fourrure fine
 i4582	Queue fournie soyeuse
@@ -18972,7 +18352,6 @@ i4613	Boîte noire corrodée
 i4614	Pendentif de Myzrael
 i4615	Liens de Cinglenoir
 i4616	Piolet porte-bonheur de Ryedol
-i4620	[PÉRIMÉ] Note gribouillée
 i4621	Bracelets de l'ambassadeur Infernus
 i4622	Note scellée au Conseiller Belgrum
 i4623	Potion de Bouclier de pierre inférieure
@@ -19007,41 +18386,31 @@ i4653	Bottes en fer armé
 i4654	Mystérieux fossile
 i4655	Chair de palourde géante
 i4656	Petite citrouille
-i4657	[PÉRIMÉ] Espauliers de guerrier
 i4658	Cape de guerrier
 i4659	Ceinturon de guerrier
 i4660	Bottes de marche
 i4661	Mantelet éclatant
 i4662	Cape de compagnon
 i4663	Ceinture de compagnon
-i4664	[PÉRIMÉ] Protège-épaules en cuir brûlé
 i4665	Cape brûlée
 i4666	Ceinture en cuir brûlé
-i4667	[PÉRIMÉ] Espauliers de bataille en anneaux
 i4668	Cape de bataille en anneaux
 i4669	Ceinturon de bataille en anneaux
-i4670	[PÉRIMÉ] Mantelet ancestral
 i4671	Cape ancestrale
 i4672	Ceinture ancestrale
-i4673	[PÉRIMÉ] Mantelet tribal
 i4674	Cape tribale
 i4675	Ceinture tribale
 i4676	Gantelets squelettiques
 i4677	Cape de vétéran
 i4678	Ceinturon de vétéran
-i4679	[PÉRIMÉ] Espauliers des eaux stagnantes
 i4680	Cape des eaux stagnantes
 i4681	Ceinturon des eaux stagnantes
-i4682	[PÉRIMÉ] Mantelet de magistère
 i4683	Cape de lieur de sort
 i4684	Ceinture de lieur de sort
-i4685	[PÉRIMÉ] Protège-épaules en étoffe runique
 i4686	Cape barbare en tissu
 i4687	Ceinture barbare en tissu
-i4688	[PÉRIMÉ] Spallières de chasse
 i4689	Cape de chasse
 i4690	Ceinture de chasse
-i4691	[PÉRIMÉ] Mantelet de cérémonie en cuir
 i4692	Cape de cérémonie
 i4693	Ceinture de cérémonie en cuir
 i4694	Espauliers brunis
@@ -19079,7 +18448,6 @@ i4726	Cape de général de brigade
 i4727	Ceinturon de général de brigade
 i4728	Epaulière de Twain
 i4729	Mantelet de l'aurore
-i4730	[PÉRIMÉ] Piolet de prospecteur
 i4731	Epaulettes glyphées
 i4732	Cape glyphée
 i4733	Espauliers forgenoire
@@ -19102,15 +18470,10 @@ i4749	Eau du puits Wildmane
 i4751	Serre de Furie-des-vents
 i4752	Plume azur
 i4753	Plume en bronze
-i4754	[PÉRIMÉ] Peau sans contenu
 i4755	Cruche d'eau
-i4756	Peau de félin abîmée
 i4757	Coquilles d'oeuf brisées
 i4758	Patte de loup des prairies
 i4759	Serre de trotteur des plaines
-i4761	[PÉRIMÉ] Pantalon en mailles de perles
-i4763	Arc incurvé de noirbois
-i4764	[PÉRIMÉ] Epaulières de vengeur
 i4765	Epée large en émail
 i4766	Lame farouche
 i4767	Gants en étoffe cuivrée
@@ -19119,8 +18482,6 @@ i4769	Plume de Rapace trophée
 i4770	Ceinture de Dos-hirsute
 i4771	Cape des moissons
 i4772	Cape chaude
-i4773	[PÉRIMÉ] Brassards sacrés
-i4774	[PÉRIMÉ] Brassards lourds
 i4775	Bec craquelé
 i4776	Plume ébouriffée
 i4777	Maillet en bois de fer
@@ -19157,11 +18518,8 @@ i4807	Gésier de Rapace
 i4808	Pierre de puits
 i4809	Pomme de pin
 i4810	Ailettes du rocher
-i4811	[PÉRIMÉ] Epaulières de cuir clouté
-i4812	[PÉRIMÉ] Epaulières cramoisies
 i4813	Petit collier en cuir
 i4814	Croc décoloré
-i4815	[PÉRIMÉ] Epaulière lourde en cuivre
 i4816	Jambières de légionnaire
 i4817	Claymore sacrée
 i4818	Epée du bourreau
@@ -19185,7 +18543,6 @@ i4835	Epaulières de soldat d'élite
 i4836	Orbe ignifugé
 i4837	Force de la volonté
 i4838	Orbe de puissance
-i4839	[PÉRIMÉ] Peau de démon balafrée
 i4840	Longue baïonnette
 i4841	Corne d'Arra'chea
 i4843	Pierre runique d'améthyste
@@ -19208,7 +18565,6 @@ i4864	Crâne de Minshina
 i4865	Peau détruite
 i4866	Tête de Zalazane
 i4867	Patte de scorpide brisée
-i4868	[PÉRIMÉ] Coeur brûlé
 i4869	Griffe de Fizzle
 i4870	Morceaux de canevas
 i4871	Collier brûlant
@@ -19224,12 +18580,9 @@ i4880	Lance brisée
 i4881	Vieille enveloppe
 i4882	Clé de Benedict
 i4883	Ordres de l'amiral Proudmoore
-i4884	[PÉRIMÉ] Carapace de petit scorpide
-i4885	[PÉRIMÉ] Carapace de Grand scorpide
 i4886	Glande à venin de queue-venin
 i4887	Oeil de makrura intact
 i4888	Mucus de clampant
-i4889	[PÉRIMÉ] Steaks d'ours marbrés
 i4890	Oeuf de fouette-queue
 i4891	Amulette de Kron
 i4892	Fourrure de tigre de Durotar
@@ -19239,7 +18592,6 @@ i4895	Corne de lézard-tonnerre
 i4896	Foie de kodo
 i4897	Glande salivaire de faucon-tonnerre
 i4898	Glande d'éclair
-i4902	[PÉRIMÉ] Baguette d'apprenti
 i4903	Oeil de l'ombre ardente
 i4904	Antidote du queue-venin
 i4905	Pince abîmée de Sarkoth
@@ -19263,14 +18615,11 @@ i4923	Hachette primitive
 i4924	Gourdin primitif
 i4925	Lame de main primitive
 i4926	Tonneau vide de Chen
-i4927	[PÉRIMÉ] Tonneau de Stormstout de Chen
 i4928	Garde-poignets de coureur des sables
 i4929	Armure de scorpide légère
-i4930	Sac en cuir fait main
 i4931	Arc en noyer
 i4932	Aile de la harpie
 i4933	Cape de combattant aguerri
-i4934	[PÉRIMÉ] Protège-épaules de corde épaisse
 i4935	Grand ceinturon en métal
 i4936	Bottes empoussiérées
 i4937	Targe de charge
@@ -19285,21 +18634,16 @@ i4946	Bottes de légèreté
 i4947	Dague dentelée
 i4948	Masse hérissée
 i4949	Fendoir orc
-i4950	[PÉRIMÉ] Protecteur orc
 i4951	Ceinture du hurleur
 i4953	Tête de Trogg
 i4954	Ceinture de nomade
-i4955	[PÉRIMÉ] Protège-épaules de nomade
 i4957	Vieille bourse
 i4958	Cape délavée
-i4959	Tomahawk de jet
 i4960	Bille d'éclair
 i4961	Bâton du gardien des rêves
 i4962	Gants rembourrés
 i4963	Cape de Thunderhorn
 i4964	Ecraseur gobelin
-i4965	Hache à main de Sabot-de-Sang
-i4966	Tête de Mazzranache
 i4967	Bouclier tribal
 i4968	Harnais lié
 i4969	Manchettes fortifiées
@@ -19314,7 +18658,6 @@ i4977	Epée de Trépas-d'Orgrim
 i4978	Marteau de Ryedol
 i4979	Brassards enchantés en étoffe de pierre
 i4980	Gants de prospecteur
-i4981	Sacoche d'Agmond
 i4982	Ceinture de prospecteur abîmée
 i4983	Destructeur de roc
 i4984	Crâne de malédiction imminente
@@ -19324,17 +18667,14 @@ i4988	Anneau ardent en obsidienne
 i4989	Robe de mage-dragon
 i4992	Lettre de recrutement
 i4995	Lettre de recrutement signée
-i4997	[PÉRIMÉ] Recette : Sac en peau de kodo
 i4998	Anneau de sang
 i4999	Volonté d'Azora
-i5000	Bague de corail
 i5001	Anneau du coeur
 i5002	Talisman vert luminescent
 i5003	Médaillon de l'étoile de cristal
 i5005	Pendentif d'Emberspark
 i5006	Journal de Khazgorm
 i5007	Bandeau d'épines
-i5008	Anneau de vif-argent
 i5009	Anneau d'influence mentale
 i5011	Anneau de Welken
 i5012	Spores fongiques
@@ -19347,7 +18687,6 @@ i5020	Clé du butin des Kolkar
 i5021	Bâton explosif de Gann
 i5022	Tête de Plaie-des-kodos
 i5023	Tête de Verog
-i5024	Fiole de glace
 i5025	Tête d'Hezrul
 i5026	Goudron de feu
 i5027	Spores fondues
@@ -19367,7 +18706,6 @@ i5049	Feuille de fer verrouillée
 i5050	Clé de contact
 i5051	Rat fouisseur
 i5052	Rat fouisseur inconscient
-i5053	[PÉRIMÉ] Robe marron unie
 i5055	Corne de raptor intacte
 i5056	Echantillon de racines
 i5057	Pastèque mûre
@@ -19402,7 +18740,6 @@ i5086	Sabots de zhévra
 i5087	Bec de trotteur des plaines
 i5088	Manuel de la console de contrôle
 i5089	Clé de la console
-i5090	[PÉRIMÉ] Chemise déchirée
 i5092	Baguette Tranchecrin carbonisée
 i5093	Poignard de Tranchecrin
 i5094	Bouclier Tranchecrin
@@ -19416,8 +18753,6 @@ i5101	Croc d'Ishamuhale
 i5102	Epine caudale d'Owatanka
 i5103	Plume de Washte Pawne
 i5104	Coeur d'Isha Awak
-i5105	Cartouche explosive
-i5106	[PÉRIMÉ] Masque rouge
 i5107	Chemise de matelot
 i5108	Cuir sombrefer
 i5109	Haillons brisepierre
@@ -19450,25 +18785,8 @@ i5135	Fine griffe noire
 i5136	Oreille de fourrure déchirée
 i5137	Globe oculaire brillant
 i5138	Tête du moissonneur
-i5139	Livre d'Epines
 i5140	Poudre éclipsante
-i5141	Livre de Rétablissement
-i5142	Livre de Colère II
 i5143	Sang de lézard-tonnerre
-i5145	Livre de Toucher guérisseur II
-i5147	Livre de Sarments II
-i5148	Livre d'Epines II
-i5149	Livre de Colère III
-i5150	Livre de Toucher guérisseur III
-i5151	Livre de Colère IV
-i5152	Livre de Toucher guérisseur IV
-i5153	Livre de Marque du fauve IV
-i5154	Livre d'Epines III
-i5155	Livre de Marque du fauve II
-i5156	Livre de Colère V
-i5158	Livre de Tranquillité
-i5160	Livre de Toucher guérisseur V
-i5163	Livre de Marque du fauve III
 i5164	Ailes de faucon-tonnerre
 i5165	Plume solécaille
 i5166	Glande à venin Tissebois
@@ -19476,7 +18794,6 @@ i5167	Oeuf d'araignée Tissebois
 i5168	Graine de sylvain
 i5169	Pousse de sylvain
 i5170	Tumeur moussue
-i5171	[PÉRIMÉ] Pierre de puissance de Neeru
 i5172	Capsule de léthargie
 i5173	Herbe mortelle
 i5174	Note de Neeru
@@ -19527,18 +18844,11 @@ i5218	Coeur de sylvain purifié
 i5219	Ecorce gravée
 i5220	Croc de Pin-tordu
 i5221	Tête de Melenas
-i5222	[PÉRIMÉ] Gemme de mana
 i5223	Gemme de mana vide
-i5226	[PÉRIMÉ] Bijou d'invocation de mana
-i5227	Bijou de mana vide
-i5228	[PÉRIMÉ] Pierre de sang vide
 i5229	Pierre de sang supérieure vide
-i5230	[PÉRIMÉ] Pierre de sang
-i5231	[PÉRIMÉ] Pierre de sang supérieure
 i5232	Pierre d'âme mineure
 i5233	Pierre de Relu
 i5234	Fossile de Flagongut
-i5235	Baguette de l'alchimiste
 i5236	Baguette de combustible
 i5237	Poison de distraction mentale
 i5238	Baguette de Pitchwood
@@ -19562,7 +18872,6 @@ i5256	Vacarme de Kovork
 i5257	Pèlerine sombre
 i5263	Compresse de poche
 i5264	Bon pour une bière gratuite
-i5265	Bière coupée
 i5266	Oeil d'Adaegus
 i5267	Kriss écarlate
 i5268	Cuirasse de silithide craquelée
@@ -19574,16 +18883,9 @@ i5273	Relique de Mathystra
 i5274	Mantelet rose
 i5275	Ceinturon de lien
 i5279	Eventreur de harpies
-i5294	[PÉRIMÉ] Mains de la nouvelle lune
-i5295	[PÉRIMÉ] Mains du croissant de lune
-i5296	[PÉRIMÉ] Mains du premier quartier
-i5297	[PÉRIMÉ] Mains de la lune gibbeuse
-i5298	[PÉRIMÉ] Mains de la pleine lune
 i5299	Gants de la lune
 i5302	Targe en cobalt
 i5306	Bâton du cavalier céleste
-i5307	[PÉRIMÉ] Chapeau de barreur
-i5308	[PÉRIMÉ] Gants de matelot
 i5309	Mousquet de corsaire
 i5310	Culotte du loup de mer
 i5311	Bottes sanglées
@@ -19607,7 +18909,6 @@ i5328	Ceinture sanglée
 i5329	Figurine de chat
 i5330	Relique de coupe elfique
 i5332	Figurine de chat luminescente
-i5333	[PÉRIMÉ] Relique de Mathystra
 i5334	Porto vieux de 99 ans
 i5335	Un sac de pièces
 i5336	Boucle d'oreille de grell
@@ -19632,21 +18933,18 @@ i5354	Lettre à Delgren
 i5355	Ceinturon de belluaire
 i5356	Bâtonnet de flétrissure
 i5357	Bouclier des vallons
-i5358	[PÉRIMÉ] Coiffure de Whisperwind
 i5359	Manuscrit de Lorgalis
 i5360	Relique de bien-Né
 i5361	Cure-dents en arête de poisson
 i5362	Jouet pour chien
 i5363	Mouchoir plié
 i5364	Morceau de sel séché
-i5365	[PÉRIMÉ] Coupe-bourse
 i5366	Gemme d'âme luminescente
 i5367	Outil en pierre primitif
 i5368	Portefeuille vide
 i5369	Os rongé
 i5370	Pelle grossière
 i5371	Morceau de corail
-i5372	[PÉRIMÉ] Crâne réduit luminescent
 i5373	Charme de chance
 i5374	Petite montre gousset
 i5375	Bâton piquant
@@ -19672,16 +18970,9 @@ i5396	Clé de la gorge des Vents brûlants
 i5397	Poudre à canon de défias
 i5398	Jambières de la canopée
 i5399	Bottes de pistage
-i5400	Sang de Cobrahn
-i5401	Sang de Pythas
-i5402	Sang d'Anacondra
-i5403	Sang de Serpentis
 i5404	Epaulières ophidiennes
 i5405	Cape drapée
 i5406	Pierre de sang mineure vide
-i5407	[PÉRIMÉ] Pierre de sang inférieure vide
-i5408	[PÉRIMÉ] Pierre de sang mineure
-i5409	[PÉRIMÉ] Pierre de sang inférieure
 i5411	Totem de purification de Winterhoof
 i5412	Oeil de batteur
 i5413	Croc de traquelune
@@ -19703,9 +18994,7 @@ i5430	Bijoux de pacotille
 i5431	Flasque vide
 i5432	Pipe en noyer
 i5433	Poupée de chiffon
-i5434	[PÉRIMÉ] Elémentaire d'eau voleur 31-40
 i5435	Zirgouflex brillant
-i5436	[PÉRIMÉ] Mort-vivant voleur 41-50
 i5437	Cheveu de Bathran
 i5439	Petit carquois
 i5440	Bouteille des maladies
@@ -19717,11 +19006,7 @@ i5445	Anneau de Zoram
 i5446	Bracelet élémentaire rompu
 i5447	Bracelet élémentaire endommagé
 i5448	Bracelet élémentaire cassé
-i5449	[PÉRIMÉ] Bracelet élémentaire craquelé
-i5450	[PÉRIMÉ] Bracelet élémentaire détruit
 i5451	Bracelet élémentaire brisé
-i5453	[PÉRIMÉ] Bracelet élémentaire abîmé
-i5454	[PÉRIMÉ] Bracelet élémentaire fendu
 i5455	Parchemin divin
 i5456	Parchemin de divination
 i5457	Griffe de Vaudou abîmée
@@ -19774,7 +19059,6 @@ i5511	Pierre de soins inférieure
 i5512	Pierre de soins mineure
 i5513	Jade de mana
 i5514	Agate de mana
-i5515	[PÉRIMÉ] Pommeau en fer
 i5516	Croc de battrodon
 i5517	Petite clé en bronze
 i5518	Petite clé en fer
@@ -19790,7 +19074,6 @@ i5527	Palourdes gobelines
 i5528	Recette : Soupe de palourdes
 i5529	Poussière tombale
 i5530	Poudre aveuglante
-i5531	[PÉRIMÉ] Tête de Deathbringer Brakgul
 i5533	Tome d'Ilkrud Magthrull
 i5534	Repas de Parker
 i5535	Compendium des Déchus
@@ -19804,9 +19087,6 @@ i5542	Cape brodée de perles
 i5543	Plans : Marteau iridescent
 i5544	Crâne de Dal Griffesang
 i5547	Bâtonnet reconstitué
-i5562	[PÉRIMÉ] Pierre de Vide
-i5563	[PÉRIMÉ] Pierre de succube
-i5564	[PÉRIMÉ] Felstone
 i5565	Pierre infernale
 i5566	Ramure brisée
 i5567	Crochet d'argent
@@ -19840,11 +19120,9 @@ i5595	Marteau de bois
 i5596	Arc d'Ashwood
 i5601	Sac d'oeuf éclos
 i5602	Toile d'araignée collante
-i5603	Sacoche de Wizbang
 i5604	Baguette elfique
 i5605	Serpette
 i5606	Gants de jardinage
-i5607	[PÉRIMÉ] Epaulières de grisepierre
 i5608	Capuche vivante
 i5609	Cordelière inébranlable
 i5610	Cape des terres venteuses
@@ -19862,7 +19140,6 @@ i5621	Fiole de tourmaline
 i5622	Anneau du clergé
 i5623	Fiole d'améthyste
 i5624	Diadème de l'ordre
-i5625	[PÉRIMÉ] Bandeau de l'odre
 i5626	Broie-crâne
 i5627	Lame de relique
 i5628	Note de Zamah
@@ -19879,48 +19156,19 @@ i5639	Fiole de jade remplie
 i5640	Recette : Potion de rage
 i5642	Recette : Potion de libre action
 i5643	Recette  : Potion de Grande rage
-i5644	Tome d'Invocation d'eau
 i5645	Fiole de tourmaline remplie
 i5646	Fiole d'eau bénite
-i5647	Tome de Transfert
-i5648	Tome d'Armure de givre III
-i5649	Tome de Blizzard
-i5650	Tome d'Invocation d'eau III
-i5651	[PÉRIMÉ] Poignard terne de Tranchecrin
-i5652	[PÉRIMÉ] Baguette de Tranchecrin craquelée
-i5653	[PÉRIMÉ] Bouclier Tranchecrin brisé
 i5654	Toxine instantanée
 i5655	Bride de jument alezane
 i5656	Bride de cheval bai
 i5657	Recette  : Toxine instantané
-i5658	Libram : Sceau de puissance
 i5659	Braises ardentes
-i5660	Libram : Sceau de piété
-i5661	Libram : Sceau de piété II
-i5662	Libram : Sceau de piété III
-i5663	Cor du loup rouge
 i5664	Shrapnel abîmé
 i5665	Cor du loup redoutable
-i5666	Libram : Sceau de colère II
-i5667	Libram : Sceau de sagesse II
 i5668	Cor du loup brun
 i5669	Débris de Diable de poussière
-i5670	Libram : Sceau de colère V
-i5671	Libram : Sceau de puissance III
-i5672	Libram : Exorcisme
-i5673	Libram : Exorcisme II
-i5674	Libram : Exorcisme III
 i5675	Ecailles de cristal
-i5676	Libram : Détection des morts-vivants
-i5677	Libram : Renvoi des morts-vivants
-i5678	Libram : Sceau de sacrifice
-i5679	Libram : Sceau de sagesse III
-i5680	Libram : Sceau de protection II
 i5681	Sève corrosive
-i5682	Libram : Renvoi des morts-vivants I
-i5683	Libram : Bouclier divin II
-i5684	Libram : Sceau de salut
-i5685	Libram : Rédemption
 i5686	Tête d'Ordanus
 i5687	Clé du gardien
 i5689	Clé du dormeur
@@ -19930,41 +19178,8 @@ i5692	Détonateur à distance (Rouge)
 i5693	Détonateur à distance (Bleu)
 i5694	Explosifs NG-5 (Rouges)
 i5695	Explosifs NG-5 (Bleus)
-i5696	Tablette d'Horion
-i5697	Tablette de Totem de soins
-i5698	Tablette de Bouclier de foudre
-i5699	Tablette de Loup fantôme
-i5700	Tablette de Totem de soins II
-i5701	Tablette de Totem sentinelle
-i5702	Tablette de Totem d'agitation II
-i5703	Tablette de Coup de tonnerre
-i5704	Tablette de Respiration aquatique
-i5705	Tablette de Totem de soins III
-i5706	Tablette de Totem du serpent III
-i5707	Tablette de Double vue
-i5708	Tablette de Forme éthérée
-i5709	Tablette de Marche sur l'eau
-i5710	Tablette de Totem de soins IV
-i5711	Tablette de Loup fantôme II
-i5712	Tablette de Totem du serpent IV
-i5713	Tablette de Trait de tonnerre
-i5714	Tablette de Totem d'enracinement II
-i5715	Tablette de Tempête de foudre III
-i5716	Tablette de Restauration VI
 i5717	Lettres de la KapitalRisk
 i5718	Plans d'ingénieur de la KapitalRisk
-i5719	Grimoire de Drain de vie II
-i5720	Grimoire de Malédiction de Mannoroth II
-i5721	Grimoire de Création de Pierre de sort
-i5722	Grimoire de Siphon de mana II
-i5723	Grimoire de Malédiction de Sargeras III
-i5724	Grimoire de Malédiction des langages
-i5725	Grimoire de Pestilence III
-i5726	Grimoire de Création de pierre de sang supérieure
-i5727	Grimoire de Captation de mana
-i5728	Grimoire de Pluie de feu II
-i5729	Grimoire de Peur III
-i5730	Livre de Récupération
 i5731	Parchemin de messager
 i5733	Minerai non identifié
 i5734	Plan du Super-Découpeur 6000
@@ -20051,7 +19266,6 @@ i5819	Camail d'ensoleillement
 i5820	Mantelet des fées
 i5821	Bottes de Traqueur noir
 i5822	Gantelets du hallier
-i5823	Champignon venimeux
 i5824	Tablette de volonté
 i5825	Pendentif de Treshala
 i5826	Plan de Kravel
@@ -20229,10 +19443,6 @@ i6125	Harnais de bagarreur
 i6126	Pantalon du trappeur
 i6127	Bottes du trappeur
 i6129	Robe d'acolyte
-i6130	Chemise du trappeur
-i6131	Pantalon du trappeur
-i6132	Libram : Sceau de sagesse
-i6133	Libram : Sceau de fureur
 i6134	Mantelet primitif
 i6135	Kilt primitif
 i6136	Chemise de nervi
@@ -20300,7 +19510,6 @@ i6217	Bâtonnet en cuivre
 i6218	Bâtonnet runique en cuivre
 i6219	Clé plate
 i6220	Fragment de météore
-i6222	Formule : Imprégnation de plastron (Esprit mineur)
 i6223	Cimier de Darkshire
 i6226	Tablier sanglant
 i6238	Robe marron en lin
@@ -20318,7 +19527,6 @@ i6250	Cervelle de gangrechien
 i6251	Aile du Néant
 i6252	Sang de garde funeste
 i6253	Caisse de Leftwitch
-i6254	Monstre - Bouclier, Forgefer
 i6256	Canne à pêche
 i6257	Gésier de Roc
 i6258	Foie de Ferpoil
@@ -20402,9 +19610,7 @@ i6339	Bâtonnet runique en argent
 i6340	Peau de Fenrus
 i6341	Lanterne d'écurie sinistre
 i6342	Formule : enchantement de plastron (Intelligence mineure)
-i6343	Formule : Imprégnation de plastron (Esprit)
 i6344	Formule : Enchantement de bracelets (Esprit mineur)
-i6345	Formule : Imprégnation de cape (Protection)
 i6346	Formule : enchantement de plastron (Intelligence inférieure)
 i6347	Formule : Enchantement de bracelets (Force mineure)
 i6348	Formule : Enchantement d'arme (Tueur de bête mineur)
@@ -20434,7 +19640,6 @@ i6371	Huile de feu
 i6372	Potion de Nage rapide
 i6373	Élixir de puissance du feu
 i6375	Formule : Enchantement de bracelet (Esprit inférieur)
-i6376	Formule : Bottes enchantées (Endurance mineure)
 i6377	Formule : Bottes enchantées (Agilité mineure)
 i6378	Cape de prophète
 i6379	Ceinture en cuir gravé
@@ -20549,7 +19754,6 @@ i6493	Parchemin usé
 i6494	Parchemin griffonné
 i6495	Parchemin détrempé
 i6496	Parchemin détaillé
-i6497	Parchemin simple
 i6498	Cuir de kodo gravé
 i6499	Cuir de kodo gravé
 i6500	Cuir de kodo gravé
@@ -20641,7 +19845,6 @@ i6585	Cape de l'éclaireur de courroux ténébreux
 i6586	Gants de l'éclaireur de l’épervier
 i6587	Pantalon de l'éclaireur d’esprit
 i6588	Spallières de l'éclaireur
-i6589	Anneau viridien
 i6590	Bottes de forgeguerre de la bête
 i6591	Garde-poignets de forgeguerre de la baleine
 i6592	Armure de forgeguerre de guérison
@@ -20669,9 +19872,7 @@ i6614	Cape de sage d’hiérophante
 i6615	Gants de sage de médecine
 i6616	Pantalon de sage de la chouette
 i6617	Mantelet de sage de courroux ardent
-i6619	Manuel : La voie de la défense
 i6620	Parchemin élaboré
-i6621	Manuel de provocation
 i6622	Epée de zèle
 i6623	Parchemin d'invocation de succube
 i6624	Breuvage de Ken'zigla
@@ -20689,14 +19890,11 @@ i6635	Sapta de terre
 i6636	Sapta de feu
 i6637	Sapta d'eau
 i6638	Sapta d'air
-i6639	[PÉRIMÉ] Petit caillou grossier
 i6640	Sabot de traqueur corrompu
 i6641	Lame de hantise
 i6642	Armure fantôme
 i6643	Goujon brillant boursouflé
-i6644	Maquereau boursouflé
 i6645	Lutjan boursouflé
-i6646	Thon boursouflé
 i6647	Poisson-chat moustachu boursouflé
 i6648	Parchemin de Totem Peau de pierre
 i6649	Parchemin de Totem incendiaire
@@ -20744,12 +19942,8 @@ i6694	Coeur d'Agamaggan
 i6695	Amulette stygienne en os
 i6696	Arc du Traqueur nocturne
 i6697	Mantelet d'aile de vampire
-i6698	Pierre de Pierce
-i6707	Pierre de Lapidis
-i6708	Pierre de Goodman
 i6709	Gilet Lueur-de-lune
 i6710	Patron : Gilet Lueur-de-lune
-i6711	Pierre de Kurtz
 i6712	Serrure d'entraînement
 i6713	Pantalon déchiré
 i6714	Dynamite Ev-Lan
@@ -20761,11 +19955,9 @@ i6720	Coiffure de chasseur d'esprit
 i6721	Pansière de Kor
 i6722	Maniques bestiales
 i6723	Médaille de courage
-i6724	Pierre de Backus
 i6725	Targe marbrée
 i6726	Ceinture de sécurité personnalisée de Razzeric
 i6727	Gants de course de Razzeric
-i6728	Pierre de Brownell
 i6729	Boute-feu de Fizzle
 i6730	Cotte d'anneaux de Forgefer
 i6731	Cuirasse de Forgefer
@@ -20789,7 +19981,6 @@ i6750	Arceau du serpent
 i6751	Châle de deuil
 i6752	Bottes du lancier
 i6753	Charme de plume
-i6754	Grande bourse
 i6755	Un petit coffre de gemmes
 i6756	Boîte de bijoux
 i6757	Chevalière de Jaina
@@ -20845,7 +20036,6 @@ i6833	Chemise blanche de smoking
 i6834	Smoking noir
 i6835	Pantalon de smoking noir
 i6836	Chaussures habillées
-i6837	Robe de mariage
 i6838	Croc d'araignée brûlé
 i6839	Corne carbonisée
 i6840	Corne galvanisée
@@ -20870,9 +20060,7 @@ i6892	Recette : Viande d'ours fumée
 i6893	Clé d'atelier
 i6894	Coeur de tourbillon
 i6895	Marteau de forge de Jordan
-i6897	Manuel : La voie du berserker
 i6898	Orbe de Soran'ruk
-i6899	Orbe de Warlock 35
 i6900	Robe sanglante dorée enchantée
 i6901	Cape luminescente du batteur
 i6902	Poignets de Serra'kis
@@ -21164,8 +20352,6 @@ i7422	Ceinturon de la phalange de la bête
 i7423	Jambières de la phalange de la bête
 i7424	Spallières de la phalange de l’épervier
 i7425	Tête de Cyrik
-i7426	Anneau céruléen
-i7427	Talisman céruléen
 i7428	Peau de félin des ombres
 i7429	Armure du crépuscule d’ancienneté
 i7430	Robe du crépuscule de sorcellerie
@@ -21204,8 +20390,6 @@ i7462	Ceinturon de chevalier de la bête
 i7463	Targe de sentinelle du tigre
 i7464	Glyphes d'invocation
 i7465	Cimier de chevalier de force
-i7466	Anneau vermeil
-i7467	Collier vermeil
 i7468	Robe régalienne de la chouette
 i7469	Jambières régaliennes de l’aigle
 i7470	Chapeau de sorcier régalien de sorcellerie
@@ -21235,7 +20419,6 @@ i7493	Brassards de capitaine de la baleine
 i7494	Sangle de capitaine de magie
 i7495	Targe de capitaine de médecine
 i7496	Bouclier de guerre en plaques de défense
-i7497	Anneau d'ivoire
 i7498	Clé supérieure de Gelkak
 i7499	Clé médiane de Gelkak
 i7500	Clé inférieure de Gelkak
@@ -21280,8 +20463,6 @@ i7543	Espauliers de champion de brigandage
 i7544	Cape de champion de chevalerie
 i7545	Brassards de champion de puissance
 i7546	Ceinturon de champion de protection contre les arcanes
-i7547	Anneau d'onyx
-i7548	Foulard d'onyx
 i7549	Baiser des fées
 i7551	Talisman tressé d'opaline
 i7552	Serre de l'épervier
@@ -21323,7 +20504,6 @@ i7673	Collier d'amélioration de Talvash
 i7674	Livraison pour Mathias
 i7675	Programme d'embarquement des Défias
 i7676	Thé de chardon
-i7678	Recette : Thé de chardon
 i7679	Croc de chauve-souris de Shrike
 i7680	Ecaille de basilic Jadéchine
 i7681	Fragment de golem d'obsidienne
@@ -21354,7 +20534,6 @@ i7721	Main de la droiture
 i7722	Amulette de Triune
 i7723	Puissance de Mograine
 i7724	Gantelets de divinité
-i7725	[PÉRIMÉ] Tabard de la Croisade écarlate
 i7726	Egide du commandant écarlate
 i7727	Espauliers de veilleur
 i7728	Robe de tromperie
@@ -21373,7 +20552,6 @@ i7741	La Hampe de Tsol
 i7742	Schéma : Système d'occultation gnome
 i7746	Recommandation de la Ligue des explorateurs
 i7747	Vil Protecteur
-i7748	Targe de Forcestone
 i7749	Orbe Oméga
 i7750	Mantelet de malédiction
 i7751	Bottes de Vorrel
@@ -21403,7 +20581,6 @@ i7810	Fiole d'eau pure
 i7811	Restes d'eau pure
 i7812	Bracelets de manifestation corrompue
 i7813	Eclat d'eau
-i7826	Monstre - Bâton, Spécial PNJ (Whitemane)
 i7846	Croc de coyote des rochers
 i7847	Gésier de busard
 i7848	Fragment d'élémentaire de roche
@@ -21829,11 +21006,8 @@ i8526	Tragan violet
 i8527	Trousse d'analyse de terrain verrouillée
 i8528	Poudre violette
 i8529	Elixir Noggenfogger
-i8543	Champignon sous-marin
 i8544	Bandage en tisse-mage
 i8545	Bandage épais en tisse-mage
-i8546	Puissants sels odorants
-i8547	Formule : Puissants sels odorants
 i8548	Bâtonnet divino-matic
 i8563	Mécanotrotteur rouge
 i8564	Oeuf d'hippogryphe
@@ -21843,8 +21017,6 @@ i8585	Fiole de sourcier pleine
 i8586	Sifflet de raptor rouge tacheté
 i8587	Morceaux d'insecte Centipaar
 i8588	Sifflet de raptor émeraude
-i8589	Ancien sifflet de raptor ivoire
-i8590	Ancien sifflet de raptor obsidienne
 i8591	Sifflet de raptor turquoise
 i8592	Sifflet de raptor violet
 i8593	Equipement d'analyse de Scrimshank
@@ -21855,7 +21027,6 @@ i8623	Balise de détresse OOX-17/TN
 i8624	Cierge magique rouge
 i8625	Cierge magique blanc
 i8626	Cierge magique bleu
-i8627	Rênes de sabre-de-nuit
 i8628	Rênes de sabre-de-nuit tacheté
 i8629	Rênes de sabre-de-nuit rayé
 i8630	Rênes de tigre du Bengale
@@ -21880,9 +21051,6 @@ i8707	Ecaille électrique de Gahz'rilla
 i8708	Marteau d'expertise
 i8723	Tête de Caliph Dard-de-scorpide
 i8724	Secret de Rin'ji
-i8743	Livre de Marque du fauve
-i8744	Livre de Colère
-i8745	Livre de Toucher guérisseur
 i8746	Capuche entrelacée
 i8747	Casque en cuir durci
 i8748	Camail doublentin
@@ -21893,449 +21061,54 @@ i8752	Diadème en écailles laminées
 i8753	Casque en cuir lisse
 i8754	Capuche sergée
 i8755	Heaume en plaques légères
-i8756	Livre de Rétablissement II
-i8757	Livre de Feu stellaire
-i8758	Livre de Délivrance de la malédiction
-i8759	Livre de Rétablissement III
-i8760	Livre d'Abolir poison
-i8761	Livre de Feu stellaire II
-i8762	Livre de Récupération V
-i8763	Livre d'Eclat lunaire V
-i8764	Livre de Lucioles II
-i8765	Livre de Rétablissement IV
 i8766	Soupe de rosée matinale
-i8768	Livre de Feu stellaire III
-i8769	Livre d'Epines IV
-i8770	Livre d'Eclat lunaire VI
-i8771	Livre de Récupération VI
-i8772	Livre de Rétablissement V
-i8773	Livre de Sarments V
-i8774	Livre de Toucher guérisseur VII
-i8775	Livre de Tranquillité II
-i8776	Livre de Marque du fauve
-i8777	Livre d'Eclat lunaire IX
-i8778	Livre de Récupération VII
-i8779	Livre de Lucioles III
-i8780	Livre de Feu stellaire V
-i8781	Livre de Rétablissement VII
-i8782	Livre d'Epines V
-i8783	Livre de Toucher guérisseur IX
-i8784	Livre de Colère VII
-i8785	Livre de Récupération IX
-i8786	Livre de Tranquillité III
-i8787	Livre d'Apaiser les animaux
-i8788	Livre d'Apaiser les animaux II
-i8789	Livre d'Apaiser les animaux III
-i8790	Livre de Lucioles IV
-i8791	Livre de Rétablissement VIII
-i8792	Livre d'Epines VI
-i8793	Livre de Colère VIII
-i8794	Livre de Toucher guérisseur X
-i8795	Livre de Sarments VI
-i8796	Livre d'Eclat lunaire X
-i8797	Livre de Récupération X
-i8798	Livre de Feu stellaire VI
-i8799	Livre de Marque du fauve VII
-i8800	Livre de Rétablissement IX
-i8801	Livre de Tranquillité IV
-i8802	Tome d'Intelligence des arcanes
-i8803	Tome de Boule de feu
-i8804	Tome d'Explosion des arcanes
-i8805	Tome de Détection de la magie
-i8806	Tome de Délivrance de la malédiction inférieure
-i8807	Tome d'Amplification de la magie
-i8808	Tome de Bouclier de mana
-i8809	Tome de Sommeil
-i8810	Tome de Sommeil II
-i8811	Tome de Brûlure
-i8812	Tome d'Explosion des arcanes II
-i8813	Tome d'Atténuation de la magie II
-i8814	Tome de Boule de feu V
-i8815	Tome de Cône de froid
-i8816	Tome d'Eclair de givre V
-i8818	Tome de Bouclier de mana II
-i8819	Tome de Brûlure II
-i8820	Tome de Gardien de feu II
-i8821	Tome d'Amplification de la magie II
-i8822	Tome d'Explosion des arcanes III
-i8823	Tome de Trait de feu IV
-i8824	Tome de Boule de feu VI
-i8825	Tome de Gardien de givre III
-i8826	Tome de Projectiles des arcanes IV
 i8827	Breuvage de marche sur l’eau
-i8828	Tome d'Eclair de givre VI
-i8829	Tome de Cône de froid II
-i8830	Tome de Brûlure III
 i8831	Lotus pourpre
-i8832	Tome de Blizzard II
-i8833	Tome de Bouclier de mana III
-i8834	Tome d'Atténuation de la magie III
-i8835	Tome de Boule de feu VII
 i8836	Larmes d'Arthas
-i8837	Tome d'Explosion des arcanes V
 i8838	Soleillette
 i8839	Aveuglette
-i8841	Tome de Trait de feu V
-i8842	Tome d'Eclair de givre VII
-i8843	Tome de Gardien de feu III
-i8844	Tome de Sommeil III
 i8845	Champignon fantôme
 i8846	Gromsang
-i8847	Tome de Brûlure V
-i8848	Tome de Choc de flammes IV
-i8849	Tome de Projectiles des arcanes V
-i8850	Tome d'Invocation d'eau V
-i8851	Tome de Boule de feu VIII
-i8852	Tome d'Intelligence des arcanes IV
-i8853	Tome d'Invocation de nourriture V
-i8854	Tome de Cône de froid III
-i8855	Tome d'Amplification de la magie III
-i8856	Tome d'Eclair de givre VIII
-i8857	Tome de Blizzard IV
-i8858	Tome de Bouclier de mana IV
-i8859	Tome de Trait de feu VI
-i8860	Tome de Boule de feu IX
-i8861	Tome d'Invoquer Gemme de mana III
-i8862	Tome de Projectiles des arcanes VI
-i8863	Tome d'Atténuation de la magie IV
-i8864	Tome de Choc de flammes V
-i8865	Tome d'Armure de glace II
-i8866	Tome de Cône de froid IV
-i8867	Tome d'Eclair de givre IX
-i8868	Tome d'Invocation d'eau VI
-i8869	Tome de Gardien de feu IV
-i8870	Tome d'Invisibilité supérieure
-i8871	Tome d'Invocation de nourriture VI
-i8872	Tome de Blizzard V
-i8873	Tome de Bouclier de mana V
-i8874	Tome de Brûlure VI
-i8875	Tome de Gardien de givre IV
-i8876	Tome de Gardien de givre II
-i8877	Tome de Boule de feu X
-i8878	Tome de Trait de feu VII
-i8879	Tome de Nova de givre IV
-i8880	Tome d'Explosion des arcanes VI
-i8881	Tome de Déverrouillage de Khadgar
-i8882	Tome d'Amplification de la magie IV
-i8883	Tome d'Intelligence des arcanes V
-i8884	Tome d'Eclair de givre X
-i8885	Tome de Projectiles des arcanes VII
-i8886	Tome de Choc de flammes VI
-i8887	Tome de Brûlure VII
-i8888	Tome de Cône de froid V
-i8890	Tome de Boule de feu XI
-i8891	Tome d'Armure de glace IV
-i8892	Tome d'Invocation d'eau VII
-i8893	Tome de Sommeil IV
-i8894	Tome d'Atténuation de la magie V
-i8895	Tome de Blizzard VI
-i8896	Tome de Bouclier de mana VI
-i8897	Tome de Gardien de feu V
-i8898	Tome d'Explosion des arcanes IV
-i8899	Tome de Brûlure IV
-i8900	Livre de Sarments IV
-i8901	Livre de Toucher guérisseur VIII
-i8902	Livre de Marque du fauve
-i8903	Livre d'Eclat lunaire VII
-i8904	Livre d'Eclat lunaire VIII
-i8905	Livre de Rétablissement VI
-i8906	Livre de Récupération VIII
-i8907	Livre de Feu stellaire IV
-i8909	Libram : Frappe sacrée II
-i8910	Libram : Imposition des mains
-i8911	Libram : Poing de la Justice
-i8912	Libram : Inquisition
-i8913	Libram : Frappe sacrée III
-i8914	Libram : Inquisition II
-i8915	Libram : Frappe sacrée IV
-i8916	Libram : Poing de la Justice II
-i8917	Libram : Imposition des mains II
-i8918	Libram : Sceau de protection II
-i8919	Libram : Frappe sacrée V
-i8920	Libram : Inquisition III
-i8921	Libram : Poing de la Justice III
-i8922	Libram : Frappe sacrée VI
 i8923	Essence d'agonie
 i8924	Poussière de détérioration
 i8925	Fiole de cristal
 i8926	Poison instantané IV
 i8927	Poison instantané V
 i8928	Poison instantané VI
-i8929	Libram : Exorcisme IV
-i8930	Libram : Sceau de piété IV
-i8931	Libram : Inquisition IV
 i8932	Emmental d'Alterac
-i8933	Libram : Lumière sacrée VI
-i8934	Libram : Frappe sacrée VII
-i8935	Libram : Jugement II
-i8936	Libram : Sceau de colère II
-i8937	Libram : Imposition des mains III
-i8938	Libram : Renvoi des morts-vivants III
-i8939	Libram : Exorcisme V
-i8940	Libram : Poing de la Justice IV
-i8941	Libram : Lumière sacrée VIII
-i8942	Libram : Sceau de piété V
-i8943	Libram : Frappe sacrée VIII
-i8944	Libram : Inquisition V
-i8945	Libram : Jugement III
-i8947	Libram : Exorcisme VI
 i8948	Cèpe des rois séché
 i8949	Elixir d'Agilité
 i8950	Tarte aux cerises maison
 i8951	Élixir de défense
 i8952	Poulet rôti
 i8953	Bananes frites
-i8954	Codex de Mot sacré : Robustesse
-i8955	Codex d'Oubli
 i8956	Huile d'immolation
 i8957	Flétan épineux
-i8958	Codex d'Attaque mentale
 i8959	Flétan épineux cru
-i8960	Codex de Guérison des maladies
-i8961	Codex de Cri psychique
-i8962	Codex d'Attaque mentale II
-i8963	Codex d'Apaisement
-i8964	Codex de Soins rapides
-i8965	Codex d'Oubli II
-i8966	Codex d'Entraves des morts-vivants
-i8967	Codex d'Attaque mentale III
-i8968	Codex de Brûlure de mana
-i8969	Codex de Soins rapides II
-i8971	Codex de Cri psychique II
-i8972	Codex d'Attaque mentale IV
 i8973	Peau de yéti épaisse
-i8974	Codex de Contrôle mental
-i8975	Codex d'Oubli III
-i8976	Codex d'Abolir maladie
-i8977	Codex de Brûlure de mana II
-i8978	Codex de Soins rapides III
-i8980	Codex d'Attaque mentale V
-i8981	Codex d'Apaisement II
-i8983	Codex de Soins rapides IV
 i8984	Poison mortel III
 i8985	Poison mortel IV
-i8986	Codex d'Entraves des morts-vivants II
-i8987	Codex de Protection contre le Sacré II
-i8988	Codex de Brûlure de mana III
-i8989	Codex d'Oubli IV
-i8990	Codex d'Attaque mentale VI
-i8991	Codex de Feu intérieur IV
-i8992	Codex de Cri psychique III
-i8993	Codex de Protection contre l’ombre II
-i8994	Codex de Mot de l’ombre : Douleur VI
-i8995	Codex de Mot sacré : Bouclier VII
-i8996	Codex de Résurrection II
-i8997	Codex de Contrôle mental II
-i8998	Codex de Vision télépathique II
-i8999	Codex de Soins rapides V
-i9000	Codex de Rénovation VI
-i9001	Codex de Soins supérieurs II
-i9002	Codex d'Attaque mentale VII
-i9003	Codex de Châtiment sacré VI
-i9004	Codex de Mot sacré : Robustesse V
-i9005	Codex de Brûlure de mana IV
-i9006	Codex de Mot sacré : Bouclier VIII
-i9007	Codex d'Oubli V
-i9008	Codex de Prière de soins II
-i9009	Codex de Feu intérieur V
-i9010	Codex de Soins rapides VI
-i9011	Codex de Mot de l’ombre : Douleur VII
-i9012	Codex de Rénovation VIII
-i9013	Codex de Soins supérieurs III
-i9014	Codex d'Apaisement III
-i9015	Codex d'Attaque mentale VIII
-i9016	Codex de Châtiment sacré VIII
-i9017	Codex de Protection contre le Sacré III
-i9018	Codex de Mot sacré : Bouclier IX
-i9019	Codex de Rénovation IX
-i9020	Codex de Cri psychique IV
-i9021	Codex de Brûlure de mana V
-i9022	Codex de Soins rapides VII
-i9023	Codex de Protection contre l’ombre III
-i9024	Codex de Contrôle mental III
-i9025	Codex de Soins supérieurs IV
-i9026	Codex de Résurrection IV
-i9027	Codex d'Attaque mentale IX
-i9028	Codex de Mot de l’ombre : Douleur VIII
-i9029	Codex d'Oubli VI
 i9030	Potion de restauration
-i9031	Codex d'Entraves des morts-vivants III
-i9032	Codex de Prière de soins IV
-i9033	Codex de Feu intérieur VI
-i9034	Codex de Mot sacré : Robustesse VI
-i9035	Codex de Mot sacré : Bouclier X
 i9036	Potion de résistance à la magie
-i9037	Tablette d'Arme Croque-roc
-i9039	Tablette d'Horion de terre
-i9040	Tablette de Vague de soins II
-i9041	Tablette de Totem de lien terrestre
-i9043	Tablette de Totem Griffe de pierre
-i9044	Tablette d'Horion de terre II
-i9046	Tablette de Totem de Force de la Terre
-i9047	Tablette d'Horion de flammes
-i9048	Tablette de Renaissance
-i9049	Tablette de Totem Nova de feu
-i9050	Tablette de Vague de soins III
-i9051	Tablette d'Horion de terre III
-i9052	Tablette de Totem Peau de pierre II
-i9053	Tablette d'Arme Croque-roc II
-i9054	Tablette d'Horion de flammes II
-i9055	Tablette de Totem Griffe de pierre II
-i9056	Tablette de Vague de soins IV
-i9057	Tablette d'Arme de givre
-i9058	Tablette d'Horion de givre
-i9059	Tablette de Langue de feu
 i9060	Cylindre damasquiné en mithril
 i9061	Carburant de fusée des gobelins
-i9062	Tablette de Guérison des maladies
-i9063	Tablette de Totem de Purification du poison
-i9064	Tablette de Langue de feu II
-i9065	Tablette de Totem Nova de feu II
-i9066	Tablette de Totem de résistance au Givre
-i9067	Tablette de Totem de Force de la Terre II
-i9068	Tablette de Totem Peau de pierre III
-i9069	Tablette d'Horion de terre IV
-i9070	Tablette de Vague de soins V
-i9071	Tablette de Totem de mana
-i9072	Tablette de Totem Langue de feu
-i9073	Tablette d'arme furie-des-vents
-i9074	Tablette d'Horion de flammes III
-i9075	Tablette de Totem de résistance au Feu
-i9076	Tablette de Totem de Magma
-i9077	Tablette de Totem Griffe de pierre III
-i9078	Tablette de Totem de Glèbe
-i9079	Tablette d'Horion de foudre
-i9080	Tablette de Totem de résistance à la Nature
-i9081	Tablette de Totem guérisseur II
-i9082	Tablette d'Arme Croque-roc III
-i9083	Tablette de Totem incendiaire III
-i9084	Tablette de Totem Furie-des-vents
-i9085	Tablette de Totem Nova de feu III
-i9086	Tablette de Vague de soins VI
-i9087	Tablette d'Expiation II
 i9088	Don d'Arthas
-i9089	Tablette d'Horion de givre II
-i9090	Tablette d'Arme de givre II
-i9091	Tablette de Totem Peau de pierre IV
-i9092	Tablette de Totem sentinelle
-i9093	Tablette de Totem de mana II
-i9094	Tablette de Langue de feu III
-i9095	Tablette d'Horion de terre V
-i9096	Tablette de Totem de Purification des maladies
-i9097	Tablette de Totem de Magma II
-i9098	Tablette de Totem de Force de la Terre III
-i9099	Tablette de Totem Griffe de pierre IV
-i9100	Tablette de Bouclier de foudre V
-i9101	Tablette d'arme furie-des-vents II
-i9102	Tablette de Chaîne d'éclairs II
-i9103	Tablette de Totem guérisseur III
-i9104	Tablette de Totem incendiaire IV
-i9105	Tablette de Vague de soins VII
-i9123	Tablette d'Eclair VI
-i9124	Tablette d'Horion de foudre II
-i9125	Tablette de Totem de Grâce aérienne
-i9126	Tablette de Totem Langue de feu II
-i9127	Tablette de Totem de résistance au Feu II
-i9128	Tablette de Totem Nova de feu IV
-i9129	Tablette d'Arme Croque-roc IV
-i9130	Tablette de Totem de résistance à la Nature II
-i9131	Tablette de Totem Peau de pierre V
-i9132	Tablette d'Eclair de lave VI
-i9133	Tablette de Salve de guérison II
-i9134	Tablette de Totem Furie-des-vents II
-i9135	Tablette d'Horion de givre III
-i9136	Tablette de Totem de mana III
-i9137	Tablette de Bouclier de foudre VI
-i9138	Tablette de Totem de Magma III
-i9139	Tablette d'Arme de givre III
-i9140	Tablette de Chaîne d'éclairs III
-i9141	Tablette de Totem Griffe de pierre V
-i9142	Tablette d'Horion de terre VI
-i9143	Tablette de Vague de soins VIII
 i9144	Potion de sauvageonne
-i9145	Tablette d'Eclair VII
-i9146	Tablette de Totem incendiaire V
-i9147	Tablette de Totem guérisseur IV
-i9148	Tablette de Langue de feu IV
 i9149	Pierre philosophale
-i9150	Tablette de Totem de Force de la Terre IV
-i9151	Tablette d'Horion de flammes V
-i9152	Tablette de Totem Nova de feu V
 i9153	Plan de plateforme
 i9154	Breuvage de détection des morts-vivants
 i9155	Elixir des arcanes
-i9156	Tablette d'Eclair de lave VII
-i9157	Tablette de Salve de guérison III
-i9158	Tablette de Totem de résistance au Givre III
-i9159	Tablette d'Horion de foudre III
-i9160	Tablette d'arme furie-des-vents III
-i9161	Tablette de Totem Peau de pierre VI
-i9162	Tablette de Bouclier de foudre VII
-i9164	Tablette de Totem de Grâce aérienne II
-i9165	Tablette de Totem Langue de feu III
-i9166	Tablette de Totem de mana IV
-i9167	Tablette de Chaîne d'éclairs IV
-i9168	Tablette de Vague de soins IX
-i9169	Tablette d'Eclair VIII
-i9170	Tablette de Totem de résistance au Feu III
-i9171	Tablette de Totem de Magma IV
 i9172	Potion d'invisibilité
 i9173	Transpondeur gobelin
-i9174	Tablette d'Horion de givre IV
-i9175	Tablette d'Arme Croque-roc V
-i9176	Tablette de Totem Griffe de pierre VI
-i9177	Tablette d'Horion de terre VII
-i9178	Tablette de Totem de résistance à la Nature III
 i9179	Elixir d'Intelligence supérieure
-i9180	Tablette de Totem Furie-des-vents III
-i9181	Tablette de Totem guérisseur V
-i9182	Tablette de Totem incendiaire VI
-i9183	Tablette de Salve de guérison
-i9184	Tablette d'Horion de flammes IV
-i9185	Tablette de Totem de résistance au Givre II
 i9186	Poison de distraction mentale III
 i9187	Elixir d'Agilité supérieure
-i9188	Tablette de Totem incendiaire II
 i9189	Cloche de Shay
-i9190	Grimoire d'Immolation
-i9191	Grimoire de Malédiction de faiblesse
-i9192	Grimoire de Corruption
-i9193	Grimoire de Connexion
-i9194	Grimoire de Malédiction d'agonie
-i9195	Grimoire de Siphon d'âme
 i9197	Breuvage de vision de rêve
-i9198	Grimoire de Captation de vie
-i9199	Grimoire de Malédiction de témérité
-i9200	Grimoire de Malédiction de faiblesse II
-i9201	Grimoire de Corruption II
-i9202	Grimoire de Connexion II
-i9203	Grimoire du Rituel d'invocation
-i9204	Grimoire de Captation de vie II
-i9205	Grimoire de Malédiction d'agonie II
 i9206	Élixir de Force supérieure
-i9207	Grimoire de Créer Pierre de sang II
-i9208	Grimoire de Siphon d'âme II
-i9209	Grimoire de Malédiction de faiblesse III
 i9210	Teinture fantôme
-i9211	Grimoire de Malédiction de témérité II
-i9212	Grimoire de Trait de l’ombre V
 i9214	Grimoire d'Inferno
-i9215	Grimoire de Captation de vie III
-i9216	Grimoire de Corruption III
-i9217	Grimoire de Connexion III
-i9218	Grimoire d'Asservir démon
-i9219	Grimoire de Flammes infernales
-i9221	Grimoire de Malédiction d'agonie III
-i9222	Grimoire de Malédiction des éléments
-i9223	Grimoire de Malédiction de faiblesse IV
 i9224	Potion de tueur de démons
-i9225	Grimoire de Trait de l’ombre VI
-i9226	Grimoire de Captation de vie IV
-i9227	Grimoire de Siphon d'âme III
-i9228	Grimoire de Créer Pierre de sang III
-i9229	Grimoire de Siphon de vie IV
-i9230	Grimoire de Malédiction de témérité III
-i9231	Grimoire de Corruption IV
 i9233	Breuvage de détection des démons
 i9234	Tiare des abysses
 i9235	Lettre de Pratt
@@ -22451,7 +21224,6 @@ i9372	Sul'thraze la Flagellante
 i9375	Casque de mineur d'or expert
 i9378	Hache de mine de Shovelphlange
 i9379	Sang'thraze le Déflecteur
-i9380	Jang'thraze le Protecteur
 i9381	Bâtonnet terrestre
 i9382	Bottes solides du mineur
 i9383	Fendeuse en obsidienne
@@ -22488,7 +21260,6 @@ i9413	Frappe-roche
 i9414	Jambières en cuir huilé
 i9415	Habit tribal de Grimlok
 i9416	Pique de Grimlok
-i9417	Amulette archaïque
 i9418	Déchireuse
 i9419	Marteau de feu de Galgann
 i9420	Casque colonial d'aventurier
@@ -22534,7 +21305,6 @@ i9460	Corne de Totem sinistre
 i9461	Boulon chargé d’ancienneté
 i9462	Caisse de cornes de Totem sinistre
 i9463	Cobalt Gordunni
-i9464	[PÉRIMÉ] Pelle d'Orwin
 i9465	Surpiolet 5000
 i9466	Pelle d'Orwin
 i9467	Croc de Gahz'rilla
@@ -22648,7 +21418,6 @@ i9598	Robe du dormeur
 i9599	Jambières en mailles d'écorce
 i9600	Chausses lacées
 i9601	Bottes fourrées
-i9602	Lame Brushwood
 i9603	Bâton Gritroot
 i9604	Marteau du mécanicien
 i9605	Cape de réparateur
@@ -22711,7 +21480,6 @@ i9681	Pattes de roi clampant grillées
 i9682	Ceinture du cuistot en cuir
 i9683	Force du tréant
 i9684	Force de l'hippogryphe
-i9685	Volonté du géant des montagnes
 i9686	Esprit du dragon féérique
 i9687	Ceinture de lutteur
 i9698	Gants de clairvoyance
@@ -22872,7 +21640,6 @@ i9884	Robe de sorcier d’ancienneté
 i9885	Bottes de veneur du gorille
 i9886	Poignets de veneur de l’épervier
 i9887	Armure de veneur d’esprit
-i9888	[PÉRIMÉ] Protecteur elfique
 i9889	Bandeau de veneur du sanglier
 i9890	Cape de veneur d’ancienneté
 i9891	Ceinture de veneur de l’ours
@@ -23003,7 +21770,6 @@ i10045	Pantalon en lin écru
 i10046	Bottes en lin écru
 i10047	Kilt simple
 i10048	Kilt coloré
-i10049	Lame du diaboliste
 i10050	Sac en tisse-mage
 i10051	Sac rouge en tisse-mage
 i10052	Chemise orange martiale
@@ -23427,7 +22193,6 @@ i10589	Pierre de voeu des dragons d'Ysera
 i10590	Boîte noire corrodée
 i10592	Breuvage d’œil de chat
 i10593	Fragment de draenéthyste imparfait
-i10596	[PÉRIMÉ] Lunettes roses
 i10597	Tête du magus Rimtori
 i10598	Tête ensanglantée d'Hetaera
 i10599	Tête battue d'Hetaera
@@ -23472,7 +22237,6 @@ i10646	Charge de sapeur gobelin
 i10647	Encre d'ingénieur
 i10648	Parchemin vierge
 i10649	Eclat de cauchemar
-i10650	Peau de huran infesté
 i10651	Cristal de focalisation des arcanes craquelé
 i10652	Volonté du géant des montagnes
 i10653	Bottes Trailblazer
@@ -23492,7 +22256,6 @@ i10679	Note d'Andron
 i10680	Note de Jes'rimon
 i10681	Note de Xylem
 i10682	Pierre de voeu de Belnistrasz
-i10683	Sac de l'explorateur
 i10684	Parachute colossal
 i10686	Egide de guerre
 i10687	Fiole vide marquée N°1
@@ -23671,7 +22434,6 @@ i11084	Gros éclat scintillant
 i11085	Clé du coffret du client du mois
 i11086	Jang'thraze le Protecteur
 i11098	Formule : Enchantement de cape (Résistance aux ténèbres inférieure)
-i11099	Minerai de sombrefer
 i11101	Formule : Enchantement de bracelets (Force inférieure)
 i11102	Oeuf non-éclos de Fée fléchetteuse
 i11103	Bonne graine
@@ -23702,7 +22464,6 @@ i11128	Bâtonnet doré
 i11129	Essence des éléments
 i11130	Bâtonnet runique en or
 i11131	Echantillon de paroi de la ruche
-i11132	[INUTILISÉ] Fiole rayée
 i11133	Epée d'entraînement de Linken
 i11134	Essence mystique inférieure
 i11135	Essence mystique supérieure
@@ -23731,7 +22492,6 @@ i11166	Formule : Enchantement de gants (Dépeçage)
 i11167	Formule : Enchantement de bottes (Esprit inférieur)
 i11168	Formule : Enchantement de bouclier (Blocage inférieur)
 i11169	Livre d'Aquor
-i11170	[PÉRIMÉ] Totem d'argent d'Aquamentas
 i11171	Gangrefer
 i11172	Griffes argentées
 i11173	Coeur d'Arbrefer
@@ -23816,7 +22576,6 @@ i11324	Sac de l'explorateur
 i11325	Chope de bière sombrefer
 i11362	Carquois moyen
 i11363	Sacoche moyenne de poudre
-i11364	Tabard de Hurlevent
 i11366	Lettre d'Helendis Riverhorn
 i11367	Demande d'aide de Solomon à Bolvar
 i11368	Décret de Bolvar
@@ -23857,7 +22616,6 @@ i11420	Outil élégant d'écriture
 i11422	Cadeau de réinscription des Ingénieurs gobelins
 i11423	Cadeau de réinscription des Ingénieurs gnomes
 i11442	Trousse d'adjoint de Hurlevent
-i11443	[PÉRIMÉ] Sanglier du Sinistre dévoreur
 i11444	Sanglier du Sinistre dévoreur
 i11445	Flûte des anciens
 i11446	Une note chiffonnée
@@ -23919,10 +22677,8 @@ i11609	Cuir de dragon noir altéré
 i11610	Plans : Pulvériseur en sombrefer
 i11611	Plans : Découpeuse en sombrefer
 i11612	Plans : Harnois en sombrefer
-i11613	DEBUG Couverture du manuel du Samophlange
 i11614	Plans : Cotte de mailles en sombrefer
 i11615	Plans : Epaulières en sombrefer
-i11616	DEBUG Page du manuel du Samophlange
 i11617	Fournitures d'Eridan
 i11622	Arcanum inférieur de rumination
 i11623	Cape de l'esprit follet
@@ -24723,7 +23479,6 @@ i12966	Garde-bras de la brume noire
 i12967	Cape de la lune sanguine
 i12968	Cape de tisseur de givre
 i12969	Masse suintante
-i12970	Harnois de cérémonie de général
 i12973	Boulet de canon écarlate
 i12974	Pourfendeuse noire
 i12975	Hache de prospecteur
@@ -24832,7 +23587,6 @@ i13088	Charme de Gazlowe
 i13089	Pendentif de Skibi
 i13090	Plastron de l'élu
 i13091	Médaillon du connétable Morris
-i13092	[PÉRIMÉ] Tunique pendragonne
 i13093	Anneau de force spirituelle
 i13094	Le ferret de la reine
 i13095	Anneau d'assaut
@@ -24950,7 +23704,6 @@ i13216	Couronne du pénitent
 i13217	Anneau du pénitent
 i13218	Croc de l'araignée de cristal
 i13223	Sacoche du Messager de Stratholme
-i13242	[PÉRIMÉ] Bottes de Stormrage
 i13243	Défenseur de l'Aube d'argent
 i13244	Gantelets dorés
 i13245	Carapace de Kresh
@@ -25296,7 +24049,6 @@ i13932	Saumon solécaille poché
 i13933	Ragoût de homard
 i13934	Steak de barracuda
 i13935	Pain de saumon
-i13936	[PÉRIMÉ] Voile du maître de l'effroi
 i13937	Charge du maître
 i13938	Stylet d'os
 i13939	Recette : Jaune-queue tacheté
@@ -25346,7 +24098,6 @@ i14046	Sac en étoffe runique
 i14047	Etoffe runique
 i14048	Rouleau d'étoffe runique
 i14062	Monture kodo
-i14083	Bâton de Tyrande
 i14086	Sandales perlées
 i14087	Crispins perlées
 i14088	Cape perlée
@@ -25602,7 +24353,6 @@ i14341	Fil runique
 i14342	Etoffe lunaire
 i14343	Petit éclat brillant
 i14344	Grand éclat brillant
-i14363	[PÉRIMÉ] Chausses en étoffe runique
 i14364	Mules de mystique
 i14365	Cape de mystique
 i14366	Bracelets de mystique
@@ -25621,19 +24371,6 @@ i14378	Mantelet sanguin
 i14379	Pantalon sanguin
 i14380	Robe sanguine
 i14381	Sacoche du Totem sinistre
-i14382	Tunique endurante
-i14383	Brassards endurants
-i14384	Bottes endurantes
-i14385	Cape endurante
-i14386	Chapeau endurant
-i14387	Gants endurants
-i14388	Jambières endurantes
-i14389	Protège-épaules endurants
-i14390	Ceinture endurante
-i14391	Epée endurante
-i14392	Bâton endurant
-i14393	Bouclier endurant
-i14394	Arc endurant
 i14395	Sorts des Ombres
 i14396	Incantations du Néant
 i14397	Mantelet résistant
@@ -25819,7 +24556,6 @@ i14593	Cape oeil-de-faucon
 i14594	Gants oeil-de-faucon
 i14595	Hauts-de-chausses oeil-de-faucon
 i14596	Epaulettes oeil-de-faucon
-i14597	[PÉRIMÉ] Targe du Gardien
 i14598	Baudrier de geôlier
 i14599	Chausses de geôlier
 i14600	Protège-poignets de geôlier
@@ -25831,7 +24567,6 @@ i14605	Pantalon de geôlier
 i14606	Gants de geôlier
 i14607	Targe oeil-de-faucon
 i14608	Targe de Dokebi
-i14609	[PÉRIMÉ] Targe de cérémonie
 i14610	Scarabée d'Araj
 i14611	Haubert en mailles sanglantes
 i14612	Jambières en mailles sanglantes
@@ -25908,8 +24643,6 @@ i14685	Gantelets indomptables
 i14686	Casque indomptable
 i14687	Jambières indomptables
 i14688	Epaulettes indomptables
-i14691	[PÉRIMÉ] Targe de bataille en anneaux
-i14696	[PÉRIMÉ] Bouclier de bataille en anneaux
 i14722	Bottines aux peintures de guerre
 i14723	Manchettes aux peintures de guerre
 i14724	Cape aux peintures de guerre
@@ -26942,8 +25675,6 @@ i15884	Livre de compte d'Augustus
 i15885	Pendentif du lion de mer
 i15886	Phylactère de Timolain
 i15887	Garde héroïque
-i15888	[PÉRIMÉ] Bouclier glorieux
-i15889	[PÉRIMÉ] Bouclier de Jademir en écailles
 i15890	Bouclier de l'avant-garde
 i15891	Bouclier massif
 i15892	Bouclier de tueur
@@ -27063,7 +25794,6 @@ i16053	Schéma : Lunettes de maître ingénieur
 i16054	Schéma : Petit dragon en arcanite
 i16055	Schéma : Bombe des arcanes
 i16056	Schéma : Carabine en arcanite sans défaut
-i16057	Sac de l'explorateur
 i16058	Sceau de Fordring
 i16059	Chemise marron classique
 i16060	Chemise blanche classique
@@ -27222,10 +25952,8 @@ i16400	Ceinture de chevalier-capitaine en chaînes
 i16401	Bottes de chevalier-lieutenant en anneaux
 i16402	Brassards de chevalier-capitaine en chaînes
 i16403	Gantelets de chevalier-lieutenant en anneaux
-i16404	Bracelets de chevalier-capitaine en plaques
 i16405	Bottes de chevalier-lieutenant en plaques
 i16406	Gantelets de chevalier-lieutenant en plaques
-i16407	Ceinture de chevalier-capitaine en plaques
 i16408	Globe d'eau souillée
 i16409	Sandales lamellaires de chevalier-lieutenant
 i16410	Gantelets lamellaires de chevalier-lieutenant
@@ -27329,8 +26057,6 @@ i16507	Mantelet de champion en cuir
 i16508	Jambières de légionnaire en cuir
 i16509	Bottes de garde de sang en plaques
 i16510	Gants de garde de sang en plaques
-i16511	Ceinture de légionnaire en plaques
-i16512	Bracelets de légionnaire en plaques
 i16513	Armure de plaques de légionnaire
 i16514	Heaume de champion en plaques
 i16515	Jambières de légionnaire en plaques
@@ -27338,7 +26064,6 @@ i16516	Espauliers de champion en plaques
 i16517	Bracelets de légionnaire en chaînes
 i16518	Bottes de garde de sang en mailles
 i16519	Poignes de garde de sang en mailles
-i16520	Ceinture de légionnaire en mailles
 i16521	Heaume de champion en mailles
 i16522	Plastron de légionnaire en mailles
 i16523	Jambières de légionnaire en mailles
@@ -27430,7 +26155,6 @@ i16660	Bouclier de Driftmire
 i16661	Cape du saule souple
 i16662	Fragment de l'Oeil de dragon
 i16663	Sang du Champion des dragons noirs
-i16664	Brassards ornés
 i16665	Tome de Tir tranquillisant
 i16666	Haubergeon des éléments
 i16667	Coiffe des éléments
@@ -27533,7 +26257,6 @@ i16788	Roue du capitaine Rackmore
 i16789	Barre du capitaine Rackmore
 i16790	Note humide
 i16791	Crispins flot-de-soie
-i16792	Gourdin géant
 i16793	Epaulières d'Arcmetal
 i16794	Garde-poignets poigne-d'acier
 i16795	Couronne d'arcaniste
@@ -27732,7 +26455,6 @@ i16995	Mantelet de Crépuscaile
 i16996	Arc Gorewood
 i16997	Tempétueuse
 i16998	Protecteur sacré
-i16999	Sceau royal d'Alexis
 i17000	Anneau de l’âme en peine
 i17001	Cercle élémentaire
 i17002	Cracheur d'ichor
@@ -28031,7 +26753,6 @@ i17728	Bottes en écailles de crocilisque albinos
 i17730	Hache Gatorbite
 i17731	Parchemin de Celebras
 i17732	Mantelet de Grippe-charogne
-i17733	Poing de pierre
 i17734	Heaume de la montagne
 i17735	La fête du Voile d'hiver
 i17736	Gantelets poigne-de-roc
@@ -28067,7 +26788,6 @@ i17765	Gemme du cinquième khan
 i17766	Sceptre de la princesse Theradras
 i17767	Couvre-chef d'efflorescence
 i17768	Anneau Woodseed
-i17769	Spallières d'armoise
 i17770	Gantelets griffebranche
 i17771	Barre d'élémentium
 i17772	Pendentif Ombréclat zélé
@@ -28080,9 +26800,6 @@ i17778	Ceinturon d'armoise
 i17779	Espauliers du colosse de pierre
 i17780	Lame des ténèbres éternelles
 i17781	Les instructions du Paria
-i17782	Talisman de l'éclat de lien
-i17783	Talisman du fragment de lien
-i17802	[PÉRIMÉ] Lame-tonnerre, épée bénie du Cherchevent
 i17822	Cartes loup-de-givre
 i17823	Plans de bataille foudrepiques
 i17849	Bannière Foudrepique
@@ -28459,8 +27176,6 @@ i18547	Ceinturon de glace éternelle
 i18562	Minerai d'élémentium
 i18563	Liens du Cherchevent
 i18564	Liens du Cherchevent
-i18565	[PÉRIMÉ] Calice de la renaissance
-i18566	[PÉRIMÉ] Essence du Seigneur du feu
 i18567	Catalyseur élémentaire
 i18582	Les Lames Jumelles d'Azzinoth
 i18583	Glaive de guerre d'Azzinoth (droit)
@@ -28469,7 +27184,6 @@ i18585	Anneau d'allégeance
 i18586	Anneau de Lonetree
 i18587	Défibrillateurs gobelins XL
 i18588	Dynamite Ev-Lan II
-i18589	[PÉRIMÉ] Lame du baiser du vent dormante
 i18590	Sang de bêtes enragées
 i18591	Caisse de sang
 i18592	Plans : Marteau en sulfuron
@@ -28607,7 +27321,6 @@ i18743	Cape gracieuse
 i18744	Gants en fourrure de chauve-souris pestiférée
 i18745	Jambières en tissu sacré
 i18746	Clairvoyant
-i18747	Test propriétés d'un objet
 i18749	Âme déchue du destrier
 i18752	Encensoir d'exorcisme
 i18753	Caparaçon en arcanite
@@ -28869,7 +27582,6 @@ i19118	Souffle de la Nature
 i19119	Gants en cuir de chouettard
 i19120	Rune de capitaine de la garde
 i19121	Cape des bois profonds
-i19122	[PÉRIMÉ] Collier de lierre tressé
 i19123	Protège-mains calorifères
 i19124	Jambières de plaques mâchefer
 i19125	Ceinturon de mailles calcinées
@@ -29377,10 +28089,8 @@ i19840	Brassards d'haruspice zandalar
 i19841	Mantelet de confesseur zandalar
 i19842	Cordon de confesseur zandalar
 i19843	Couvre-bras de confesseur zandalar
-i19844	[PÉRIMÉ] Veste d'illusionniste zandalar
 i19845	Mantelet d'illusionniste zandalar
 i19846	Couvre-bras d'illusionniste zandalar
-i19847	[PÉRIMÉ] Veste de démoniaque zandalar
 i19848	Couvre-bras de démoniaque zandalar
 i19849	Mantelet de démoniaque zandalar
 i19850	Offrande à Uther
@@ -29400,7 +28110,6 @@ i19864	Cherche-sang
 i19865	Lame de guerre des Hakkari
 i19866	Lame de guerre des Hakkari
 i19867	Défenseur du Seigneur sanglant
-i19868	[PÉRIMÉ] Aiguillon de Mandokir
 i19869	Poignes inondées de sang
 i19870	Cape de loa hakkari
 i19871	Talisman de protection
@@ -29454,7 +28163,6 @@ i19921	Trancheuse zulienne
 i19922	Bâton porte-guigne d'Arlokk
 i19923	Talisman d'opaline de Jeklik
 i19925	Anneau de Jin
-i19926	[PÉRIMÉ] Veste rituelle flottante
 i19927	Toucher de Mar'li
 i19928	Spallières d'animiste
 i19929	Gants teintés de sang
@@ -29493,7 +28201,6 @@ i19962	Découpeur de Gri'lek
 i19963	Fourche de la folie
 i19964	Conducteur d'âme de Renataki
 i19965	Tisonnier de Wushoolay
-i19966	[PÉRIMÉ] Arc long à triple corde
 i19967	Flétrisseur de pensée
 i19968	Expiatrice ardente
 i19969	Bottes de pêche extrême de Nat Pagle
@@ -29761,9 +28468,7 @@ i20295	Jambières en écailles de dragon bleu
 i20296	Gantelets en écailles de dragon vert
 i20310	Peau de démon écorché
 i20337	Tête de gnome sur une pique
-i20364	Test Coffret de munitions
 i20367	Equipement de chasse
-i20368	Arc de fermeté quelconque
 i20369	Poings en azurite
 i20371	Oeuf de murloc bleu
 i20373	Dard de scorpide Cinglepierre
@@ -29864,8 +28569,6 @@ i20479	Cuirasse de crache-feu
 i20480	Gantelets de crache-feu
 i20481	Brassards de crache-feu
 i20485	Sceau du duc
-i20487	Lok'delar, bâton des Gardiens anciens DEP
-i20488	Rhok'delar, arc long des Gardiens anciens DEP
 i20489	Couronne du conseil
 i20490	Bonbon à la menthe de Forgefer
 i20491	Bonbon à la menthe de Fossoyeuse
@@ -30111,8 +28814,6 @@ i20734	Formule : Enchantement de cape (Camouflage)
 i20735	Formule : Enchantement de cape (Discrétion)
 i20736	Formule : Enchantement de cape (Esquive)
 i20737	Pierre du Magma roussie
-i20739	[PÉRIMÉ] Coiffure de plumes mort-bois
-i20740	[PÉRIMÉ] Perles d'esprit tombe-hiver
 i20741	Totem rituel mort-bois
 i20742	Totem rituel tombe-hiver
 i20744	Huile de sorcier mineure
@@ -31733,7 +30434,6 @@ i23558	La Carapace du fouisseur
 i23577	Le Froid dévorant
 i23578	McWeaksauce allégée
 i23579	McWeaksauce classique
-i23656	Objet de test promotion
 i23663	Ceinturon de furie élémentaire
 i23664	Espauliers de furie élémentaire
 i23665	Jambières de furie élémentaire
@@ -31806,7 +30506,6 @@ i190232	Écharpe flétrie
 i190307	Torche éteinte
 i190308	Torche ardente
 i190309	Figurine en bois
-i190325	Monstre – fouet d’incube masse à une main
 i191204	Pierre de mort inférieure
 i191249	Pierre de mort supérieure
 i191267	Rune de téléportation : antichambre
@@ -31885,7 +30584,6 @@ i204864	Notes d’apprenti Azora
 i204905	Tome inquiétant
 i204906	Sang de gnoll
 i204907	Mâchoire de loup
-i204910	Monstre – Trident, Naga (Or)
 i204912	Rune de Grâce
 i205019	Fragment d’âme impure
 i205020	Fragment d’âme pure
@@ -32365,7 +31063,6 @@ i213378	Microfilament instable
 i213379	Arcano-filament hyperconducteur
 i213381	Pile de rouages ternis
 i213383	Rouages polis en vrai-argent
-i213391	Gantelets en mithril électrifiés INUTILISÉS
 i213421	Note roussie
 i213422	Recette illisible
 i213426	Bâtonnet d’éclair ogre
@@ -32478,8 +31175,6 @@ i215432	Schéma : Bombe à radiations Ev-Lan
 i215433	Recette : Gniode isolant
 i215434	INUTILISÉ
 i215441	Marteau brisé
-i215443	Fragments d’orbe fracassé
-i215450	Projet Tabard (Aidan)
 i215456	Message roussi
 i215458	Message joint
 i215459	Message joint
@@ -32546,7 +31241,6 @@ i217287	Baguette mystique supérieure
 i217308	Cachet enchanté : innovation
 i217314	Carabine vise-lune
 i217315	Arc précis
-i217336	Monstre – incube – fouet masse à une main
 i217337	Cargaison d’approvisionnement
 i217338	Cargaison d’approvisionnement
 i217339	Cargaison d’approvisionnement
@@ -32962,7 +31656,6 @@ i221256	Bras droit de l’Oblitérateur
 i221257	Bras gauche de l’Oblitérateur
 i221258	Pied droit de l’Oblitérateur
 i221259	Pied gauche de l’Oblitérateur
-i221260	Tête de l’Oblitérateur
 i221261	Breuvage de murmure sauvage
 i221262	Offrande sauvage
 i221267	Rune du sanguinaire
@@ -33014,7 +31707,6 @@ i221325	Charge explosive Desctructop
 i221326	Cœur de cerf sacré
 i221336	Schéma : Casque de mineur gobelin
 i221344	Grimoire personnel
-i221345	Sang corrompu d’Eranikus
 i221347	Sapta de feu trouble
 i221348	Sapta d’eau trouble
 i221349	Sapta de terre trouble
@@ -33092,7 +31784,6 @@ i223171	Parchemin de géomancie
 i223288	Rune du marteau
 i223323	Chemise
 i223330	Œil palpitant
-i223331	Œil palpitant
 i223332	Œil vibrant
 i223333	Œil torve
 i223334	Œil luminescent
@@ -33157,7 +31848,6 @@ i226416	Rune de Spécialisation Nature
 i226417	Rune de Spécialisation Ombre
 i226418	Rune de Spécialisation Sacré
 i226419	Rune de Spécialisation Combat farouche
-i226420	Buste finement sculpté
 i226472	Bocal d’ombres de Stratholme
 i226526	Gadget cassé
 i226546	Sonar du désert
@@ -33627,7 +32317,6 @@ i227768	Jus de rêve
 i227796	Mystérieux parchemin « darnassien »
 i227797	Mystérieux parchemin « darnassien »
 i227801	Braise des terres de Feu
-i227802	Monstre - Torche
 i227803	Harnais de l’ours de guerre redoutable
 i227804	Haut-de-chausses de l’ours de guerre redoutable
 i227805	Férocité des Grumegueules
@@ -33675,7 +32364,6 @@ i227935	Marteau du thane déchu
 i227937	Boîte casse-tête
 i227938	Fragment de lumière
 i227939	Fragment de lumière
-i227947	Espauliers de golem ajustés
 i228105	Cœur de flamme semperardent
 i228114	Plans : Faucheuse en arcanite raffinée
 i228117	Plans : Championne en arcanite raffinée
@@ -34201,7 +32889,6 @@ i238638	Filet de flanc
 i238639	Omelette du Lever de soleil
 i238641	Festin de loche à taches claires
 i238642	Grand banquet de homard
-i238644	Éclat de cristal d’énergie démoniaque
 i238645	Recette : steak de rôdeur
 i238646	Recette : filet de flanc
 i238647	Recette : omelette du Lever de soleil
@@ -34235,25 +32922,19 @@ i238960	Caisse de l’intendant
 i238985	Caisse lourde
 i239005	Essence démoniaque distillée
 i239006	Fleur gangrenée
-i239011	Éclat de lumière cristallisée
-i239012	Fragment de lumière cristallisée
-i239013	Hache cristalline
 i239016	Sels sacrés
 i239017	Épices exquises
 i239021	Livre de recettes de Carrie
 i239092	Annonce affreusement ampoulée
 i239119	Flèche sacrée
-i239123	Monstre – BOW_1H_STANDARD_C_01 – Rouge
 i239147	Sac à dos de croisade
 i239148	Sac en étoffe de l’Aube cramoisie
 i239149	Patron : sac à dos de croisade
 i239150	Patron : sac en étoffe de l’Aube cramoisie
-i239218	Notes du sculpte-pierre
 i239222	Schéma : arbuste improvisé
 i239223	Décor de maison
 i239225	Plume élégante
 i239246	Liste de courses de Foiramorce
-i239292	Notes de Forgewright
 i239302	Ceinture d’uniforme écarlate
 i239316	Samophlange de triangulation
 i239512	Poignets de brise-lumière
@@ -34322,8 +33003,6 @@ i239589	Sandales de révélation
 i239590	Ceinture de révélation
 i239591	Robe de révélation
 i239609	Sac à dos de Saria
-i239618	Monstre – Épée 1M – Épée de vainqueur (Alt)
-i239688	Monstre – Lance 2M – Cavalier écarlate – Lance
 i239698	Tissu en étoffe de l’Aube
 i239704	Amulette de Gol’gere
 i239764	Feuillelame cramoisie
@@ -34427,7 +33106,6 @@ i240128	Armure d’écraseur d’âme
 i240129	Bottines d’écraseur d’âme
 i240130	Poignes d’écraseur d’âme
 i240131	Casque d’écraseur d’âme
-i240132	Bâton de test
 i240134	Jambières d’écraseur d’âme
 i240135	Épaulettes d’écraseur d’âme
 i240136	Ceinture d’écraseur d’âme
@@ -34448,8 +33126,6 @@ i240150	Mantelet hérétique
 i240151	Sangle hérétique
 i240152	Garde-poignets hérétiques
 i240153	Bottes hérétiques
-i240742	Monstre – 1m, épée courte, rouge
-i240836	Sifflet de Thisalee
 i240845	Prototype d’aimant
 i240846	Ferraille magnétique
 i240945	Pointe de tarte aux pommes de Carrie
@@ -34464,7 +33140,6 @@ i241190	Appeau à oiseau
 i241191	Formule : enchantement d’arme (Grand croisé)
 i241195	Formule : enchantement d’arme à deux mains (Grand arcaniste)
 i241201	Formule : enchantement d’arme (Grand sorcier)
-i241613	Inutilisé
 i241650	Potion de soins majeure décolorée
 i241651	Recette : potion de soins majeure décolorée
 i241652	Cœur de bête décoloré
@@ -35592,7 +34267,6 @@ i253259	Refroidisseuse
 i253260	Encabulateur d’imitation morphologique miniature
 i253341	Plume de chouette d’Hyjal
 i253378	Flûte usée de Tenn
-i253391	Test de sac de composants
 i253591	Pomme d’orage mûre
 i253595	Poussière de voltemouche
 i253596	Masque de bandit taché de sang
@@ -36480,7 +35154,6 @@ i267256	Registre du grand maréchal
 i267263	Tas de fourrures de lions
 i267266	Tête de Murloc aileron-fangeux
 i267272	Bâtonnet de domptage
-i267283	Sac de matériel de test
 i267289	Tubercule-flèche écarlate
 i267298	Bâtonnet de domptage
 i267336	Fourrure de loup soyeuse
@@ -36985,8 +35658,6 @@ i272124	Conte d’I’lalai traduit
 i272126	Bandage de fortune
 i272127	Échantillon d’eau potable
 i272151	Caisse de fournitures de Terremine endommagée
-i272160	[Monstre] – Épée1M, Éolide (bleue)
-i272161	[Monstre] – Épée1M, Éolide (bleue)
 i272179	Estramaçon des passés glorieux
 i272180	Ordre de magistère spectral
 i272181	Coutelas fantasmatique
@@ -37948,7 +36619,6 @@ i274657	Jambières en cuir d’hydre
 i274658	Déblayeuse
 i274659	Ceinture de sable sanglant
 i274660	Épaulières de Sandarr
-i274683	QA Tabard de dé pipé
 i274684	Fournitures minières de niveau 23
 i274686	Fournitures minières de niveau 38
 i274687	Fournitures minières de niveau 57
@@ -38096,7 +36766,6 @@ i275438	Grèves du deuil
 i275439	Arc en os de Bourdeflame
 i275441	Arc long de crémation
 i275443	Souche hautement toxique
-i275478	[Monstre] – Masse, profondeurs des Saisons
 i275482	Rapport de reconnaissance de Barton
 i275521	Écu de Lordaeron
 i275580	Patron : gants de crache-venin
@@ -38666,7 +37335,6 @@ i277518	Ration de la semaine passée
 i277519	Joyau enchanté de Nelanna
 i277533	Journal gangrené
 i277534	Butin de l’arène
-i277555	Monstre – bouclier, Éolide (gris)
 i277566	Potion de Yelmak
 i277648	Carte de bibliothèque de Hurlevent
 i277649	Carte de bibliothèque de Fossoyeuse
@@ -38746,7 +37414,6 @@ i278398	Outils d’excavation
 i278402	Artéfact non étudié
 i278403	Casque de mineur de la Ligue des explorateurs
 i278404	Piolet en parfait état
-i278423	Monstre – Pioche de minage
 i278462	Toniques empaquetés
 i278468	Barricade de qualité de connétable
 i278469	Barricade de qualité de grand seigneur de guerre
@@ -38776,7 +37443,6 @@ i279180	Chaperon d’aventurier vétéran
 i279181	Protège-épaules d’aventurier vétéran
 i279182	Ensemble : tenue d’extérieur d’aventurier vétéran
 i279186	Cœur palpitant de Cœur-d’orage
-i279215	Monstre – Arc, Éolide
 i279225	Totem vilebranche
 i279229	Œuf de griffon perdu
 i279246	Torche de lumière
@@ -39068,8 +37734,6 @@ i281015	Parchemin : STIONE DUPPLS
 i281016	Parchemin : RIÉLFÉCH RIATF AC
 i281017	Parchemin : NAÉF CORCOINCH
 i281018	Parchemin : RANSTOR TEULÀ TRES
-i281019	[Monstre] – Épée1M, Éolide, fourreau noir (bleue)
-i281020	Monstre – bouclier, Éolide (blanc)
 i281023	Gangremousse mûre
 i281030	Traité d’entente
 i281031	Plans d’expansion de Mulgore
@@ -39389,7 +38053,6 @@ i284583	Bourse de pièces
 i284584	Bourse de pièces
 i284585	Bourse de pièces
 i284586	Bourse de pièces
-i284597	[Monstre] – Masse, marteau de Thaurissan
 i284664	Friandise pour mule de bât
 i284666	Sifflet à loup
 i284668	Décoction d’apothicaire
@@ -39426,7 +38089,6 @@ i285228	Fourrure de crin-de-brume
 i285236	Dague usée des Forestiers
 i285238	Bâton magique ébréché
 i285239	Épée courte d’explorateur
-i285242	[Monstre] – Masse à deux mains, profondeurs des Saisons – Rouge
 i285253	Gants d’oracle des cieux
 i285254	Gants de reconnaissance des Forestiers
 i285255	Gants de garde de Thendal
@@ -39505,8 +38167,6 @@ i286085	Schéma : grand chapelet de fusées violettes
 i286086	Schéma : grand chapelet de fusées blanches
 i286087	Schéma : grand chapelet de fusées jaunes
 i286104	Rapport de la longue-marche Malah
-i286139	Monstre – 1M, masse, profondeurs des Saisons, rouge
-i286140	Monstre – bouclier, paladin
 i286152	Poisson cuirassé
 i286153	Recette : poisson cuirassé
 i286176	Motivateur d’exécuteur
@@ -39575,8 +38235,6 @@ i286360	Fusil de Pierrenclume
 i286405	Cœur fleuri
 i286411	Tige de plante
 i286415	Reliquaire de Tyr
-i286424	Monstre – épée, cimeterre basique
-i286425	Monstre – épée, cimeterre basique
 i286426	Cape liée à l’honneur
 i286427	Cape de l’honorable hôte
 i286428	Bague du boss
