@@ -29,6 +29,10 @@
 -- IsKeyDown tells instead. The edit box losing the focus (a click
 -- elsewhere) closes the palette.
 --
+-- The palette opens empty, unless it was closed less than the keepSearch
+-- setting's seconds ago, however it closed: it then still holds its text,
+-- selected (typing replaces it), and lists what that finds now.
+--
 -- Override bindings, key passthrough and secure attributes can't change in
 -- combat: combat closes the palette as it starts (PLAYER_REGEN_DISABLED
 -- comes just before the lockdown).
@@ -101,6 +105,10 @@ local emptyStatus, searchedPlugin
 -- Set from the key press that opened the palette until the next frame: the
 -- character that key typed isn't ours.
 local justOpened = false
+-- The text the palette opened with: a search kept from the last time (the
+-- keepSearch setting), else "". And when it was last hidden.
+local openedText = ""
+local hiddenAt
 -- Enter ran a binding or secure action: the palette closes on the next frame.
 local closing = false
 -- After that, the Enter key whose release the overrides wait for, and until when.
@@ -706,7 +714,9 @@ local function OnTextChanged(self, userInput)
         return
     end
     if justOpened then
-        self:SetText("")
+        -- Typed over a kept search, which was selected: back as it was.
+        self:SetText(openedText)
+        self:HighlightText()
     end
     Update()
 end
@@ -748,6 +758,9 @@ local function Create()
     frame:EnableMouse(true)
     frame:EnableMouseWheel(true)
     frame:SetScript("OnMouseWheel", OnMouseWheel)
+    frame:SetScript("OnHide", function()
+        hiddenAt = GetTime()
+    end)
     Window.frame = frame
 
     -- The typed text, in the rows' font, centered in its band and lined up
@@ -858,11 +871,17 @@ function Window:Open()
     end
     self:Close() -- overrides still waiting for a release
     closing = false
-    input:SetText("")
+    -- Opened again soon enough, the palette still holds its search, selected:
+    -- typing replaces it.
+    local seconds = Palette.db.keepSearch
+    local keep = seconds > 0 and hiddenAt and GetTime() - hiddenAt <= seconds
+    openedText = keep and input:GetText() or ""
+    input:SetText(openedText)
     Palette.Search:Reset()
     Update()
     frame:Show()
     input:SetFocus()
+    input:HighlightText()
     justOpened = true
     C_Timer.After(0, function()
         justOpened = false

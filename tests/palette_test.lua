@@ -30,7 +30,13 @@ local function Open(world)
     world:PressKey(KEY)
 end
 
--- Closes the palette and opens it again, empty.
+-- The text typed in the open palette.
+local function Typed(world)
+    return world.focus:GetText()
+end
+
+-- Closes the palette and opens it again at once: its search kept, selected,
+-- so what's typed next starts over.
 local function Reopen(world)
     world:PressKey("ESCAPE")
     world:PressKey(KEY)
@@ -149,6 +155,80 @@ test("closes when the feature turns off", function(world)
     world:Setting("interface.palette.enabled"):SetValue(false)
     expect(not IsOpen(world), "closed")
     equal(OwnOverrides(world), 0, "no override left")
+end)
+
+test("opened again in time, it still holds its search, selected", function(world)
+    Open(world)
+    world:Type("fps")
+    local listed = Results(world)
+    world:PressKey("ESCAPE")
+    world:Elapse(2)
+    world:PressKey(KEY)
+    equal(Typed(world), "fps", "kept")
+    equal(table.concat((Results(world)), ","), table.concat(listed, ","), "the same results")
+
+    world:Type("s")
+    equal(Typed(world), "s", "typed over")
+end)
+
+test("a search kept is deleted whole by Backspace", function(world)
+    Open(world)
+    world:Type("fps")
+    Reopen(world)
+    world:PressKey("BACKSPACE")
+    equal(Typed(world), "", "deleted")
+    equal(Results(world)[1], "interface.palette.commands.character", "every command again")
+end)
+
+test("opens empty once the search has been kept long enough", function(world)
+    Open(world)
+    world:Type("fps")
+    world:PressKey("ESCAPE")
+    world:Elapse(3.5)
+    world:PressKey(KEY)
+    equal(Typed(world), "", "cleared")
+    equal(Results(world)[1], "interface.palette.commands.character", "every command")
+end)
+
+test("keeps its search after Enter too", function(world)
+    Open(world)
+    world:Type("spellb")
+    Enter(world)
+    expect(not IsOpen(world), "closed")
+    world:PressKey(KEY)
+    equal(Typed(world), "spellb", "kept")
+end)
+
+test("the player sets how long a search is kept, or never", function(world)
+    local setting = world:Setting("interface.palette.keepSearch")
+    equal(setting:GetValue(), 3, "three seconds by default")
+
+    setting:SetValue(10)
+    Open(world)
+    world:Type("fps")
+    world:PressKey("ESCAPE")
+    world:Elapse(8)
+    world:PressKey(KEY)
+    equal(Typed(world), "fps", "kept longer")
+
+    setting:SetValue(0)
+    Reopen(world)
+    equal(Typed(world), "", "never kept")
+end)
+
+test("the character its key types leaves a kept search as it was", function(world)
+    world:Bind("K", BINDING)
+    world:Type("k")
+    equal(Typed(world), "", "the key's own character left out")
+    world:NextFrame()
+    world:Type("fps")
+    world:PressKey("ESCAPE")
+
+    world:Type("k")
+    equal(Typed(world), "fps", "kept")
+    world:NextFrame()
+    world:Type("s")
+    equal(Typed(world), "s", "still selected: typed over")
 end)
 
 -- Finding commands ---------------------------------------------------------------------

@@ -5,12 +5,13 @@
 -- runs it, and the palette key again lists what else can be done with it
 -- (its actions).
 --
--- The palette has an Options page of its own: its key, then for each plugin
--- a dropdown labeled with its title (in every search, its results in a
--- section of their own; after its prefix only, ">map", "?vancleef"; off),
--- with its prefix and its own settings nested under it, greyed while it's
--- off. They are built from the plugins registered (`settings` as a
--- function, core/addon.lua).
+-- The palette has an Options page of its own: its key, how long a search is
+-- kept once it's closed (opened again in time, the palette still holds the
+-- text, selected: typing replaces it), then for each plugin a dropdown
+-- labeled with its title (in every search, its results in a section of their
+-- own; after its prefix only, ">map", "?vancleef"; off), with its prefix and
+-- its own settings nested under it, greyed while it's off. They are built
+-- from the plugins registered (`settings` as a function, core/addon.lua).
 --
 -- Our code never opens Blizzard's windows (they would run tainted): while the
 -- palette is open, an override binding maps Enter to the picked action's key
@@ -68,11 +69,13 @@ local MODES = { "root", "prefix", "off" }
 -- The modes it is searched in, for the settings nested under its dropdown.
 local SEARCHED = { "root", "prefix" }
 
--- The palette's key, then for each plugin its mode (a dropdown labeled with
+-- The palette's key, how long it keeps a search, then for each plugin its mode (a dropdown labeled with
 -- its title), its prefix and its own settings, nested under it.
 local function BuildSettings()
     local settings = {
         { key = "key", type = "binding", binding = BINDING },
+        -- Seconds the typed text outlives the palette (window.lua); 0: never.
+        { key = "keepSearch", type = "slider", default = 3, min = 0, max = 30, step = 1 },
     }
     for _, plugin in ns:EnumeratePalettePlugins() do
         local requires = { [plugin.id] = SEARCHED }

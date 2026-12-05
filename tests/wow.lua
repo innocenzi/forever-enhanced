@@ -404,7 +404,6 @@ for _, name in ipairs({
     "SetDisabledTexture",
     "SetClampedToScreen",
     "SetAutoFocus",
-    "HighlightText",
     "SetTextInsets",
     "SetNumeric",
     "SetBlendMode",
@@ -495,6 +494,7 @@ end
 -- Edit boxes fire OnTextChanged (userInput false) when set from code.
 function Region:SetText(text)
     self.text = text
+    self.highlighted = nil
     if self.frameType == "EditBox" then
         self:RunScript("OnTextChanged", false)
     end
@@ -502,6 +502,13 @@ end
 
 function Region:GetText()
     return self.text or ""
+end
+
+-- Edit boxes: HighlightText() selects the whole text (a part of it isn't
+-- modelled), until the text is set or typed over: a character typed then
+-- replaces it, Backspace deletes it all (EditBoxKey).
+function Region:HighlightText(first, last)
+    self.highlighted = (first or 0) == 0 and (last or -1) == -1 and self:GetText() ~= "" or nil
 end
 
 function Region:SetAlpha(alpha)
@@ -10195,9 +10202,10 @@ end
 -- or OnTabPressed. The key goes on to the bindings only when the edit box
 -- lets it through (SetPropagateKeyboardInput, off by default); measured,
 -- Enter let through still runs OnEnterPressed first, and the release of a
--- key let through goes to the bindings too, never to the edit box. Not
--- modelled (measured: they work): held keys repeating, selecting, cutting
--- and pasting. IsKeyDown(key): whether the key (as SendKey names it) is held.
+-- key let through goes to the bindings too, never to the edit box. The whole
+-- text selected from code (HighlightText) is typed over (unmeasured). Not
+-- modelled (measured: they work): held keys repeating, selecting by hand,
+-- cutting and pasting. IsKeyDown(key): whether the key (as SendKey names it) is held.
 world.keysDown = {}
 local passedKeys = {}
 
@@ -10235,11 +10243,14 @@ local function EditBoxKey(editBox, key, char)
     elseif key == "BACKSPACE" then
         local text = editBox:GetText()
         if text ~= "" then
-            editBox.text = text:gsub("[%z\1-\127\194-\244][\128-\191]*$", "")
+            editBox.text = editBox.highlighted and "" or text:gsub("[%z\1-\127\194-\244][\128-\191]*$", "")
+            editBox.highlighted = nil
             editBox:RunScript("OnTextChanged", true)
         end
     elseif char then
-        local text = editBox:GetText()
+        -- Typed over the selected text.
+        local text = editBox.highlighted and "" or editBox:GetText()
+        editBox.highlighted = nil
         local limit = editBox.maxLetters or 0
         local _, length = text:gsub("[^\128-\191]", "")
         if limit == 0 or length < limit then
@@ -10280,7 +10291,13 @@ local function SendKey(key, down, char)
     world.keysDown[key] = down or nil
     world.hardware = world.hardware + 1
     if not EditBoxTakes(key, down, char) then
+        local focus = world.focus
         RunKey(key, down)
+        -- A binding that put the keyboard in an edit box: the key's character
+        -- is then typed in it (which the palette undoes for its own key).
+        if down and char and world.focus and world.focus ~= focus then
+            EditBoxKey(world.focus, "", char)
+        end
     end
     world.hardware = world.hardware - 1
     DeliverErrors()
