@@ -1,13 +1,17 @@
 -- Saved banks, in the account store so every character can read them.
 --
 -- characters[guid] = {
---     name, class, realm,
+--     name, class,
 --     tabs = { { size, items = { [slot] = { link, count, icon, quality, itemID, isBound, name } } }, ... },
 --     bags = { [tabNumber] = { purchased, link, icon, quality } }, -- bank bag slots, from tab 2
 -- }
 --
--- Characters are grouped by realm name: Forever has no visible realms, and each
--- ruleset is its own realm.
+-- Characters are grouped by realm: Forever has no visible realms, and each
+-- ruleset is its own realm. A character's realm is the ID in its GUID
+-- ("Player-6950-00AD2D5A"), not its name, which the client stopped giving
+-- (GetNormalizedRealmName: an empty string from November 22, 2026). Records
+-- saved before keep the `realm` they were saved with, a name or an empty
+-- string, unread, until that character's bank is saved again.
 
 local _, ns = ...
 
@@ -26,8 +30,10 @@ function Store:GetPlayerKey()
     return UnitGUID("player")
 end
 
-function Store:GetRealm()
-    return GetNormalizedRealmName()
+-- The realm of a character, from its key.
+local function GetRealmID(key)
+    local _, realmID = strsplit("-", key)
+    return realmID
 end
 
 function Store:Save(record)
@@ -59,12 +65,13 @@ end
 -- Characters to pick from: { key, name, class, isPlayer }, the player first
 -- (saved bank or not), then the alts of the same realm by name.
 function Store:List()
-    local playerKey, realm = self:GetPlayerKey(), self:GetRealm()
+    local playerKey = self:GetPlayerKey()
+    local realmID = GetRealmID(playerKey)
     local _, playerClass = UnitClass("player")
     local entries = {}
 
     for key, record in pairs(GetCharacters()) do
-        if key ~= playerKey and record.realm == realm then
+        if key ~= playerKey and GetRealmID(key) == realmID then
             table.insert(entries, { key = key, name = record.name, class = record.class })
         end
     end

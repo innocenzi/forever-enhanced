@@ -26,6 +26,8 @@ local function OpenSavedBank(world)
     world:ClickSideTab(world:BankSideTab())
 end
 
+-- `realm`: what earlier versions saved with the record, the realm's name as the
+-- client gave it then.
 local function SaveAlt(world, key, name, realm)
     local store = Bank(world):GetAccountStore()
     store.characters = store.characters or {}
@@ -49,7 +51,6 @@ test("saves the bank when it opens", function(world)
     expect(saved, "saved under the player's GUID")
     equal(saved.name, "Hylmew", "name")
     equal(saved.class, "MAGE", "class")
-    equal(saved.realm, "Forever", "realm")
     equal(#saved.tabs, 2, "purchased tabs")
     equal(saved.tabs[1].size, 4, "tab size")
     equal(saved.tabs[1].items[1].name, "B1", "first item")
@@ -118,9 +119,12 @@ test("says when this character has no saved bank", function(world)
 end)
 
 test("lists the alts of the same realm and forgets them", function(world)
+    -- The realm is the one in the character's GUID, whatever name the client
+    -- gave it when its bank was saved: none now, as for the alt elsewhere.
+    world.player.realm = ""
     VisitBank(world)
     SaveAlt(world, ALT, "Zed", "Forever")
-    SaveAlt(world, "Player-2-00000003", "Elsewhere", "Other")
+    SaveAlt(world, "Player-2-00000003", "Elsewhere", "")
     OpenSavedBank(world)
 
     local menu = world:SavedBankMenu()

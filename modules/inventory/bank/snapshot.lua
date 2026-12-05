@@ -55,7 +55,6 @@ local function Capture()
     local record = {
         name = UnitName("player"),
         class = class,
-        realm = Bank.Store:GetRealm(),
         tabs = {},
         bags = {},
     }
