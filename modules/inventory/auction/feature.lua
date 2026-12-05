@@ -10,9 +10,9 @@
 --   - the browse and search results the player looks at, recorded as they
 --     come, without sending queries of our own (they would replace the
 --     results the auction house window shows).
--- Prices are kept by item ID, per realm and faction, in the account store so
--- every character reads them. A newer price replaces an older one; an item no
--- longer listed keeps its last price, which its age shows.
+-- Prices are kept by item ID, per realm (its ID) and faction, in the account
+-- store so every character reads them. A newer price replaces an older one;
+-- an item no longer listed keeps its last price, which its age shows.
 --
 -- Files of this slice:
 --   feature.lua  registration, schema and lifecycle (this file)

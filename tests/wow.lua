@@ -3172,6 +3172,10 @@ function UnitClassification(unit)
     return guid and (world.npcClassifications[guid] or "normal") or ""
 end
 
+-- Forever's client gave its realms' internal names ("CAMWOWEU5Realm8PvP") until
+-- November 2026 and an empty string since (seen in saved variables: the same
+-- character, saved with one, then the other); the realm's ID is still in the
+-- player's GUID. Tests of what depends on it set world.player.realm = "".
 function GetNormalizedRealmName()
     return world.player.realm
 end

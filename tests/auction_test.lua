@@ -195,10 +195,61 @@ test("prices belong to the realm and faction they were seen in", function(world)
     world.player.faction = "Alliance"
     same(Tooltip(world, "G1"), {}, "other faction")
     world.player.faction = "Horde"
-    world.player.realm = "Hardcore"
+    world.player.guid = "Player-2-00000001"
     same(Tooltip(world, "G1"), {}, "other realm")
-    world.player.realm = "Forever"
+    world.player.guid = "Player-1-00000001"
     same(Tooltip(world, "G1"), { PriceLine(world, 10) }, "back")
+    world.player.realm = ""
+    same(Tooltip(world, "G1"), { PriceLine(world, 10) }, "the same realm once the client no longer names it")
+end)
+
+-- Earlier versions named houses after the realm, whose name the client stopped
+-- giving: prices then went to a house without a realm.
+local function SaveHouse(world, key, house)
+    local store = Auction(world):GetAccountStore()
+    store.houses = store.houses or {}
+    store.houses[key] = house
+end
+
+test("prices saved without a realm name join the realm's, the price seen last kept", function(world)
+    local now = GetServerTime()
+    world.player.realm = ""
+    SaveHouse(world, "1-Horde", {
+        prices = { G1 = 10, G2 = 20 },
+        seen = { G1 = now - 100, G2 = now - 300 },
+        scanned = now - 3 * HOUR,
+    })
+    SaveHouse(world, "-Horde", {
+        prices = { G1 = 99, G2 = 30, B2 = 5 },
+        seen = { G1 = now - 200, G2 = now - 200, B2 = now - 200 },
+        scanned = now - 60,
+    })
+    SaveHouse(world, "-Alliance", { prices = { G1 = 77 }, seen = { G1 = now - 200 } })
+
+    same(Tooltip(world, "G1"), { PriceLine(world, 10) }, "the realm's price, seen last")
+    same(Tooltip(world, "G2"), { PriceLine(world, 30) }, "the nameless house's price, seen last")
+    same(LinkTooltip(world, "B2"), { PriceLine(world, 5) }, "a price only the nameless house had")
+    local houses = Auction(world):GetAccountStore().houses
+    equal(houses["-Horde"], nil, "the nameless house is gone")
+    world.auctions = { { "G1", 1, 300 } }
+    Scan(world)
+    equal(world.replicateRequests, 0, "its full scan, less than 15 minutes ago, counts")
+
+    expect(houses["-Alliance"], "the other faction's is left for its characters")
+    world.player.faction = "Alliance"
+    same(Tooltip(world, "G1"), { PriceLine(world, 77) }, "which get it")
+    equal(houses["-Alliance"], nil, "gone too")
+end)
+
+test("prices saved under the realm's name join the realm's while the client gives that name", function(world)
+    local now = GetServerTime()
+    SaveHouse(world, "Forever-Horde", { prices = { G1 = 40 }, seen = { G1 = now - 200 }, scanned = now - 200 })
+    world.player.realm = ""
+    same(Tooltip(world, "G1"), {}, "not while the client gives no name")
+    expect(Auction(world):GetAccountStore().houses["Forever-Horde"], "kept as it is")
+    world.player.realm = "Forever"
+    same(Tooltip(world, "G1"), { PriceLine(world, 40) }, "joined once it names the realm")
+    equal(Auction(world):GetAccountStore().houses["Forever-Horde"], nil, "the named house is gone")
 end)
 
 test("disabling stops the scan, the recording and the tooltip lines", function(world)
