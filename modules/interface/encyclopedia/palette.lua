@@ -7,16 +7,17 @@
 -- the plugin searches after the palette opened, the palette saying it's
 -- loading until it's built.
 --
--- Other plugins' items and quests (bag items, the quest log's quests) get
--- Open in encyclopedia among their actions.
+-- Other plugins' items, quests and spells (bag items, the quest log's quests,
+-- the spellbook's spells) get Open in encyclopedia among their actions.
 
 local _, ns = ...
 
 local Encyclopedia = ns:GetFeature("interface", "encyclopedia")
 
 local MAX_ENTRIES = 30
--- Open in encyclopedia, added to other plugins' items and quests below: an
--- entry's own Enter stands for it (the same id), so it isn't listed twice.
+-- Open in encyclopedia, added to other plugins' items, quests and spells
+-- below: an entry's own Enter stands for it (the same id), so it isn't listed
+-- twice.
 local OPEN_ACTION = Encyclopedia:GetLocaleKey("actions.open")
 
 local function OpenAction(kind, id, ids)
@@ -92,12 +93,14 @@ end
 Encyclopedia.Index:OnReady(Refresh)
 Encyclopedia.Index:OnSearched(Refresh)
 
--- Open in encyclopedia, among the actions of other plugins' items and quests.
+-- Open in encyclopedia, among the actions of other plugins' items, quests and
+-- spells (one our database doesn't list still has the client's page: its
+-- name, rank and what it does).
 ns:AddPaletteAction(Encyclopedia, {
     id = "open",
     order = 30,
     text = "interface.encyclopedia.open",
-    kinds = { item = true, quest = true },
+    kinds = { item = true, quest = true, spell = true },
     IsShown = function(subject)
         return type(subject.id) == "number"
     end,

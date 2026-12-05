@@ -173,10 +173,10 @@ end
 -- <kind> = value, keepOpen, after }): listed after a result's own actions
 -- when its subject's kind is one of `kinds` ({ [kind] = true }; nil: any)
 -- and IsShown(subject) (unset: always) says so, e.g. Open in encyclopedia on
--- items and quests. Its kind's value, and `after`, may be a function of the
--- subject (run(subject) and after(subject) are called with it; another
--- returning nil leaves the action out). `text`: the locale key of its title
--- (default its id, <module>.<feature>.actions.<id>).
+-- items, quests and spells. Its kind's value, and `after`, may be a function
+-- of the subject (run(subject) and after(subject) are called with it;
+-- another returning nil leaves the action out). `text`: the locale key of its
+-- title (default its id, <module>.<feature>.actions.<id>).
 
 local actions = {}
 

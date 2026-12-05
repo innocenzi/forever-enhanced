@@ -1251,7 +1251,7 @@ test("lists a profession's spells, but the one opening its window", function(wor
     equal(SpellResult(world, 2580).subtitle, GetProfessionInfo(1), "Find Minerals, under its profession")
 end)
 
-test("a spell's actions: cast, then link to chat", function(world)
+test("a spell's actions: cast, then link to chat and open in the encyclopedia", function(world)
     UseMage(world)
     Open(world)
     world:Type("/" .. C_Spell.GetSpellName(3561):match("(%S+)$"))
@@ -1259,6 +1259,15 @@ test("a spell's actions: cast, then link to chat", function(world)
     local titles = Palette(world).Actions:GetTitles()
     equal(titles[1], world.L["interface.palette.actions.cast"], "cast first")
     expect(tContains(titles, world.L["interface.palette.actions.link"]), "linked")
+    local open = tIndexOf(titles, world.L["interface.encyclopedia.open"])
+    expect(open, "opened in the encyclopedia")
+    for _ = 2, open do
+        world:PressKey("DOWN")
+    end
+    Enter(world)
+    local picked = world.ns:GetFeature("interface", "encyclopedia").Window:GetPicked()
+    expect(picked and picked.kind == "spell" and picked.id == 3561, "the encyclopedia opens on the spell")
+    equal(#world.casts, 0, "not cast")
 end)
 
 test("a plugin's prefix can be changed while it's searched, in every search or after it", function(world)
