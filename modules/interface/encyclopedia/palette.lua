@@ -7,8 +7,9 @@
 -- the plugin searches after the palette opened, the palette saying it's
 -- loading until it's built.
 --
--- Other plugins' items, quests and spells (bag items, the quest log's quests,
--- the spellbook's spells) get Open in encyclopedia among their actions.
+-- Other plugins' items, quests, spells, NPCs and objects (bag items, the quest
+-- log's quests, the spellbook's spells, Nearby's NPCs and mailboxes) get Open
+-- in encyclopedia among their actions.
 
 local _, ns = ...
 
@@ -95,12 +96,13 @@ Encyclopedia.Index:OnSearched(Refresh)
 
 -- Open in encyclopedia, among the actions of other plugins' items, quests and
 -- spells (one our database doesn't list still has the client's page: its
--- name, rank and what it does).
+-- name, rank and what it does), NPCs and objects (Nearby's trainers and
+-- mailboxes, all from our database).
 ns:AddPaletteAction(Encyclopedia, {
     id = "open",
     order = 30,
     text = "interface.encyclopedia.open",
-    kinds = { item = true, quest = true, spell = true },
+    kinds = { item = true, quest = true, spell = true, npc = true, object = true },
     IsShown = function(subject)
         return type(subject.id) == "number"
     end,

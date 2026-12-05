@@ -948,6 +948,186 @@ test("the generated English names cover the world map's zones", function(world)
     equal(names[947], "Azeroth", "the world")
 end)
 
+-- Nearby ------------------------------------------------------------------------------
+
+-- A few trainers and services on Elwynn Forest (map 1, continent 0: a
+-- percent of the map is 10 yards) and one on Durotar (map 2, continent 1).
+-- The player is a Horde mage, at the map's top left corner.
+local function UseServices(world)
+    Palette(world).Services = {
+        class = {
+            MAGE = {
+                { 101, "H", "1@10,10", "Near Mage" },
+                { 102, "H", "1@50,50", "Far Mage" },
+                { 103, "A", "1@1,1", "Alliance Mage" },
+                { 104, "H", "2@0.5,0.5", "Durotar Mage" },
+            },
+            ROGUE = { { 111, "AH", "1@20,20", "Neutral Rogue" } },
+        },
+        profession = {
+            [171] = {
+                { 201, "H", "1@5,5", "Journeyman Alchemist", 75 },
+                { 202, "H", "1@30,30", "Expert Alchemist", 150 },
+                { 203, "H", "1@60,60", "Forever's Alchemist" },
+            },
+        },
+        service = {
+            flightMaster = { { 301, "H", "1@40,40", "Wind Rider" } },
+            mailbox = { { 401, "H", "1@3,4/2@90,90" } },
+        },
+        frFR = { [101] = "Mage proche" },
+    }
+end
+
+local function NearbyRow(world, index)
+    local row = Palette(world).Window:GetRows()[index]
+    return row.Name:GetText(), row.Subtitle:GetText(), row.Value:GetText()
+end
+
+local function Yards(world, yards)
+    return world.L["interface.palette.nearby.yards"]:format(yards)
+end
+
+test("the nearby plugin lists the nearest of each kind, the player's class trainer first", function(world)
+    UseServices(world)
+    Open(world)
+    world:Type("&")
+    equal(
+        table.concat(Results(world), " "),
+        "nearby:class.MAGE nearby:flightMaster nearby:mailbox nearby:profession.171 nearby:class.ROGUE",
+        "the player's class, the services, the professions, the other classes"
+    )
+    local name, where, distance = NearbyRow(world, 1)
+    equal(name, world.L["interface.palette.nearby.class.MAGE"], "what it is")
+    local trainer = GetLocale() == "frFR" and "Mage proche" or "Near Mage"
+    equal(where, trainer .. " (Elwynn Forest)", "who, in the client's language, and where: not the Alliance's")
+    equal(distance, Yards(world, "141"), "how far")
+    name, where, distance = NearbyRow(world, 3)
+    equal(name, world.L["interface.palette.nearby.mailbox"], "a mailbox")
+    equal(where, "Elwynn Forest", "has no name")
+    equal(distance, Yards(world, "50"), "how far")
+end)
+
+test("the nearest changes with where the player is, and stays on their continent", function(world)
+    UseServices(world)
+    world:StandAt(480, 480)
+    Open(world)
+    world:Type("&")
+    local _, where = NearbyRow(world, 1)
+    equal(where, "Far Mage (Elwynn Forest)", "the nearer one now")
+
+    world:StandAt(0, 0, 1)
+    Reopen(world)
+    world:Type("&")
+    equal(table.concat(Results(world), " "), "nearby:class.MAGE nearby:mailbox", "only what the continent holds")
+    _, where = NearbyRow(world, 1)
+    equal(where, "Durotar Mage (Durotar)", "the one on this continent")
+
+    world:StandAt(0, 0, 0, 34)
+    Reopen(world)
+    world:Type("&")
+    equal(#Results(world), 0, "nothing in an instance: the game gives no position")
+end)
+
+test("Enter places the map pin on the nearest one and tracks it", function(world)
+    UseServices(world)
+    Open(world)
+    world:Type("&")
+    world:PressKey(KEY)
+    local titles = Palette(world).Actions:GetTitles()
+    equal(titles[1], world.L["interface.palette.actions.pin"], "Enter's action")
+    equal(titles[2], world.L["interface.palette.actions.map"], "then its map")
+    expect(tContains(titles, world.L["interface.encyclopedia.open"]), "opened in the encyclopedia")
+    Enter(world)
+    equal(world.waypoint.uiMapID, 1, "on its map")
+    equal(world.waypoint.position.x, 0.1, "on the trainer")
+    equal(world.waypoint.position.y, 0.1, "on the trainer")
+    expect(world.superTrackingWaypoint, "tracked")
+    equal(#world.openWorldMapCalls, 0, "the map stays closed")
+    expect(not IsOpen(world), "closed")
+end)
+
+test("Show Map places the pin and opens the world map on its zone, from the key press", function(world)
+    UseServices(world)
+    Open(world)
+    world:Type("&")
+    world:PressKey("DOWN")
+    world:PressKey(KEY)
+    world:PressKey("DOWN")
+    Enter(world)
+    equal(world.waypoint.position.x, 0.4, "on the flight master")
+    equal(world.openWorldMapCalls[1].mapID, 1, "its zone")
+    expect(world.openWorldMapCalls[1].hardware, "from the key press")
+end)
+
+test("a kind is found in every search by its title, in English too, and by its keywords", function(world)
+    UseServices(world)
+    Open(world)
+    world:Type("flight master")
+    expect(tContains(Results(world), "nearby:flightMaster"), "by its English title, in every language")
+    Reopen(world)
+    world:Type(world.L["interface.palette.nearby.class.ROGUE"])
+    expect(tContains(Results(world), "nearby:class.ROGUE"), "by its title")
+    Reopen(world)
+    world:Type("&fp")
+    equal(table.concat(Results(world), " "), "nearby:flightMaster", "by a keyword")
+    Reopen(world)
+    world:Type("&zzz")
+    equal(#Results(world), 0, "nothing else")
+end)
+
+test("a profession trainer who can't raise the player's skill cap is passed over", function(world)
+    UseServices(world)
+    local function Alchemist()
+        Open(world)
+        world:Type("&" .. world.L["interface.palette.nearby.profession.171"])
+        local _, where = NearbyRow(world, 1)
+        world:PressKey("ESCAPE")
+        return where
+    end
+    equal(Alchemist(), "Journeyman Alchemist (Elwynn Forest)", "without the profession: the nearest")
+
+    world.professions[1] = { skillLine = 171, rank = 60, maxRank = 75 }
+    equal(Alchemist(), "Expert Alchemist (Elwynn Forest)", "the nearest teaching past the cap")
+    Open(world)
+    world:Type("&")
+    equal(Results(world)[2], "nearby:profession.171", "the player's professions come after their class")
+    world:PressKey("ESCAPE")
+
+    world.professions[1].maxRank = 150
+    equal(Alchemist(), "Expert Alchemist (Elwynn Forest)", "none teaches higher: the highest still")
+
+    world:StandAt(590, 590)
+    equal(Alchemist(), "Forever's Alchemist (Elwynn Forest)", "one of unknown rank counts")
+end)
+
+test("the nearby plugin's options: in every search, after an ampersand", function(world)
+    equal(world:Setting("interface.palette.nearby"):GetValue(), "root", "in every search")
+    equal(world:Setting("interface.palette.nearbyPrefix"):GetValue(), "&", "its prefix")
+    equal(world:Setting("interface.palette.nearby").name, world.L["interface.palette.plugins.nearby"], "its title")
+end)
+
+test("the generated services are named in both languages", function(world)
+    local services = Palette(world).Services
+    local function Named(id)
+        local key = "interface.palette.nearby." .. id
+        expect(world.ns:GetLocaleString("enUS", key), "in English: " .. id)
+        expect(world.ns:GetLocaleString("frFR", key), "in French: " .. id)
+    end
+    for class in pairs(services.class) do
+        Named("class." .. class)
+    end
+    for skillLine in pairs(services.profession) do
+        Named("profession." .. skillLine)
+    end
+    for service in pairs(services.service) do
+        Named(service)
+    end
+    expect(services.class.ROGUE and services.profession[186] and services.service.flightMaster, "all three kinds")
+    local trainer = services.class.ROGUE[1]
+    expect(type(trainer[1]) == "number" and trainer[3]:find("^%d+@[%d.]+,[%d.]+"), "an entry: its ID and spawns")
+end)
+
 test("a quest is tracked or untracked from its actions, the palette left open", function(world)
     UseQuests(world)
     Open(world)

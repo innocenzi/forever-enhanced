@@ -39,7 +39,7 @@ end
 -- giver's, on the player's continent; else the first giver's first map.
 local function GiverPlace(quest)
     local givers = PlacedGivers(quest)
-    local position = Places:GetPlayerPosition()
+    local position = ns:GetPlayerWorldPosition()
     local nearest, nearestGiver, nearestMap
     for _, giver in ipairs(givers) do
         local distance, mapID = Places:GetNearestPoint(Places:GetWorldPoints(giver), position)

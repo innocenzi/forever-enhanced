@@ -200,7 +200,7 @@ local function Arrange(fromTop)
         sort = state.sort,
         show = state.show,
         collapsed = collapsed,
-        position = Encyclopedia.Places:GetPlayerPosition(),
+        position = ns:GetPlayerWorldPosition(),
         previous = previous,
     })
     previous = order

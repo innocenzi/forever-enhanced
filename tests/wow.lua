@@ -7111,8 +7111,8 @@ function world:Slots(bagID)
 end
 
 -- Professions the player has learned, by GetProfessions slot (1-2 primary, then
--- First Aid, Fishing, Cooking...): { skillLine, rank, modifier, spell,
--- crafting, spellName }. Empty slots are nil. spell: its first spellbook
+-- First Aid, Fishing, Cooking...): { skillLine, rank, maxRank (its skill cap:
+-- 300 by default), modifier, spell, crafting, spellName }. Empty slots are nil. spell: its first spellbook
 -- item's spell, named spellName (in Forever, often a camp spell: Fishing's
 -- is « Appât appâteur »), else like the profession; crafting: that spell opens
 -- a crafting window, which casting it opens: world.openedProfession, its
@@ -7210,7 +7210,7 @@ function GetProfessionInfo(index)
     return name,
         136240,
         profession.rank or 1,
-        300,
+        profession.maxRank or 300,
         numSpells,
         spellOffset,
         profession.skillLine,

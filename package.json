@@ -19,6 +19,7 @@
     "professions": "bun run tools/professions.ts",
     "release": "bumpp",
     "seamless": "bun run tools/seamless.ts",
+    "services": "bun run tools/services.ts",
     "test": "lua tests/run.lua",
     "typecheck": "tsc --noEmit",
     "wowhead": "bun run tools/wowhead.ts"

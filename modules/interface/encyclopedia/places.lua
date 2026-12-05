@@ -15,9 +15,9 @@
 -- mark, name it first and open it. The map opens from our click, out of
 -- combat only (the game refuses it in combat).
 --
--- Spawns on the world (GetPlayerPosition, AddWorldPoint, GetWorldPoints,
--- GetNearestPoint) measure distances to the player: Show on map's and the
--- Quests tab's.
+-- Spawns on the world (AddWorldPoint, GetWorldPoints, GetNearestPoint, on
+-- core/world.lua's coordinates) measure distances to the player: Show on
+-- map's and the Quests tab's.
 
 local _, ns = ...
 
@@ -115,29 +115,12 @@ end
 
 -- The world ------------------------------------------------------------------------
 
--- A map's point (x and y from 0 to 100) on the world: its continent, and x
--- and y there (C_Map.GetWorldPosFromMapPos's); nil off any continent.
-local function ToWorld(mapID, x, y)
-    local continentID, position = C_Map.GetWorldPosFromMapPos(mapID, CreateVector2D(x / 100, y / 100))
-    if continentID and position then
-        return continentID, position.x, position.y
-    end
-end
-
--- Where the player is on the world: { continentID, x, y }, as ToWorld's
--- (UnitPosition's first and second returns); nil inside an instance.
-function Places:GetPlayerPosition()
-    local x, y, _, instanceID = UnitPosition("player")
-    if x and y then
-        return { continentID = instanceID, x = x, y = y }
-    end
-end
-
 -- Adds a spawn at `x`, `y` (percent) on the map to world points: four numbers
--- a spawn, { continentID, x, y, mapID, ... } (ToWorld's, and the map it is
--- on), as GetNearestPoint reads them; nothing for a map on no continent.
+-- a spawn, { continentID, x, y, mapID, ... } (ns:MapPointToWorld's, and the
+-- map it is on), as GetNearestPoint reads them; nothing for a map on no
+-- continent.
 function Places:AddWorldPoint(points, mapID, x, y)
-    local continentID, worldX, worldY = ToWorld(mapID, x, y)
+    local continentID, worldX, worldY = ns:MapPointToWorld(mapID, x, y)
     if continentID then
         points[#points + 1] = continentID
         points[#points + 1] = worldX
@@ -161,7 +144,7 @@ function Places:GetWorldPoints(record)
 end
 
 -- Of world points (AddWorldPoint's), the one nearest `position`
--- (GetPlayerPosition's) on its continent: its squared distance, and the map
+-- (ns:GetPlayerWorldPosition's) on its continent: its squared distance, and the map
 -- it is on; nil for none there.
 function Places:GetNearestPoint(points, position)
     if not position then

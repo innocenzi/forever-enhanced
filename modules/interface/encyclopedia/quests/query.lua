@@ -339,7 +339,7 @@ function Query:Collect(catalog, snapshot, ids, filters)
     return found
 end
 
--- The distance from `position` (Places:GetPlayerPosition's) to the quest's
+-- The distance from `position` (ns:GetPlayerWorldPosition's) to the quest's
 -- nearest giver on the player's continent (Show on map's rule), and that
 -- giver's key; nil for none.
 local function GetDistance(catalog, quest, position)
@@ -394,7 +394,7 @@ end
 
 -- The list's items for a pass (Collect's): options = { sort ("status",
 -- "level"), show (the statuses shown, for labels), collapsed = { [status] =
--- true }, position (Places:GetPlayerPosition's), previous (the last order, see
+-- true }, position (ns:GetPlayerWorldPosition's), previous (the last order, see
 -- OrderAvailable) }. Distances are measured anew. Returns the items
 -- (entries, and labels { label = true, text, count, collapsed, status }) and
 -- the order of the available ones, for the next call's `previous`.
