@@ -3,20 +3,27 @@
 -- items are their own IDs. Prices are copper, shown as "120c".
 
 local HOUR = 60 * 60
+local DAY = 24 * HOUR
 
 local function Auction(world)
     return world.ns:GetFeature("inventory", "auction")
 end
 
-local function PriceLine(world, price, age)
-    if age then
-        return world.L["inventory.auction.priceAge"]:format(age, price .. "c")
-    end
-    return world.L["inventory.auction.price"]:format(price .. "c")
+-- "120c", in `color` if any.
+local function Money(price, color)
+    local text = price .. "c"
+    return color and color:WrapTextInColorCode(text) or text
 end
 
-local function UnitLine(world, price)
-    return world.L["inventory.auction.unitPrice"]:format(price .. "c")
+local function PriceLine(world, price, age, color)
+    if age then
+        return world.L["inventory.auction.priceAge"]:format(age, Money(price, color))
+    end
+    return world.L["inventory.auction.price"]:format(Money(price, color))
+end
+
+local function UnitLine(world, price, color)
+    return world.L["inventory.auction.unitPrice"]:format(Money(price, color))
 end
 
 -- Tooltip lines compared as one text.
@@ -139,23 +146,71 @@ end)
 
 -- Tooltip ----------------------------------------------------------------------------------------
 
-test("shows how old the price is once it is over an hour old, when enabled", function(world)
-    world:Setting("inventory.auction.age"):SetValue(true)
+test("says how old the price is while Shift is held, which can be turned off", function(world)
+    local L = world.L
     world:OpenAuctionHouse()
     world:ReceiveBrowseResults({ { itemKey = { itemID = "G1" }, minPrice = 120 } })
     world:CloseAuctionHouse()
     world:Elapse(HOUR - 1)
-    same(Tooltip(world, "G1"), { PriceLine(world, 120) }, "no age within the hour")
+    same(Tooltip(world, "G1"), { PriceLine(world, 120) }, "no age without Shift")
+    world:SetShift(true)
+    same(Tooltip(world, "G1"), { PriceLine(world, 120, L["inventory.auction.underAnHourAgo"]) }, "within the hour")
     world:Elapse(2 * HOUR + 1)
-    same(Tooltip(world, "G1"), { PriceLine(world, 120, world.L["inventory.auction.hoursAgo"]:format(3)) }, "hours")
-    world:Elapse(2 * 24 * HOUR)
-    same(Tooltip(world, "G1"), { PriceLine(world, 120, world.L["inventory.auction.daysAgo"]:format(2)) }, "days")
-    world:Setting("inventory.auction.age"):SetValue(false)
+    same(Tooltip(world, "G1"), { PriceLine(world, 120, L["inventory.auction.hoursAgo"]:format(3)) }, "hours")
+    world:Elapse(2 * DAY)
+    same(Tooltip(world, "G1"), { PriceLine(world, 120, L["inventory.auction.daysAgo"]:format(2)) }, "days")
+    world:SetShift(false)
+    same(Tooltip(world, "G1"), { PriceLine(world, 120) }, "no age once Shift is released")
+    world:SetShift(true)
+    world:Setting("inventory.auction.ageOnShift"):SetValue(false)
     same(Tooltip(world, "G1"), { PriceLine(world, 120) }, "no age when disabled")
 end)
 
+test("colors a price a day old or more by its age, which can be turned off", function(world)
+    local function Colored(guid)
+        return world:ItemTooltip({ guid = guid, id = guid }, true)
+    end
+    world:OpenAuctionHouse()
+    world:ReceiveBrowseResults({ { itemKey = { itemID = "B2" }, minPrice = 10 } })
+    world:CloseAuctionHouse()
+    world:Elapse(DAY - 1)
+    same(Colored("B2"), { PriceLine(world, 200) }, "as the sell price within the day")
+    world:Elapse(1)
+    same(Colored("B2"), { PriceLine(world, 200, nil, YELLOW_FONT_COLOR) }, "a day")
+    world:Elapse(2 * DAY)
+    same(Colored("B2"), { PriceLine(world, 200, nil, ORANGE_FONT_COLOR) }, "three days")
+    world:Elapse(4 * DAY)
+    same(Colored("B2"), { PriceLine(world, 200, nil, RED_FONT_COLOR) }, "a week")
+
+    world:SetShift(true)
+    local age = GRAY_FONT_COLOR:WrapTextInColorCode(world.L["inventory.auction.daysAgo"]:format(7))
+    same(
+        Colored("B2"),
+        { PriceLine(world, 200, age, RED_FONT_COLOR), UnitLine(world, 10, RED_FONT_COLOR) },
+        "the unit price too, the age in grey"
+    )
+    world:SetShift(false)
+    world:Setting("inventory.auction.color"):SetValue(false)
+    same(Colored("B2"), { PriceLine(world, 200) }, "as the sell price when disabled")
+end)
+
+test("rebuilds a priced item's tooltip nothing else rebuilds when Shift changes, for its age", function(world)
+    world:OpenAuctionHouse()
+    world:ReceiveBrowseResults({ { itemKey = { itemID = "G1" }, minPrice = 120 } })
+    world:CloseAuctionHouse()
+    world:ShowItemOn(GameTooltip, { id = "G1" }, {})
+    world:SetShift(true)
+    equal(GameTooltip.refreshes, 1, "pressed")
+    world:ShowItemOn(GameTooltip, { id = "G2" }, {})
+    world:SetShift(false)
+    equal(GameTooltip.refreshes, 1, "not an item without a price")
+    world:ShowItemOn(GameTooltip, { id = "G1" }, {})
+    world:Setting("inventory.auction.ageOnShift"):SetValue(false)
+    world:SetShift(true)
+    equal(GameTooltip.refreshes, 1, "not without the age")
+end)
+
 test("a stack shows its whole price, and the unit price while Shift is held, which can be turned off", function(world)
-    world:Setting("inventory.auction.age"):SetValue(true)
     world:OpenAuctionHouse()
     world:ReceiveBrowseResults({
         { itemKey = { itemID = "B2" }, minPrice = 10 },
@@ -163,13 +218,12 @@ test("a stack shows its whole price, and the unit price while Shift is held, whi
     })
     world:CloseAuctionHouse()
     same(Tooltip(world, "B2"), { PriceLine(world, 200) }, "stack price only without Shift")
-    world:SetShift(true)
-    same(Tooltip(world, "B2"), { PriceLine(world, 200), UnitLine(world, 10) }, "and the unit price with Shift")
-    same(Tooltip(world, "G1"), { PriceLine(world, 50) }, "no unit price for a single item")
-    same(LinkTooltip(world, "B2"), { PriceLine(world, 10) }, "one item outside bags and bank")
     world:Elapse(3 * HOUR)
+    world:SetShift(true)
     local age = world.L["inventory.auction.hoursAgo"]:format(3)
-    same(Tooltip(world, "B2"), { PriceLine(world, 200, age), UnitLine(world, 10) }, "the age on the stack price")
+    same(Tooltip(world, "B2"), { PriceLine(world, 200, age), UnitLine(world, 10) }, "and the unit price with Shift")
+    same(Tooltip(world, "G1"), { PriceLine(world, 50, age) }, "no unit price for a single item")
+    same(LinkTooltip(world, "B2"), { PriceLine(world, 10, age) }, "one item outside bags and bank")
     world:Setting("inventory.auction.unit"):SetValue(false)
     same(Tooltip(world, "B2"), { PriceLine(world, 200, age) }, "stack price only when disabled")
 end)
@@ -295,7 +349,7 @@ test("the price lines come right under the sell price, before the item's next li
     same(lines, {
         "B1",
         "Sell Price: 15c",
-        PriceLine(world, 30),
+        PriceLine(world, 30, world.L["inventory.auction.underAnHourAgo"]),
         UnitLine(world, 10),
         "You haven't collected this appearance",
         world.L["inventory.bank.countLine"]:format(3),
@@ -305,5 +359,6 @@ end)
 test("without a sell price, the price lines come before other features' lines", function(world)
     SaveBankAndPriceB1(world)
     local lines = world:ItemTooltip({ guid = "B1", id = "B1", lines = { { leftText = "B1" } } })
-    same(lines, { "B1", PriceLine(world, 10), world.L["inventory.bank.countLine"]:format(1) }, "price, then bank count")
+    local price = PriceLine(world, 10, world.L["inventory.auction.underAnHourAgo"])
+    same(lines, { "B1", price, world.L["inventory.bank.countLine"]:format(1) }, "price, then bank count")
 end)

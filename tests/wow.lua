@@ -2009,7 +2009,7 @@ Enum = {
         Threat = 9,
         WorldQuest = 10,
     },
-    ItemClass = { Weapon = 2, Projectile = 6, Questitem = 12, Miscellaneous = 15 },
+    ItemClass = { Weapon = 2, Armor = 4, Projectile = 6, Questitem = 12, Miscellaneous = 15 },
     ItemWeaponSubclass = { Sword1H = 7, Dagger = 15, Fishingpole = 20 },
 }
 NUM_TOTAL_EQUIPPED_BAG_SLOTS = 5
@@ -5211,6 +5211,8 @@ function IsModifierKeyDown()
 end
 
 RED_FONT_COLOR = CreateColor(1, 0.1, 0.1)
+ORANGE_FONT_COLOR = CreateColor(1, 0.5, 0.25)
+YELLOW_FONT_COLOR = CreateColor(1, 1, 0)
 
 -- The quest log beside the map. DetailsFrame.questMapID: the map of the quest whose
 -- details are open (world:OpenQuestDetails); like the client, they close when the map
@@ -7837,7 +7839,8 @@ end
 -- data first (lines = { { leftText }, { type = SellPrice, price }, ... }; none
 -- by default), then those the post-calls added. Like the client, Blizzard's
 -- line post-call draws the sell price ("Sell Price: 5c"), then the addons' run.
-function world:ItemTooltip(data)
+-- Without their color codes, unless `colored`.
+function world:ItemTooltip(data, colored)
     data.type = Enum.TooltipDataType.Item
     local lines = {}
     local tooltip = {
@@ -7879,8 +7882,10 @@ function world:ItemTooltip(data)
     for _, callback in ipairs(self.tooltipPostCalls) do
         callback(tooltip, data)
     end
-    for index, text in ipairs(lines) do
-        lines[index] = StripColors(text)
+    if not colored then
+        for index, text in ipairs(lines) do
+            lines[index] = StripColors(text)
+        end
     end
     return lines
 end

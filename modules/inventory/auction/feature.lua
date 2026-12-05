@@ -1,7 +1,9 @@
 -- Auction house prices: item tooltips show the lowest buyout price seen for
 -- the item at the auction house, for the whole stack like the sell price above
--- it (and for one item while Shift is held, "unit"), with how long ago it was
--- seen once that is over an hour ("age").
+-- it, colored once it is a day old or more ("color"): yellow, orange after
+-- three days, red after a week. While Shift is held, the line says how long
+-- ago the price was seen ("ageOnShift") and a stack shows the price of one
+-- item ("unit").
 --
 -- Prices can only be read at an open auction house, from two sources:
 --   - a full scan (C_AuctionHouse.ReplicateItems: every auction at once, which
@@ -12,7 +14,8 @@
 --     results the auction house window shows).
 -- Prices are kept by item ID, per realm (its ID) and faction, in the account
 -- store so every character reads them. A newer price replaces an older one;
--- an item no longer listed keeps its last price, which its age shows.
+-- an item no longer listed keeps its last price, which its color and its age
+-- show.
 --
 -- Files of this slice:
 --   feature.lua  registration, schema and lifecycle (this file)
@@ -29,8 +32,11 @@ local Auction = ns:RegisterFeature("inventory", "auction", {
     order = 2,
     settings = {
         { key = "scan", type = "toggle", default = true },
+        { key = "color", type = "toggle", default = true },
         { key = "unit", type = "toggle", default = true },
-        { key = "age", type = "toggle", default = false },
+        -- Not "age", which showed the age at all times and was off by default:
+        -- a new key puts this one on for everyone.
+        { key = "ageOnShift", type = "toggle", default = true },
     },
 })
 
