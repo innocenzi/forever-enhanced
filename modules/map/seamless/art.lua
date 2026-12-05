@@ -34,6 +34,11 @@
 --                the view comes to it or leaves it. The zone the view hands Blizzard's map
 --                back to is drawn whole as the view glides to it (SetHandOff), so the art
 --                fades out onto Blizzard's own.
+--   fills      under the zones (on their layer), each over the ones before: where two maps
+--                don't meet, or one draws blank parchment, a copy of one zone's art
+--                (Seamless.Fills), moved, drawn as the zone is but through its fill's mask
+--                (media/fill), which leaves its blank parchment out, so its mountains and coast
+--                run on over the gap
 -- A zone without its share takes its whole map less a thin border (media/feather-thin).
 --
 -- Only what's near the view is drawn (Cull): a zone's textures get their file
@@ -77,7 +82,7 @@ local WHOLE_FADE = 0.2
 -- SEA_REACH world sizes past the world on every side; a paper tile spans as much of the
 -- world as on the map it comes from (Seamless.Papers), drawn twice: at its size, and at
 -- PAPER_OVER times it at PAPER_OVER_ALPHA, offset, so its tiling never shows.
-local MUTE = { 4, 7 }
+local MUTE = { 3.5, 5 }
 local SEA_REACH = 1
 local PAPER_OVER, PAPER_OVER_ALPHA, PAPER_OVER_SHIFT = 2.618, 0.5, 0.37
 
@@ -108,6 +113,8 @@ local shown = {}
 local zones = {}
 -- { frame, mapID, fill = the zoom where it fills the view, alpha }
 local cities = {}
+-- mapID -> { left, right, top, bottom }: its rect, and its fills' (normalized on the world)
+local reaches = {}
 -- mapID -> the map whole: { kind = "whole", frame, entries, near, visible, weight, alpha },
 -- weight going to 1 while it's the map drawn whole, to 0 after
 local wholes = {}
@@ -247,7 +254,8 @@ end
 -- An image `width` x `height` at (x, y) in a map's art, cut in the art's tiles (file IDs,
 -- row-major). A base art's tiles are whole files cropped at the art's edge; an overlay's
 -- last row and column are files of the next power of two. With `options.entries`, the
--- tiles are a zone's: their files wait for ShowZone, and they're listed there.
+-- tiles are a zone's: their files wait for ShowZone, and they're listed there. With
+-- `options.within` ({ left, top, right, bottom } in world units), only the tiles reaching it.
 local function Tiles(parent, placement, list, x, y, width, height, options)
     local layer = placement.layer
     local tileWidth, tileHeight = layer.tileWidth, layer.tileHeight
@@ -259,10 +267,13 @@ local function Tiles(parent, placement, list, x, y, width, height, options)
             local file = list[(row - 1) * cols + col]
             local pixelWidth = col < cols and tileWidth or width - (cols - 1) * tileWidth
             local fileWidth = (col < cols or not options.overlay) and tileWidth or Pow2(pixelWidth)
-            if file and pixelWidth > 0 and pixelHeight > 0 then
-                local tx = placement.left + (x + (col - 1) * tileWidth) * placement.sx
-                local ty = placement.top + (y + (row - 1) * tileHeight) * placement.sy
-                local tw, th = pixelWidth * placement.sx, pixelHeight * placement.sy
+            local tx = placement.left + (x + (col - 1) * tileWidth) * placement.sx
+            local ty = placement.top + (y + (row - 1) * tileHeight) * placement.sy
+            local tw, th = pixelWidth * placement.sx, pixelHeight * placement.sy
+            local within = options.within
+            local inside = not within
+                or tx + tw > within[1] and tx < within[3] and ty + th > within[2] and ty < within[4]
+            if file and pixelWidth > 0 and pixelHeight > 0 and inside then
                 local texture = parent:CreateTexture(nil, "ARTWORK", nil, options.sublevel or 0)
                 texture:SetTexCoord(0, pixelWidth / fileWidth, 0, pixelHeight / fileHeight)
                 for _, mask in ipairs(options.masks) do
@@ -293,15 +304,15 @@ local function Tiles(parent, placement, list, x, y, width, height, options)
     end
 end
 
--- A map's whole base art.
-local function BaseArt(parent, mapID, masks, entries, tint)
-    local placement = Placement(mapID)
+-- A map's whole base art (at `placement`, its own by default; within `within`, see Tiles).
+local function BaseArt(parent, mapID, masks, entries, tint, placement, within)
+    placement = placement or Placement(mapID)
     local list = placement and C_Map.GetMapArtLayerTextures(mapID, 1)
     if not list or #list == 0 then
         return
     end
     local layer = placement.layer
-    local options = { masks = masks(placement), entries = entries, tint = tint }
+    local options = { masks = masks(placement), entries = entries, tint = tint, within = within }
     Tiles(parent, placement, list, 0, 0, layer.layerWidth, layer.layerHeight, options)
 end
 
@@ -373,24 +384,46 @@ end
 -- pieces, all through its share of the world; when `whole`, unmasked and without the paper:
 -- the paper can't reach right up to the ink, and around names the zone's own, darker,
 -- parchment would show through as a box. Sublevels: base art 0, the paper 1 and 2,
--- unexplored pieces 3, explored ones 4.
-local function ZoneArt(frame, mapID, entries, whole)
+-- unexplored pieces 3, explored ones 4. With `fill` (one of Seamless.Fills), its copy
+-- instead: moved, through the fill's mask (without its blank parchment: no paper), only the
+-- tiles reaching where it shows.
+local function ZoneArt(frame, mapID, entries, whole, fill, index)
     local placement = Placement(mapID)
     if not placement then
         return
     end
+    local layer = placement.layer
+    local width, height = layer.layerWidth * placement.sx, layer.layerHeight * placement.sy
+    local within
+    if fill then
+        placement.left = placement.left + fill[2]
+        placement.top = placement.top + fill[3]
+        within = {
+            placement.left + fill[4] * width,
+            placement.top + fill[5] * height,
+            placement.left + fill[6] * width,
+            placement.top + fill[7] * height,
+        }
+    end
     local masks = {}
-    if not whole then
+    if fill then
+        masks[1] = Mask(frame, placement, MEDIA .. "fill\\" .. index .. ".png")
+    elseif not whole then
         local share = Seamless.Zones[mapID] and MEDIA .. "zone\\" .. mapID .. ".png" or FEATHER_THIN
         masks[1] = Mask(frame, placement, share)
     end
     local tint = Seamless.Tints[mapID]
+    if fill and fill[8] then
+        local r, g, b = 1, 1, 1
+        if tint then
+            r, g, b = tint[1], tint[2], tint[3]
+        end
+        tint = { r * fill[8], g * fill[9], b * fill[10] }
+    end
     BaseArt(frame, mapID, function()
         return masks
-    end, entries, tint)
-    if Seamless.Zones[mapID] and not whole then
-        local layer = placement.layer
-        local width, height = layer.layerWidth * placement.sx, layer.layerHeight * placement.sy
+    end, entries, tint, placement, within)
+    if Seamless.Zones[mapID] and not whole and not fill then
         local blankMask = Mask(frame, placement, MEDIA .. "blank\\" .. mapID .. ".png")
         for copy = 1, 2 do
             local texture =
@@ -408,7 +441,7 @@ local function ZoneArt(frame, mapID, entries, whole)
             })
         end
     end
-    EachPiece(mapID, function(list, x, y, width, height, piece)
+    EachPiece(mapID, function(list, x, y, pieceWidth, pieceHeight, piece)
         -- (explored pieces over the rest, where they overlap)
         local options = {
             overlay = true,
@@ -417,8 +450,9 @@ local function ZoneArt(frame, mapID, entries, whole)
             entries = entries,
             piece = piece,
             tint = tint,
+            within = within,
         }
-        Tiles(frame, placement, list, x, y, width, height, options)
+        Tiles(frame, placement, list, x, y, pieceWidth, pieceHeight, options)
     end)
 end
 
@@ -528,7 +562,8 @@ local function Build(canvas, level, range)
     table.sort(list, function(a, b)
         return area[a] > area[b] or area[a] == area[b] and a < b
     end)
-    local zoneLevel = level + 2
+    -- (the fills under them, each over the ones before)
+    local zoneLevel = level + 2 + #Seamless.Fills
     for _, mapID in ipairs(list) do
         local entries = {}
         if HasPieces(mapID) then
@@ -543,6 +578,21 @@ local function Build(canvas, level, range)
             local left, right = Geometry:Rect(mapID)
             zones[mapID] = { kind = "city", entries = entries }
             table.insert(cities, { frame = frame, mapID = mapID, fill = 1 / (right - left) })
+        end
+        reaches[mapID] = { Geometry:Rect(mapID) }
+    end
+    -- The fills, under every zone, each over the ones before; their textures are their zone's,
+    -- shown with it.
+    for index, fill in ipairs(Seamless.Fills) do
+        local mapID = fill[1]
+        if zones[mapID] and zones[mapID].kind == "zone" then
+            ZoneArt(Layer(level + 2 + index, layers.zones), mapID, zones[mapID].entries, false, fill, index)
+            local reach = reaches[mapID]
+            local x, y = fill[2] / worldWidth, fill[3] / worldHeight
+            reach[1] = math.min(reach[1], reach[1] + x)
+            reach[2] = math.max(reach[2], reach[2] + x)
+            reach[3] = math.min(reach[3], reach[3] + y)
+            reach[4] = math.max(reach[4], reach[4] + y)
         end
     end
 end
@@ -747,7 +797,7 @@ local function Cull(u0, v0, u1, v1)
     local mu, mv = width * MARGIN, height * MARGIN
     cullBox = { u0 - mu, v0 - mv, u1 + mu, v1 + mv, width = width }
     for mapID, zone in pairs(zones) do
-        local left, right, top, bottom = Geometry:Rect(mapID)
+        local left, right, top, bottom = unpack(reaches[mapID])
         local near = right > cullBox[1] and left < cullBox[3] and bottom > cullBox[2] and top < cullBox[4]
         -- (a zone in view: its tiles near the new box)
         if near or zone.near ~= near then

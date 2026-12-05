@@ -8,6 +8,8 @@
 //                     from OpenMap's zone masks (MIT, github.com/openmap-world/openmap, at
 //                     OPENMAP_COMMIT: each zone's territory, frame and land, traced from the
 //                     zone maps) and where the game places the zones (DB2)
+//   media/fill/*.png  each fill's mask: where a copy of a zone's art, moved, shows in a gap
+//                     between maps, without its blank parchment (tools/seamless/landmarks.ts)
 //   media/blank/*.png where each zone with a share has blank parchment on its base art, for
 //                     the land paper laid over it (tools/seamless/paper.ts)
 //   media/land/*.png  each continent's land, but off the sea the zones paint (from OpenMap's
@@ -30,7 +32,8 @@ import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { latestBuild } from "./wago";
 import { decodePng, decodeTga, encodePng, type Image } from "./seamless/images";
-import { continentLand, type MaskSources, ownershipMasks } from "./seamless/ownership";
+import type { PlacedFill } from "./seamless/landmarks";
+import { continentLand, fillMasks, type MaskSources, ownershipMasks } from "./seamless/ownership";
 import { blankMask, findPapers, type Paper } from "./seamless/paper";
 import { Downloads, loadTables, OPENMAP_COMMIT, type Piece, parseTints, type Tint, World } from "./seamless/world";
 
@@ -49,6 +52,7 @@ function renderLua(
     tints: Map<number, Tint>,
     lands: number[],
     papers: { land: Paper; sea: Paper },
+    fills: PlacedFill[],
     build: string,
 ): string {
     const lines = [
@@ -61,6 +65,9 @@ function renderLua(
         `-- at its map's scale: land from ${papers.land.from}, sea from ${papers.sea.from}.`,
         "-- Tints: uiMapID -> { r, g, b } multipliers taking its colours toward the palette every zone",
         "-- shares (OpenMap's colour matching, Data/Forever/Grade.lua).",
+        "-- Fills: { uiMapID, x, y, left, top, right, bottom[, r, g, b] }: a copy of the zone's art moved by",
+        "-- (x, y) world units, shown through media/fill/<index>.png (over the copy's map) in a gap between",
+        "-- maps, within left..right, top..bottom (0..1 on the copy's map), tinted (r, g, b) over the zone's tint.",
         "",
         "local _, ns = ...",
         "",
@@ -80,6 +87,13 @@ function renderLua(
         "",
         "Seamless.Tints = {",
         ...zones.map((id) => `    [${id}] = { ${tints.get(id)!.join(", ")} },`),
+        "}",
+        "",
+        "Seamless.Fills = {",
+        ...fills.map(({ fill, box }) => {
+            const values = [fill.mapID, ...fill.shift, ...box.map((value) => Number(value.toFixed(4))), ...(fill.tint ?? [])];
+            return `    { ${values.join(", ")} }, -- ${fill.name}`;
+        }),
         "}",
         "",
     ];
@@ -133,10 +147,16 @@ if (import.meta.main) {
     const files = new Map<string, Uint8Array>();
     const zones = world.zones();
     const { masks, field } = ownershipMasks(world, zones, sources);
+    const blanks = new Map<number, Image>();
     for (const [mapID, mask] of masks) {
+        blanks.set(mapID, await blankMask(world, downloads, build, mapID));
         files.set(`zone/${mapID}.png`, png(`zone ${mapID}`, mask));
-        files.set(`blank/${mapID}.png`, png(`blank ${mapID}`, await blankMask(world, downloads, build, mapID)));
+        files.set(`blank/${mapID}.png`, png(`blank ${mapID}`, blanks.get(mapID)!));
     }
+    const fills = fillMasks(world, blanks, field, sources);
+    fills.forEach(({ mask, placed }, index) => {
+        files.set(`fill/${index + 1}.png`, png(`fill ${placed.fill.name}`, mask));
+    });
     const lands: number[] = [];
     for (const mapID of world.mapsOfType("continent")) {
         if (textures.includes(`MapBackLand/${mapID}.tga`)) {
@@ -170,7 +190,8 @@ if (import.meta.main) {
     await rename(staged, media);
 
     const output = path.join(repoRoot, SLICE, "data.lua");
-    await writeFile(output, renderLua(world.pieces, shared, tints, lands, papers, build));
+    const placedFills = fills.map(({ placed }) => placed);
+    await writeFile(output, renderLua(world.pieces, shared, tints, lands, papers, placedFills, build));
     // StyLua's layout, so `bun run lint` passes on the generated file.
     const stylua = Bun.spawnSync(["stylua", output], { stdout: "inherit", stderr: "inherit" });
     if (stylua.exitCode !== 0) {

@@ -1,14 +1,15 @@
 // Renders part of the stitched map out of the game, as the map draws it zoomed in on
-// zones (blank sea and land paper past the zones, each zone's base art, the land paper
-// over its blank parchment and every explored-area piece through its share, tinted,
-// cities round-faded on top; not the zone or city in the middle drawn whole, zoomed in
-// further), from what the addon ships (modules/map/seamless: data.lua's build, tints and
-// papers, media/), to check the masks without the game. Dev only.
+// zones (blank sea and land paper past the zones, the fills in the gaps between maps, each
+// zone's base art, the land paper over its blank parchment and every explored-area piece
+// through its share, tinted, cities round-faded on top; not the zone or city in the middle
+// drawn whole, zoomed in further), from what the addon ships (modules/map/seamless: data.lua's
+// build, tints and papers, media/), to check the masks without the game. Dev only.
 //
-//   bun tools/seamless/preview.ts [--unexplored] <left> <top> <right> <bottom> [px per world unit] [out.png]
+//   bun tools/seamless/preview.ts [--unexplored] [--no-cities] <left> <top> <right> <bottom> [px per world unit] [out.png]
 //     the box on Azeroth's map, normalized (e.g. 0.70 0.60 0.84 0.74: Duskwood and around);
 //     4 px a world unit, and tools/.cache/seamless/preview.png, unless given; with
-//     --unexplored, without the pieces (as for a character who explored none of them)
+//     --unexplored, without the pieces (as for a character who explored none of them); with
+//     --no-cities, without the cities (zoomed out, before they fade in)
 //
 // Run `bun run seamless` first.
 
@@ -38,6 +39,9 @@ export type PreviewLayers = {
     /** The blank papers, and the world units a tile of each spans. */
     papers: { land: Image; sea: Image; landSize: number; seaSize: number };
     tints: Map<number, Tint>;
+    /** The fills: a copy of a zone's art moved by (x, y) world units, through its mask, tinted
+     * over the zone's tint. */
+    fills: { mapID: number; x: number; y: number; mask: Image; tint?: Tint }[];
 };
 
 export async function renderPreview(
@@ -48,6 +52,7 @@ export async function renderPreview(
     pxPerUnit: number,
     layers: PreviewLayers,
     explored = true,
+    cities = true,
 ): Promise<Image> {
     const worldArt = world.art(WORLD)!;
     const [u0, v0, u1, v1] = box;
@@ -80,13 +85,19 @@ export async function renderPreview(
         const rect = world.rect(mapID)!;
         return rect[1] > u0 && rect[0] < u1 && rect[3] > v0 && rect[2] < v1;
     };
-    // Draws `colorAt` over a map's rect, through `alphaAt` (both at 0..1 on its map).
+    // Draws `colorAt` over a map's rect (moved by `shift` world units), through `alphaAt`
+    // (both at 0..1 on its map).
     const paint = (
         mapID: number,
         colorAt: (mx: number, my: number, x: number, y: number, c: number) => number,
         alphaAt: (mx: number, my: number) => number,
+        shift: [number, number] = [0, 0],
     ) => {
-        const [left, right, top, bottom] = world.rect(mapID)!;
+        const rect = world.rect(mapID)!;
+        const left = rect[0] + shift[0] / worldArt.width;
+        const right = rect[1] + shift[0] / worldArt.width;
+        const top = rect[2] + shift[1] / worldArt.height;
+        const bottom = rect[3] + shift[1] / worldArt.height;
         for (let y = 0; y < height; y++) {
             const my = (v0 + ((y + 0.5) / height) * (v1 - v0) - top) / (bottom - top);
             if (my < 0 || my >= 1) continue;
@@ -116,31 +127,39 @@ export async function renderPreview(
         const [l, r, t, b] = world.rect(mapID)!;
         return (r - l) * (b - t);
     };
-    const zones = world
-        .zones()
-        .filter(overlaps)
-        .sort((a, b) => area(b) - area(a) || a - b);
-    for (const mapID of zones) {
-        const mask = layers.zoneMasks.get(mapID);
-        const base = mask && (await composeArt(world, downloads, build, mapID, false));
-        const pieces = mask && (await composeArt(world, downloads, build, mapID, true, false));
-        if (!mask || !base || !pieces) continue;
-        const tint = layers.tints.get(mapID);
-        paint(mapID, artColor(base, tint), artAlpha(base, mask));
+    // a zone's art through `mask`, as art.lua's ZoneArt draws it (a fill's, moved by `shift`:
+    // its mask leaves the blank parchment out, so no land paper over it)
+    const zoneArt = async (mapID: number, mask: Image, shift?: [number, number], fillTint?: Tint) => {
+        const base = await composeArt(world, downloads, build, mapID, false);
+        const pieces = await composeArt(world, downloads, build, mapID, true, false);
+        if (!base || !pieces) return;
+        const zoneTint = layers.tints.get(mapID) ?? [1, 1, 1];
+        const tint: Tint = fillTint ? [0, 1, 2].map((c) => zoneTint[c] * fillTint[c]) as Tint : zoneTint;
+        paint(mapID, artColor(base, tint), artAlpha(base, mask), shift);
         const blankMask = layers.blanks.get(mapID);
-        if (blankMask) {
+        if (blankMask && !shift) {
             const share = maskAlpha(mask);
             const blankAlpha = maskAlpha(blankMask);
             paint(
                 mapID,
                 (_mx, _my, x, y, c) => paperAt(land, landSize, worldX(x), worldY(y), c),
                 (mx, my) => share(mx, my) * blankAlpha(mx, my),
+                shift,
             );
         }
-        if (explored) paint(mapID, artColor(pieces, tint), artAlpha(pieces, mask));
+        if (explored) paint(mapID, artColor(pieces, tint), artAlpha(pieces, mask), shift);
+    };
+    for (const fill of layers.fills) await zoneArt(fill.mapID, fill.mask, [fill.x, fill.y], fill.tint);
+    const zones = world
+        .zones()
+        .filter(overlaps)
+        .sort((a, b) => area(b) - area(a) || a - b);
+    for (const mapID of zones) {
+        const mask = layers.zoneMasks.get(mapID);
+        if (mask) await zoneArt(mapID, mask);
     }
     for (const mapID of world.mapsOfType("zone")) {
-        if (zones.includes(mapID) || !overlaps(mapID)) continue;
+        if (!cities || zones.includes(mapID) || !overlaps(mapID)) continue;
         const art = await composeArt(world, downloads, build, mapID, false);
         if (art) paint(mapID, artColor(art), artAlpha(art, layers.cityMask));
     }
@@ -154,12 +173,12 @@ export async function renderPreview(
 }
 
 function usage(): never {
-    throw new Error("usage: bun tools/seamless/preview.ts [--unexplored] <left> <top> <right> <bottom> [px per world unit] [out.png]");
+    throw new Error("usage: bun tools/seamless/preview.ts [--unexplored] [--no-cities] <left> <top> <right> <bottom> [px per world unit] [out.png]");
 }
 
 if (import.meta.main) {
-    const unexplored = Bun.argv.includes("--unexplored");
-    const args = Bun.argv.slice(2).filter((arg) => arg !== "--unexplored");
+    const flags = ["--unexplored", "--no-cities"];
+    const args = Bun.argv.slice(2).filter((arg) => !flags.includes(arg));
     const box = args.slice(0, 4).map(Number) as Box;
     if (box.length < 4 || box.some((value) => !Number.isFinite(value)) || box[2] <= box[0] || box[3] <= box[1]) usage();
     const pxPerUnit = Number(args[4] ?? 4);
@@ -184,6 +203,15 @@ if (import.meta.main) {
         if (existsSync(path.join(media, "zone", `${mapID}.png`))) zoneMasks.set(mapID, await read(`zone/${mapID}.png`));
         if (existsSync(path.join(media, "blank", `${mapID}.png`))) blanks.set(mapID, await read(`blank/${mapID}.png`));
     }
+    const fills: PreviewLayers["fills"] = [];
+    const fillsAt = data.indexOf("Seamless.Fills");
+    // { uiMapID, x, y, left, top, right, bottom[, r, g, b] }
+    const fillLine = /^\s*\{ (\d+), (-?[\d.]+), (-?[\d.]+), [\d.-]+, [\d.-]+, [\d.-]+, [\d.-]+(?:, ([\d.]+), ([\d.]+), ([\d.]+))? \}/gm;
+    for (const match of (fillsAt < 0 ? "" : data.slice(fillsAt)).matchAll(fillLine)) {
+        const [mapID, x, y, r, g, b] = match.slice(1).map(Number);
+        const tint: Tint | undefined = match[4] ? [r, g, b] : undefined;
+        fills.push({ mapID, x, y, mask: await read(`fill/${fills.length + 1}.png`), tint });
+    }
     const lands = new Map<number, Image>();
     for (const mapID of world.mapsOfType("continent")) {
         if (existsSync(path.join(media, "land", `${mapID}.png`))) lands.set(mapID, await read(`land/${mapID}.png`));
@@ -195,8 +223,18 @@ if (import.meta.main) {
         cityMask: await read("feather-round.png"),
         papers: { land: await read("land.png"), sea: await read("sea.png"), landSize: Number(sizes[1]), seaSize: Number(sizes[2]) },
         tints: parseTints(data.slice(tintsAt)),
+        fills,
     };
-    const image = await renderPreview(world, downloads, build, box, pxPerUnit, layers, !unexplored);
+    const image = await renderPreview(
+        world,
+        downloads,
+        build,
+        box,
+        pxPerUnit,
+        layers,
+        !Bun.argv.includes("--unexplored"),
+        !Bun.argv.includes("--no-cities"),
+    );
     await mkdir(path.dirname(output), { recursive: true });
     await writeFile(output, encodePng(image));
     console.log(`${output}: ${image.width}x${image.height}`);

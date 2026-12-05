@@ -757,7 +757,485 @@ export const LANDMARKS: Landmark[] = [
         edgeKeep: 0.3,
         edgeFade: 0.3,
     },
+
+    // Azshara and Durotar ----------------------------------------------------------------
+
+    // The two maps don't meet: Kalimdor's blank land paper showed between Azshara's south range
+    // and coast, cut well short of its map's bottom edge, and Durotar's mountains and
+    // Orgrimmar's banner, cut short of its top edge. Azshara's range down to its torn edge and
+    // its coast, which leaves the map where Durotar's comes in, then Durotar's top. Past
+    // Azshara's coast, its painted sea and its label for the Great Sea: the open sea instead.
+    // Winterspring's painted sea, down its east coast to Azshara's north coast: it faded into
+    // the open sea along a dark band, square to both coasts.
+    {
+        mapID: 1452,
+        name: "Off Winterspring's east coast",
+        hide: true,
+        polygon: [
+            [0.79, 0],
+            [1, 0],
+            [1, 0.71],
+            [0.966, 0.71],
+            [0.916, 0.722],
+            [0.85, 0.729],
+            [0.775, 0.735],
+            [0.752, 0.7],
+            [0.776, 0.624],
+            [0.805, 0.55],
+            [0.797, 0.475],
+            [0.772, 0.4],
+            [0.768, 0.325],
+            [0.789, 0.25],
+            [0.805, 0.2],
+            [0.81, 0.1],
+            [0.8, 0.06],
+        ],
+        fade: 1,
+    },
+    // Then Azshara's north coast, its own: Winterspring's map sketches it too, cut short, and
+    // owned it, Azshara's shore broken off into a blurred edge.
+    {
+        mapID: 1447,
+        name: "Azshara's north coast",
+        // (just off its shore: its sea's hatching is brown there)
+        polygon: [
+            [0.5, 0.11],
+            [0.6, 0.075],
+            [0.66, 0.06],
+            [0.73, 0.05],
+            [0.8, 0.08],
+            [0.86, 0.1],
+            [0.86, 0.17],
+            [0.5, 0.17],
+        ],
+        fade: 1.5,
+    },
+    {
+        mapID: 1447,
+        name: "Off Azshara's coast",
+        hide: true,
+        polygon: [
+            [0.7, 0],
+            [1, 0],
+            [1, 1],
+            // (its frame, its bay's mouth and its south-east cape's sea left to fade out as a
+            // zone's sea does)
+            [0.86, 1],
+            [0.86, 0.94],
+            [0.91, 0.9],
+            [0.91, 0.4],
+            [0.935, 0.385],
+            [0.935, 0.28],
+            [0.92, 0.19],
+            [0.885, 0.115],
+            [0.82, 0.075],
+            [0.75, 0.035],
+            [0.7, 0.04],
+        ],
+        fade: 1,
+    },
+    {
+        mapID: 1447,
+        name: "The Great Sea, on Azshara's map",
+        hide: true,
+        polygon: [
+            [0.845, 0.78],
+            [0.942, 0.78],
+            [0.942, 0.881],
+            [0.845, 0.881],
+        ],
+        fade: 3,
+    },
+    {
+        mapID: 1447,
+        name: "Azshara's south range and coast",
+        polygon: [
+            [0.1, 0.8],
+            [0.74, 0.8],
+            [0.765, 0.85],
+            [0.775, 0.9],
+            [0.76, 0.915],
+            [0.47, 0.915],
+            [0.455, 0.955],
+            [0.4, 0.945],
+            [0.33, 0.955],
+            [0.27, 0.94],
+            [0.2, 0.95],
+            [0.14, 0.935],
+            [0.1, 0.935],
+        ],
+        fade: 1.5,
+        edgeKeep: 2.2,
+        edgeFade: 0.8,
+    },
+    {
+        mapID: 1447,
+        name: "Azshara's south coast's shallows",
+        // (down to its sea's darker edge, over its torn border)
+        polygon: [
+            [0.47, 0.9],
+            [0.78, 0.9],
+            [0.78, 0.938],
+            [0.47, 0.938],
+        ],
+        fade: 1.2,
+        edgeKeep: 2.2,
+        edgeFade: 0.8,
+    },
+    {
+        mapID: 1411,
+        name: "Durotar's mountains and Orgrimmar's banner",
+        polygon: [
+            [0.15, 0],
+            [0.6, 0],
+            [0.6, 0.12],
+            [0.15, 0.12],
+        ],
+        fade: 0.6,
+        edgeKeep: 0.8,
+        edgeFade: 0.8,
+    },
+    {
+        mapID: 1411,
+        name: "Off Durotar's coast, at its top",
+        hide: true,
+        polygon: [
+            [0.62, 0],
+            [1, 0],
+            [1, 0.1],
+            [0.62, 0.1],
+        ],
+        fade: 1,
+    },
+    {
+        mapID: 1411,
+        name: "Off Durotar's coast, its paler sea and compass rose",
+        hide: true,
+        // (fading out over its coast's hatching, so that fades too)
+        polygon: [
+            [0.69, 0.08],
+            [1, 0.08],
+            [1, 0.35],
+            [0.69, 0.35],
+        ],
+        fade: 3,
+    },
+
+    // South of Mount Hyjal ----------------------------------------------------------------
+    // No map draws the slopes between Mount Hyjal's zone and Ashenvale: blank parchment
+    // ringed by mountains, on Felwood's, Ashenvale's and Mount Hyjal's maps (torn off there).
+    // All three give it up, for the range filled in under them (FILLS), and so does Azshara's,
+    // up above its range.
+    {
+        mapID: 2482,
+        name: "South of Mount Hyjal, on its map",
+        hide: true,
+        // (up to under its last mountains)
+        polygon: [
+            [0.33, 0.865],
+            [0.95, 0.86],
+            [0.93, 0.982],
+            [0.756, 1.156],
+            [0.679, 1.263],
+            [0.356, 1.263],
+            [0.324, 1.098],
+        ],
+        fade: 1.5,
+    },
+    {
+        mapID: 1447,
+        name: "South of Mount Hyjal, on Azshara's map above its range and along its edge",
+        hide: true,
+        polygon: [
+            [0.053, 0.229],
+            [0.177, 0.229],
+            [0.177, 0.325],
+            [0.12, 0.345],
+            [0.09, 0.38],
+            [0.085, 0.44],
+            [0.053, 0.45],
+        ],
+        fade: 1.5,
+    },
+    {
+        mapID: 1448,
+        name: "South of Mount Hyjal, on Felwood's map",
+        hide: true,
+        polygon: [
+            [0.646, 0.727],
+            [0.934, 0.716],
+            [0.926, 0.809],
+            [0.903, 0.914],
+            [0.856, 0.979],
+            [0.661, 0.979],
+            [0.642, 0.879],
+        ],
+        fade: 2.5,
+    },
+    {
+        mapID: 1440,
+        name: "South of Mount Hyjal, on Ashenvale's map",
+        hide: true,
+        polygon: [
+            [0.654, 0.085],
+            [0.941, 0.074],
+            [0.933, 0.167],
+            [0.91, 0.272],
+            [0.863, 0.336],
+            [0.669, 0.336],
+            [0.65, 0.237],
+        ],
+        fade: 2.5,
+    },
 ];
+
+// Fills: where two maps don't meet, or no map draws a place (the zones over it hide it), a
+// copy of a zone's art, moved by `shift` world units, drawn there under every zone, each over
+// the ones before, so mountains and coast run on instead of blank paper. Only what its map
+// draws: its blank parchment is left out (ownership.ts' fillMasks), so copies side by side add
+// up. The copy shows inside `polygon` (0..1 on its zone's map where it lies, so out of 0..1
+// past the map's edge), fading out over `fade` world units past it, and never near the copy's
+// own torn edge (`edgeKeep`, then over `edgeFade`, as a landmark's). `tint` multiplies its
+// zone's tint (Seamless.Tints), for art copied next to another zone's. Its painted sea fades
+// out as a zone's does, or over `sea` ([keep, fade] world units from land) where it lies close
+// under a coast.
+
+export type Fill = {
+    mapID: number;
+    name: string;
+    shift: [x: number, y: number];
+    polygon: [x: number, y: number][];
+    fade?: number;
+    edgeKeep?: number;
+    edgeFade?: number;
+    tint?: [r: number, g: number, b: number];
+    sea?: [keep: number, fade: number];
+};
+
+export const FILLS: Fill[] = [
+    // Durotar's coast's sea comes in only at its map's top edge, under that coast: its hatching
+    // off its coast below Orgrimmar's banner (short of its compass rose), moved up into the
+    // gap, under the fills after it.
+    {
+        mapID: 1411,
+        name: "Durotar's coast's sea, up to Azshara's coast",
+        shift: [0, -18.1],
+        polygon: [
+            [0.625, -0.06],
+            [0.66, -0.06],
+            [0.66, 0.03],
+            [0.625, 0.03],
+        ],
+        fade: 1,
+    },
+    // Azshara's south range, on down to Durotar's mountains: Azshara's map stops 3 world units
+    // short of Durotar's, and both tear off their edges. Out to the coast running from where
+    // Azshara's coast leaves its map to where Durotar's comes in. Twice, one under the other:
+    // its range's east end (all its base art draws, unexplored) is too short for the gap. They
+    // overlap, so neither's fade shows the paper.
+    {
+        mapID: 1447,
+        name: "Azshara's south range, on past its edge",
+        shift: [0, 6],
+        polygon: [
+            [0.085, 0.94],
+            [0.44, 0.94],
+            [0.435, 1.0],
+            [0.085, 1.0],
+        ],
+        fade: 1,
+    },
+    {
+        mapID: 1447,
+        name: "Azshara's south range, down to Durotar",
+        shift: [0, 9.5],
+        polygon: [
+            [0.085, 0.985],
+            [0.435, 0.985],
+            [0.435, 1.025],
+            [0.35, 1.025],
+            [0.35, 1.06],
+            [0.085, 1.06],
+        ],
+        fade: 1,
+    },
+    // Then its coast, over them: its south-east corner (its east coast running south, a cape,
+    // its south coast running west) carries on its coast where it leaves its map, and turns
+    // west into Durotar's, which comes in that much further west.
+    {
+        mapID: 1447,
+        name: "Azshara's coast, on to Durotar's",
+        shift: [-35.1, 6.95],
+        // (its sea out to where it fades as a zone's does, along its coast, short of its cape)
+        polygon: [
+            [0.425, 0.95],
+            [0.515, 0.95],
+            [0.515, 0.975],
+            [0.437, 0.975],
+            [0.437, 1.0],
+            [0.415, 1.06],
+            [0.35, 1.06],
+            [0.35, 1.015],
+            [0.425, 1.015],
+        ],
+        fade: 2,
+        edgeKeep: 2,
+        edgeFade: 1.5,
+    },
+    // Its south coast meets its map's torn edge right under the shore: the hatched sea of its
+    // Bay of Storms (under Temple of Arkkoran, without its islands or names), in blocks side by
+    // side, overlapping, their bottoms uneven, carry its hatching on a little below the shore, fading
+    // out.
+    {
+        mapID: 1447,
+        name: "Azshara's south coast's sea, west, from its bay",
+        shift: [-23.8, 33.2],
+        polygon: [
+            [0.44, 0.935],
+            [0.57, 0.935],
+            [0.57, 0.977],
+            [0.505, 0.957],
+            [0.44, 0.977],
+        ],
+        fade: 2,
+        sea: [0.5, 3.5],
+    },
+    {
+        mapID: 1447,
+        name: "Azshara's south coast's sea, middle, from its bay",
+        shift: [-13.6, 33.2],
+        polygon: [
+            [0.53, 0.935],
+            [0.66, 0.935],
+            [0.66, 0.977],
+            [0.595, 0.957],
+            [0.53, 0.977],
+        ],
+        fade: 2,
+        sea: [0.5, 3.5],
+    },
+    {
+        mapID: 1447,
+        name: "Azshara's south coast's sea, east, from its bay",
+        shift: [-3.4, 33.2],
+        polygon: [
+            [0.62, 0.935],
+            [0.75, 0.935],
+            [0.75, 0.977],
+            [0.685, 0.957],
+            [0.62, 0.977],
+        ],
+        fade: 2,
+        sea: [0.5, 3.5],
+    },
+
+    // South of Mount Hyjal, which its maps give up (LANDMARKS): Stonetalon's mountains,
+    // drawn like theirs (less red, between theirs and Azshara's), blocks with no road, river or
+    // label: one in each corner, and one along the top, up under Mount Hyjal's torn edge.
+    {
+        mapID: 1442,
+        name: "South of Mount Hyjal, along the top, from Stonetalon",
+        tint: [0.9, 0.97, 0.97],
+        shift: [120.3, -51.7],
+        // (0.15, 0.225 to 0.425, 0.332 on its map, moved)
+        polygon: [
+            [1.253, -0.486],
+            [1.528, -0.486],
+            [1.528, -0.379],
+            [1.253, -0.379],
+        ],
+        fade: 2,
+    },
+    {
+        mapID: 1442,
+        name: "South of Mount Hyjal, south-west, from Stonetalon",
+        tint: [0.9, 0.97, 0.97],
+        shift: [96.2, -50.7],
+        // (0.17, 0.45 to 0.33, 0.61 on its map, moved)
+        polygon: [
+            [1.052, -0.247],
+            [1.212, -0.247],
+            [1.212, -0.087],
+            [1.052, -0.087],
+        ],
+        fade: 2,
+    },
+    {
+        mapID: 1442,
+        name: "South of Mount Hyjal, north-east, from Stonetalon",
+        tint: [0.9, 0.97, 0.97],
+        shift: [61.1, -50.5],
+        // (0.7, 0.25 to 0.9, 0.385 on its map, moved: down over the south-east block's top)
+        polygon: [
+            [1.26, -0.446],
+            [1.46, -0.446],
+            [1.46, -0.31],
+            [1.26, -0.31],
+        ],
+        fade: 2,
+    },
+    {
+        mapID: 1442,
+        name: "South of Mount Hyjal, south-east, from Stonetalon",
+        tint: [0.9, 0.97, 0.97],
+        shift: [62.2, -68.6],
+        // (0.63, 0.62 to 0.89, 0.83 on its map, moved)
+        polygon: [
+            [1.2, -0.324],
+            [1.46, -0.324],
+            [1.46, -0.114],
+            [1.2, -0.114],
+        ],
+        fade: 2,
+    },
+    {
+        mapID: 1442,
+        name: "South of Mount Hyjal, north-west, from Stonetalon",
+        tint: [0.9, 0.97, 0.97],
+        shift: [62.4, -42.7],
+        // (0.48, 0.1 to 0.71, 0.34 on its map, moved)
+        polygon: [
+            [1.052, -0.487],
+            [1.282, -0.487],
+            [1.282, -0.247],
+            [1.052, -0.247],
+        ],
+        fade: 4,
+    },
+];
+
+/** A fill placed on the world, in world units: its copy's map rect (the zone's moved by its
+ * shift), its box on that map (0..1, its fade included), and how far a point is in it, 0 to 1. */
+export type PlacedFill = {
+    fill: Fill;
+    rect: Rect;
+    box: [left: number, top: number, right: number, bottom: number];
+    alpha: (u: number, v: number) => number;
+};
+
+/** The fill on its zone's map rect (normalized on the world), the world `unitsWide` by `unitsHigh`. */
+export function placeFill(fill: Fill, rect: Rect, unitsWide: number, unitsHigh: number): PlacedFill {
+    const [dx, dy] = fill.shift;
+    const moved: Rect = [rect[0] + dx / unitsWide, rect[1] + dx / unitsWide, rect[2] + dy / unitsHigh, rect[3] + dy / unitsHigh];
+    // the polygon where it lies, on the zone's map
+    const shown = placeLandmark({ ...fill, edgeKeep: -Infinity }, rect, unitsWide, unitsHigh);
+    // the copy's own edges
+    const [left, right, top, bottom] = moved.map((value, i) => value * (i < 2 ? unitsWide : unitsHigh));
+    const edgeKeep = fill.edgeKeep ?? LANDMARK_EDGE_KEEP;
+    const edgeFade = fill.edgeFade ?? LANDMARK_EDGE_FADE;
+    const toMap = (u: number, v: number): [number, number] => [(u - left) / (right - left), (v - top) / (bottom - top)];
+    const [x0, y0] = toMap(shown.box[0], shown.box[2]);
+    const [x1, y1] = toMap(shown.box[1], shown.box[3]);
+    return {
+        fill,
+        rect: moved,
+        box: [Math.max(0, x0), Math.max(0, y0), Math.min(1, x1), Math.min(1, y1)],
+        alpha: (u, v) => {
+            const toEdge = Math.min(u - left, right - u, v - top, bottom - v);
+            return shown.alpha(u, v) * smooth((toEdge - edgeKeep) / edgeFade);
+        },
+    };
+}
 
 /** A landmark placed on the world, in world units: its box (left, right, top, bottom, its
  * fade included), and how far a point is in it, 0 to 1 (with the fade toward its map's edge

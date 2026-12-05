@@ -7,6 +7,9 @@
 -- at its map's scale: land from Loch Modan's map at (512, 208), sea from Stranglethorn Vale's map at (688, 432).
 -- Tints: uiMapID -> { r, g, b } multipliers taking its colours toward the palette every zone
 -- shares (OpenMap's colour matching, Data/Forever/Grade.lua).
+-- Fills: { uiMapID, x, y, left, top, right, bottom[, r, g, b] }: a copy of the zone's art moved by
+-- (x, y) world units, shown through media/fill/<index>.png (over the copy's map) in a gap between
+-- maps, within left..right, top..bottom (0..1 on the copy's map), tinted (r, g, b) over the zone's tint.
 
 local _, ns = ...
 
@@ -769,4 +772,19 @@ Seamless.Tints = {
     [2482] = { 0.971, 1, 1 },
     [2548] = { 1, 1, 0.859 },
     [2652] = { 0.956, 1, 1 },
+}
+
+Seamless.Fills = {
+    { 1411, 0, -18.1, 0.6165, 0.1573, 0.6685, 0.2727 }, -- Durotar's coast's sea, up to Azshara's coast
+    { 1447, 0, 6, 0.0762, 0.8473, 0.4488, 0.9338 }, -- Azshara's south range, on past its edge
+    { 1447, 0, 9.5, 0.0762, 0.8459, 0.4438, 0.9474 }, -- Azshara's south range, down to Durotar
+    { 1447, -35.1, 6.95, 0.6424, 0.8315, 0.8427, 0.9944 }, -- Azshara's coast, on to Durotar's
+    { 1447, -23.8, 33.2, 0.6326, 0.4688, 0.7979, 0.5638 }, -- Azshara's south coast's sea, west, from its bay
+    { 1447, -13.6, 33.2, 0.6325, 0.4688, 0.7978, 0.5638 }, -- Azshara's south coast's sea, middle, from its bay
+    { 1447, -3.4, 33.2, 0.6324, 0.4688, 0.7977, 0.5638 }, -- Azshara's south coast's sea, east, from its bay
+    { 1442, 120.3, -51.7, 0.1313, 0.1975, 0.443, 0.3596, 0.9, 0.97, 0.97 }, -- South of Mount Hyjal, along the top, from Stonetalon
+    { 1442, 96.2, -50.7, 0.1513, 0.4228, 0.348, 0.6378, 0.9, 0.97, 0.97 }, -- South of Mount Hyjal, south-west, from Stonetalon
+    { 1442, 61.1, -50.5, 0.6813, 0.221, 0.9179, 0.4121, 0.9, 0.97, 0.97 }, -- South of Mount Hyjal, north-east, from Stonetalon
+    { 1442, 62.2, -68.6, 0.6112, 0.592, 0.9079, 0.857, 0.9, 0.97, 0.97 }, -- South of Mount Hyjal, south-east, from Stonetalon
+    { 1442, 62.4, -42.7, 0.443, 0.0453, 0.7464, 0.3953, 0.9, 0.97, 0.97 }, -- South of Mount Hyjal, north-west, from Stonetalon
 }

@@ -12,7 +12,7 @@
 // last: what these rules would cut, drawn whole by one zone's map, or given up.
 
 import { blank, type Image, sample, smooth } from "./images";
-import { LANDMARKS, type PlacedLandmark, placeLandmark } from "./landmarks";
+import { FILLS, LANDMARKS, type PlacedFill, type PlacedLandmark, placeFill, placeLandmark } from "./landmarks";
 import { type Rect, WORLD, type World } from "./world";
 
 /** OpenMap's masks of each zone: MapTerritory, MapEdge, MapZoneLand (its land, without its painted sea). */
@@ -407,4 +407,73 @@ function bilinear(values: Float32Array, width: number, height: number, x: number
     const ty = fy - y0;
     const at = (px: number, py: number) => values[py * width + px];
     return (at(x0, y0) * (1 - tx) + at(x1, y0) * tx) * (1 - ty) + (at(x0, y1) * (1 - tx) + at(x1, y1) * tx) * ty;
+}
+
+/** Each fill's mask (alpha; white), over its copy's whole map, MASK_SIZE pixels a side, and
+ * where it shows on that map (0..1: left, top, right, bottom). Not over its zone's blank
+ * parchment (`blanks`: blankMask's), so a fill draws only what its map draws (mountains, a
+ * coast), over what's under it: fills over one another add up. Out at sea, its painted sea
+ * fades out as a zone's does (SEA_KEEP, then over SEA_FADE world units from land, or the fill's
+ * `sea`: from the zones' land, in `field`, or the copy's own, its zone's in `sources` moved), never
+ * on its polygon's edge. */
+export function fillMasks(
+    world: World,
+    blanks: Map<number, Image>,
+    field: LandField,
+    sources: MaskSources,
+): { mask: Image; placed: PlacedFill }[] {
+    const worldArt = world.art(WORLD);
+    if (!worldArt) throw new Error("no art for Azeroth's map");
+    const size = MASK_SIZE;
+    return FILLS.map((fill) => {
+        const rect = world.rect(fill.mapID);
+        if (!rect) throw new Error(`${fill.name}: zone ${fill.mapID} isn't on Azeroth's map`);
+        const placed = placeFill(fill, rect, worldArt.width, worldArt.height);
+        const blankMask = blanks.get(fill.mapID);
+        if (!blankMask) throw new Error(`${fill.name}: zone ${fill.mapID} has no share`);
+        const [left, right, top, bottom] = placed.rect;
+        // how far from land, on the raster over the copy's map
+        const scale = field.scale;
+        const x0 = Math.floor(left * worldArt.width * scale);
+        const y0 = Math.floor(top * worldArt.height * scale);
+        const width = Math.ceil(right * worldArt.width * scale) - x0;
+        const height = Math.ceil(bottom * worldArt.height * scale) - y0;
+        const [seaKeep, seaFade] = fill.sea ?? [SEA_KEEP, SEA_FADE];
+        const landSource = sources.land.get(fill.mapID);
+        const copyLand = new Uint8Array(width * height);
+        for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+                const u = (x0 + x + 0.5) / scale;
+                const v = (y0 + y + 0.5) / scale;
+                const mx = (u / worldArt.width - left) / (right - left);
+                const my = (v / worldArt.height - top) / (bottom - top);
+                const ownLand = landSource ? sample(landSource, mx * landSource.width, my * landSource.height, 3) / 255 : 0;
+                copyLand[y * width + x] = ownLand >= 0.25 && placed.alpha(u, v) >= 0.5 ? 1 : 0;
+            }
+        }
+        const fromCopyLand = distanceTransform(copyLand, width, height);
+        const toLand = (u: number, v: number) => {
+            const fx = Math.floor(u * scale);
+            const fy = Math.floor(v * scale);
+            let distance = Infinity;
+            if (fx >= 0 && fy >= 0 && fx < field.width && fy < field.height) distance = field.fromLand[fy * field.width + fx];
+            const cx = fx - x0;
+            const cy = fy - y0;
+            if (cx >= 0 && cy >= 0 && cx < width && cy < height) distance = Math.min(distance, fromCopyLand[cy * width + cx]);
+            return distance / scale;
+        };
+        const mask = blank(size, size);
+        for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+                const u = (left + ((x + 0.5) / size) * (right - left)) * worldArt.width;
+                const v = (top + ((y + 0.5) / size) * (bottom - top)) * worldArt.height;
+                const p = (y * size + x) * 4;
+                mask.rgba[p] = mask.rgba[p + 1] = mask.rgba[p + 2] = 255;
+                const blankness = sample(blankMask, ((x + 0.5) / size) * blankMask.width, ((y + 0.5) / size) * blankMask.height, 3) / 255;
+                const offshore = smooth(1 - (toLand(u, v) - seaKeep) / seaFade);
+                mask.rgba[p + 3] = Math.round(255 * placed.alpha(u, v) * (1 - blankness) * offshore);
+            }
+        }
+        return { mask, placed };
+    });
 }
