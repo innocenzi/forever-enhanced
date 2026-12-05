@@ -18,6 +18,7 @@ ns.PAGES = {
     "map",
     "professions",
     "combat",
+    "chat",
     "interface",
     "palette",
 }

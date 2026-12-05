@@ -159,6 +159,7 @@ local world = {
     chatLinks = {},
     forbidden = {},
     chatFilters = {},
+    chatLineID = 0,
     chatBubbles = {},
     bubblesForbidden = false,
     target = nil,
@@ -1243,8 +1244,10 @@ end
 
 world.menuModifiers = {}
 
--- Blizzard_Menu's menu modifiers: world:OpenUnitMenu(tag) runs them on a new
--- menu and returns its entries; world:ClickMenuEntry clicks one.
+-- Blizzard_Menu's menu modifiers: world:OpenUnitMenu(tag, contextData) runs
+-- them on a new menu (contextData: what the unit menu knows of who it's
+-- about, e.g. { name, chatType } for a name clicked in chat) and returns its
+-- entries; world:ClickMenuEntry clicks one.
 Menu = {
     ModifyMenu = function(tag, callback)
         world.menuModifiers[tag] = world.menuModifiers[tag] or {}
@@ -1252,10 +1255,10 @@ Menu = {
     end,
 }
 
-function world:OpenUnitMenu(tag)
+function world:OpenUnitMenu(tag, contextData)
     local root = NewMenuDescription()
     for _, callback in ipairs(self.menuModifiers[tag] or {}) do
-        callback(nil, root, {})
+        callback(nil, root, contextData or {})
     end
     return root.children
 end
@@ -1287,6 +1290,8 @@ local templates = {
         end
     end,
     BankPanelEdgeShadowTemplate = NoOp,
+    -- An edit box with Blizzard's border.
+    InputBoxTemplate = NoOp,
     -- Its clear button (SearchBoxTemplateClearButton_OnClick): empties the
     -- box (OnTextChanged follows) and takes the keyboard from it.
     SearchBoxTemplate = function(frame)
@@ -2752,6 +2757,15 @@ function IsInGuild()
     return world.inGuild == true
 end
 
+-- world.guildMembers: the names of the guild's other members.
+world.guildMembers = {}
+
+C_GuildInfo = {
+    MemberExistsByName = function(name)
+        return world.inGuild == true and tContains(world.guildMembers, name)
+    end,
+}
+
 function IsInGroup(category)
     if category == LE_PARTY_CATEGORY_HOME then
         return world.party
@@ -3976,6 +3990,14 @@ end
 C_FriendList = {
     GetNumFriends = function()
         return #world.friends
+    end,
+    IsFriend = function(guid)
+        for _, friend in ipairs(world.friends) do
+            if friend.guid == guid then
+                return true
+            end
+        end
+        return false
     end,
     GetFriendInfoByIndex = function(index)
         local friend = world.friends[index]
@@ -5881,8 +5903,10 @@ local function ImportSlashCommands()
 end
 
 -- Chat tabs, as the client sets them up: ChatFrame1 (General) shows system
--- messages, ChatFrame2 (Combat Log) doesn't. world.prints lists ChatFrame1's
--- lines (text only); each frame's `lines` keeps { text, r, g, b, id }.
+-- messages, ChatFrame2 (Combat Log) doesn't; ChatFrame3 is a tab the player
+-- made for conversations, so what players say shows in two windows.
+-- world.prints lists ChatFrame1's lines (text only); each frame's `lines`
+-- keeps { text, r, g, b, id }.
 ChatTypeInfo = { SYSTEM = { r = 1, g = 1, b = 0, id = 1 } }
 
 local ChatFrameMethods = {}
@@ -5903,9 +5927,12 @@ local function CreateChatFrame(name, groups)
     return _G[name]
 end
 
-CHAT_FRAMES = { "ChatFrame1", "ChatFrame2" }
-DEFAULT_CHAT_FRAME = CreateChatFrame("ChatFrame1", { "SAY", "PARTY", "GUILD", "WHISPER", "SYSTEM", "LOOT" })
+local CONVERSATION_GROUPS = { "SAY", "YELL", "EMOTE", "PARTY", "RAID", "INSTANCE_CHAT", "WHISPER", "CHANNEL" }
+
+CHAT_FRAMES = { "ChatFrame1", "ChatFrame2", "ChatFrame3" }
+DEFAULT_CHAT_FRAME = CreateChatFrame("ChatFrame1", { "GUILD", "SYSTEM", "LOOT", unpack(CONVERSATION_GROUPS) })
 CreateChatFrame("ChatFrame2", { "COMBAT_XP_GAIN", "COMBAT_HONOR_GAIN" })
+CreateChatFrame("ChatFrame3", CONVERSATION_GROUPS)
 
 -- world.chatLinks: links put in the chat edit box (Shift Click on a link).
 function ChatFrameUtil.InsertLink(link)
@@ -6394,6 +6421,11 @@ local function SettingRow(setting)
         end
     end
     error("no row for setting " .. setting.name)
+end
+
+-- The settings row of the setting at `path`: its initializer.
+function world:SettingRow(path)
+    return SettingRow(self:Setting(path))
 end
 
 -- Checks (or unchecks) the option labeled `label` in the checkbox dropdown of
@@ -6932,17 +6964,55 @@ function world:Chat(text)
     return true
 end
 
--- A group chat message from `author` ("Name-Realm"); true when a filter hid it.
--- Either may be secret (world:Secret); the bubble shows the text all the same.
-function world:ReceiveChat(event, message, author)
-    self:Fire(event, message, author)
+-- The message group of a chat event, as chat windows list them
+-- (CHAT_MSG_PARTY_LEADER: "PARTY").
+local function ChatGroup(event)
+    return (event:gsub("^CHAT_MSG_", ""):gsub("_LEADER$", ""))
+end
+
+-- A chat message from `author` ("Name-Realm", or "First Surname"); true when
+-- the filters hid it. Either may be secret (world:Secret); the bubble shows
+-- the text all the same. `info` gives the event's other arguments: { guid,
+-- flags ("GM"), channel (its name), zoneChannelID, channelIndex }; each
+-- message gets the next line ID (world.chatLineID).
+-- Like the client's chat frames (ChatFrameMixin:MessageEventHandler), every
+-- chat window showing the event's group runs the filters, with the same
+-- arguments: windows that don't agree on a message are an error here.
+function world:ReceiveChat(event, message, author, info)
+    info = info or {}
+    self.chatLineID = self.chatLineID + 1
+    local arguments = {
+        message,
+        author,
+        "",
+        info.channel and (info.channelIndex or 1) .. ". " .. info.channel or "",
+        "",
+        info.flags or "",
+        info.zoneChannelID or 0,
+        info.channelIndex or 0,
+        info.channel or "",
+        0,
+        self.chatLineID,
+        info.guid or "",
+    }
+    self:Fire(event, unpack(arguments, 1, 12))
     self:ShowChatBubble(self:Reveal(message))
-    for _, filter in ipairs(self.chatFilters[event] or {}) do
-        if filter(DEFAULT_CHAT_FRAME, event, message, author) then
-            return true
+    local group, hidden = ChatGroup(event), nil
+    for _, frameName in ipairs(CHAT_FRAMES) do
+        local frame = _G[frameName]
+        if frame:ContainsMessageGroup(group) then
+            local hiddenHere = false
+            for _, filter in ipairs(self.chatFilters[event] or {}) do
+                if filter(frame, event, unpack(arguments, 1, 12)) then
+                    hiddenHere = true
+                    break
+                end
+            end
+            assert(hidden == nil or hidden == hiddenHere, "chat windows disagree on a message")
+            hidden = hiddenHere
         end
     end
-    return false
+    return hidden == true
 end
 
 -- The text a bubble shows for a chat message, as measured: links by their

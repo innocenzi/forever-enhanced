@@ -65,6 +65,7 @@ ns:RegisterLocale("enUS", {
     ["core.pages.map"] = "Map",
     ["core.pages.professions"] = "Professions",
     ["core.pages.combat"] = "Combat",
+    ["core.pages.chat"] = "Chat",
     ["core.pages.interface"] = "Interface",
     ["core.pages.palette"] = "Command palette",
 })
@@ -134,6 +135,7 @@ ns:RegisterLocale("frFR", {
     ["core.pages.map"] = "Carte",
     ["core.pages.professions"] = "Métiers",
     ["core.pages.combat"] = "Combat",
+    ["core.pages.chat"] = "Discussion",
     ["core.pages.interface"] = "Interface",
     ["core.pages.palette"] = "Palette de commandes",
 })

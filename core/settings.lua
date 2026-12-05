@@ -725,10 +725,22 @@ local function AddFeatureToggle(category, feature, label)
     end)
 
     local tooltip = L[feature:GetLocaleKey("description")]
+    local initializer
     if not feature.action then
-        return AddCheckbox(category, setting, tooltip)
+        initializer = AddCheckbox(category, setting, tooltip)
+    else
+        initializer = AddCheckboxWithButton(category, setting, tooltip, feature, feature.action)
     end
-    return AddCheckboxWithButton(category, setting, tooltip, feature, feature.action)
+    -- What the feature has to tell about itself now (feature:GetStatusText(),
+    -- text or nil) ends the tooltip, read each time it shows. The row's own
+    -- getter, not a function as tooltip: narration reads the tooltip as text.
+    if feature.GetStatusText then
+        initializer.GetTooltip = function()
+            local status = feature:IsActive() and feature:GetStatusText()
+            return status and tooltip .. "\n\n" .. status or tooltip
+        end
+    end
+    return initializer
 end
 
 local function AddFeature(category, feature)

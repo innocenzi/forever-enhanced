@@ -183,6 +183,15 @@ modules\combat\errors\locales.lua
 modules\combat\errors\spells.lua
 modules\combat\errors\editor.lua
 
+# Chat
+modules\chat\module.lua
+modules\chat\spam\feature.lua
+modules\chat\spam\locales.lua
+modules\chat\spam\keywords.lua
+modules\chat\spam\filter.lua
+modules\chat\spam\menu.lua
+modules\chat\spam\editor.lua
+
 # Interface
 modules\interface\module.lua
 modules\interface\windows\feature.lua

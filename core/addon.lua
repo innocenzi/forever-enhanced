@@ -45,6 +45,8 @@ local FeatureMixin = {
     -- OnAction(key): the button of the feature's `action` (or of a toggle setting's) was
     -- clicked in the settings panel.
     OnAction = NoOp,
+    -- GetStatusText() (optional, unset here): a line ending the tooltip of the
+    -- feature's checkbox in the settings panel while it is active, or nil.
 }
 
 function FeatureMixin:IsActive()
@@ -247,6 +249,19 @@ function ns:IsFromPlayer(sender)
         name = name .. " " .. surname
     end
     return (sender:match("^([^%-]+)") or sender) == name
+end
+
+-- A chat message's text without color, link and texture codes: a link is left
+-- as its bare name, without its brackets, as chat bubbles show it.
+function ns:StripChatCodes(text)
+    return (
+        text:gsub("|H.-|h%[(.-)%]|h", "%1")
+            :gsub("|H.-|h", "")
+            :gsub("|h", "")
+            :gsub("|c%x%x%x%x%x%x%x%x", "")
+            :gsub("|r", "")
+            :gsub("|T.-|t", "")
+    )
 end
 
 local bootListener = ns:CreateEventListener({

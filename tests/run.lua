@@ -58,6 +58,7 @@ local TEST_FILES = {
     "tests/errors_test.lua",
     "tests/swaps_test.lua",
     "tests/ranks_test.lua",
+    "tests/chat_test.lua",
     "tests/friends_test.lua",
     "tests/layers_test.lua",
     "tests/seamless_test.lua",

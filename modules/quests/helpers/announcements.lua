@@ -70,19 +70,6 @@ end
 
 -- Bubbles ---------------------------------------------------------------------
 
--- Text without color, link and texture codes, as bubbles and chat differ in
--- those: bubbles show a link as its bare name, without its brackets.
-local function StripCodes(text)
-    return (
-        text:gsub("|H.-|h%[(.-)%]|h", "%1")
-            :gsub("|H.-|h", "")
-            :gsub("|h", "")
-            :gsub("|c%x%x%x%x%x%x%x%x", "")
-            :gsub("|r", "")
-            :gsub("|T.-|t", "")
-    )
-end
-
 -- Announcements whose bubble hasn't been found yet: { text, expires }.
 local pending = {}
 -- Faded bubbles: bubble frame -> { text (shown when faded), hiddenSince (when
@@ -107,7 +94,8 @@ local function RestoreBubble(bubble)
 end
 
 local function FindPending(text)
-    local plain = StripCodes(text)
+    -- Bubbles and chat differ in color, link and texture codes.
+    local plain = ns:StripChatCodes(text)
     for index, announcement in ipairs(pending) do
         if plain:find(announcement.text, 1, true) then
             return index
@@ -162,7 +150,7 @@ watcher:SetScript("OnUpdate", UpdateBubbles)
 local function OnGroupChat(_, message, author)
     local announcement = GetAnnouncement(message)
     if announcement and not ns:IsFromPlayer(author) then
-        table.insert(pending, { text = StripCodes(announcement), expires = GetTime() + BUBBLE_WAIT_SECONDS })
+        table.insert(pending, { text = ns:StripChatCodes(announcement), expires = GetTime() + BUBBLE_WAIT_SECONDS })
         watcher:Show()
     end
 end
