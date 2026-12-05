@@ -6,9 +6,8 @@
 -- "Crafting Reagent" line is enough.
 --
 -- Tooltips whose owner rebuilds them (bags, bank, merchant, character slots)
--- follow Shift on their own; the others (chat links, action bar items) are
--- rebuilt when Shift changes, out of combat so our rebuild never runs where
--- the tooltip code meets protected frames.
+-- follow Shift on their own; core rebuilds the others (chat links, action bar
+-- items) when Shift changes (core/tooltips.lua).
 
 local _, ns = ...
 
@@ -143,36 +142,8 @@ ns:AddItemTooltipHandler(Reagents, function(tooltip, data)
     if #order > 0 then
         AddRecipes(tooltip, groups, order, playerSkillLines)
     end
-end)
-
--- Rebuilds a shown reagent tooltip nothing else rebuilds.
-local function Refresh(tooltip)
-    if not tooltip:IsShown() or not tooltip:IsTooltipType(Enum.TooltipDataType.Item) then
-        return
-    end
-    local owner = tooltip:GetOwner()
-    if tooltip.UpdateTooltip or (owner and owner.UpdateTooltip) then
-        return
-    end
-    local data = tooltip:GetPrimaryTooltipData()
-    if data and data.id and Reagents.Data[data.id] then
-        tooltip:RefreshData()
-    end
-end
-
-local listener = ns:CreateEventListener({
-    MODIFIER_STATE_CHANGED = function(_, key)
-        if (key == "LSHIFT" or key == "RSHIFT") and not InCombatLockdown() then
-            Refresh(GameTooltip)
-            Refresh(ItemRefTooltip)
-        end
+end, {
+    shift = function(data)
+        return Reagents.Data[data.id] ~= nil
     end,
 })
-
-function Tooltip:Start()
-    listener:Start()
-end
-
-function Tooltip:Stop()
-    listener:Stop()
-end
