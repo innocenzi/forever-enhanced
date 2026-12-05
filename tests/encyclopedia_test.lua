@@ -994,7 +994,9 @@ test("portraits sit in the Adventure Guide's ring, markers too, their tooltip as
     end
     assert(marker, "a marker")
     expect(marker.Ring:IsShown(), "in the ring, as the game's pins")
+    expect(not marker.Disc:IsShown(), "no quest marker's disc")
     marker:OnMouseEnter()
+    expect(not marker.Highlight:IsShown(), "nor its glow")
     equal(world.tooltip, "Silverleaf", "its name")
     expect(
         table.concat(world.tooltipLines, "\n"):find(world.L["interface.encyclopedia.pinRemove"], 1, true),
@@ -1002,7 +1004,7 @@ test("portraits sit in the Adventure Guide's ring, markers too, their tooltip as
     )
 end)
 
-test("an object giving quests is pinned with the quest's mark alone, never ringed", function(world)
+test("an object giving quests is pinned with the quest's mark in the game's quest marker, never ringed", function(world)
     Open(world)
     Encyclopedia(world):Open("object", 4001)
     world:ClickFrame(Encyclopedia(world).Places:GetRows()[1])
@@ -1014,6 +1016,9 @@ test("an object giving quests is pinned with the quest's mark alone, never ringe
     end
     assert(marker, "a marker")
     expect(marker.Mark:IsShown(), "the quest's mark")
+    equal(marker.Mark:GetAtlas(), "QuestNormal", "a quest to pick up")
+    expect(marker.Disc:IsShown(), "in the disc")
+    equal(marker.Disc:GetAtlas(), "UI-QuestPoi-QuestNumber", "Blizzard's quest marker")
     expect(not marker.Ring:IsShown() and not marker.Border:IsShown(), "unframed")
 end)
 

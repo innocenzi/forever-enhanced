@@ -12,8 +12,9 @@
 -- map closes or on a pin's Right Click; a pin's Left Click opens the entry
 -- in the encyclopedia, in the tab it was pinned from. Pinning a quest's
 -- giver (Show on map, actions/showonmap.lua), the pins bear the quest's
--- mark, name it first and open it. The map opens from our click, out of
--- combat only (the game refuses it in combat).
+-- mark, name it first and open it. A quest's mark is drawn as the game's
+-- quest markers on its map: in their disc. The map opens from our click, out
+-- of combat only (the game refuses it in combat).
 --
 -- Spawns on the world (AddWorldPoint, GetWorldPoints, GetNearestPoint, on
 -- core/world.lua's coordinates) measure distances to the player: Show on
@@ -369,14 +370,33 @@ Places.PinMixin = PinMixin
 
 -- The icon in the Adventure Guide's gold ring, as the game's boss pins.
 local PIN_ICON_SIZE = 22
+-- A quest's mark, in Blizzard's quest marker (its POI button,
+-- Blizzard_POIButton), drawn by us: its disc and the glow lighting it up
+-- under the cursor, each at its atlas's own size, as Blizzard's (the pin
+-- scales as its quest pins do). In the disc, a quest of the log bears
+-- Blizzard's own marks, made for it: in progress, or ready to turn in. The
+-- game has no "!" made for the disc: the quest's own mark, as tall as those.
+local MARKER = {
+    disc = "UI-QuestPoi-QuestNumber",
+    highlight = "UI-QuestPoi-InnerGlow",
+    inProgress = "Quest-In-Progress-Icon-yellow",
+    turnIn = "UI-QuestIcon-TurnIn-Normal",
+}
+local MARKER_MARK_SIZE = 16
 
 function PinMixin:OnLoad()
     self:UseFrameLevelType("PIN_FRAME_LEVEL_GROUP_MEMBER")
     self:SetScalingLimits(1, 1.0, 1.2)
     ns.EntryRows:CreateFramedIcon(self, PIN_ICON_SIZE)
-    -- A quest's mark stands alone, as the game's quest givers on its map:
-    -- the size of the icon it takes the place of.
-    self.markSize = PIN_ICON_SIZE
+    self.markSize = MARKER_MARK_SIZE
+    self.Disc = self:CreateTexture(nil, "BORDER")
+    self.Disc:SetPoint("CENTER")
+    self.Disc:SetAtlas(MARKER.disc, true)
+    self.Highlight = self:CreateTexture(nil, "OVERLAY")
+    self.Highlight:SetPoint("CENTER")
+    self.Highlight:SetAtlas(MARKER.highlight, true)
+    self.Highlight:SetBlendMode("ADD")
+    self.Highlight:Hide()
     self.Count = self:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     self.Count:SetPoint("BOTTOMRIGHT", 3, -3)
 end
@@ -395,10 +415,18 @@ function PinMixin:OnAcquired(record, mapID, x, y, count, quest)
     self.mapID = mapID
     self.count = count or 1
     self:SetPosition(x, y)
+    local status = quest and Encyclopedia.Available:GetQuestStatus(quest)
     if quest then
-        Describe:DrawFramedIcon(self, "quest", quest)
+        Describe:DrawFramedIcon(self, "quest", quest, nil, status)
     else
         Describe:DrawFramedIcon(self, record.kind, record, true)
+    end
+    -- A quest's mark (its giver's, or an object giving quests): in the disc.
+    self.Disc:SetShown(self.Mark:IsShown())
+    self.Highlight:Hide()
+    if status == "inLog" then
+        self.Mark:SetAtlas(C_QuestLog.IsComplete(quest.id) and MARKER.turnIn or MARKER.inProgress, true)
+        self.Mark:SetDesaturated(false)
     end
     self.Count:SetText(self.count > 1 and tostring(self.count) or "")
 end
@@ -422,6 +450,7 @@ end
 -- then the giver's in gold.
 function PinMixin:OnMouseEnter()
     local record, quest = self.record, self.quest
+    self.Highlight:SetShown(self.Disc:IsShown())
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     local r, g, b = NORMAL_FONT_COLOR:GetRGB()
     if quest then
@@ -451,5 +480,6 @@ function PinMixin:OnMouseEnter()
 end
 
 function PinMixin:OnMouseLeave()
+    self.Highlight:Hide()
     GameTooltip:Hide()
 end
