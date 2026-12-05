@@ -3,7 +3,8 @@
 -- behind its toggle:
 -- "repeats": a message its sender already sent in the last "repeatMinutes".
 -- "adverts": sales and services shouted in say and yell (a profession link, or
--- a word such as "WTS", "LFW" or "selling").
+-- a word such as "WTS", "LFW" or "selling"), and in channels too with
+-- "advertChannels" (off by default: Trade is where they belong).
 -- "players": every message of the players the player chose, from a name's
 -- menu in chat or the list's window.
 -- "words": every message holding a word or phrase the player listed.
@@ -41,6 +42,7 @@ local Spam = ns:RegisterFeature("chat", "spam", {
             requires = { repeats = true },
         },
         { key = "adverts", type = "toggle", default = true },
+        { key = "advertChannels", type = "toggle", default = false, requires = { adverts = true } },
         { key = "players", type = "toggle", default = true, action = "editPlayers" },
         { key = "words", type = "toggle", default = true, action = "editWords" },
     },

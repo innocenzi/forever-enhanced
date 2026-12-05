@@ -1,5 +1,4 @@
--- Adverts: the words and phrases that make a say or yell message one, written
--- by hand, in English and in French whatever the client's language (players of
+-- Adverts: the words and phrases that make a message one, written by hand, in English and in French whatever the client's language (players of
 -- both share a realm). Lower case, without accents (messages are folded before
 -- they're compared); each matches as whole words only ("vend" isn't found in
 -- "vendredi"). Kept short: a word people also use to talk hides conversations.

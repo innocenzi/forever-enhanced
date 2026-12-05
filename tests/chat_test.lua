@@ -1,5 +1,5 @@
--- Spam filter (chat.spam): repeated messages, adverts in say and yell, the
--- words and the players the player chose, in the chat they chose, and the
+-- Spam filter (chat.spam): repeated messages, adverts in say and yell (and in
+-- channels when asked), the words and the players the player chose, in the chat they chose, and the
 -- count of what was hidden.
 
 local SPAMMER = "Insignia Cp"
@@ -94,6 +94,19 @@ test("keeps adverts in channels, and everywhere with the option off", function(w
     expect(not Hidden(world, "CHANNEL", ADVERT, nil, { channel = "Trade", zoneChannelID = 2 }), "in Trade")
     Set(world, "adverts", false)
     expect(not Hidden(world, "YELL", "WTS [Linen Cloth] 2s each"), "yelled, option off")
+end)
+
+test("hides adverts in channels too when asked", function(world)
+    local trade = { channel = "Trade", zoneChannelID = 2 }
+    Set(world, "advertChannels", true)
+    expect(Hidden(world, "CHANNEL", ADVERT, nil, trade), "the profession advert, in Trade")
+    expect(Hidden(world, "CHANNEL", "LFW [Dawn Armor] can craft for u!", nil, trade), "a craft offered")
+    expect(Hidden(world, "CHANNEL", "Enchanting, your mats & tips /w", nil, trade), "a service")
+    expect(not Hidden(world, "CHANNEL", CHATTER, nil, trade), "a question")
+    expect(not Hidden(world, "WHISPER", "WTS [Linen Cloth] 2s each"), "whispers left alone")
+
+    Set(world, "adverts", false)
+    expect(not Hidden(world, "CHANNEL", "WTS [Linen Cloth] 2s each", nil, trade), "adverts off")
 end)
 
 -- Repeats -----------------------------------------------------------------------

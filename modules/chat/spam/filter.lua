@@ -10,8 +10,9 @@
 --   shown   when it's the player's own, or a game master's;
 --   hidden  when its sender is on the players list;
 --   shown   when its sender is a friend, a guildmate or in the group;
---   hidden  when it holds a listed word, is an advert (say and yell only), or
---           repeats what its sender sent within the last minutes.
+--   hidden  when it holds a listed word, is an advert (in say and yell, and in
+--           channels with "advertChannels"), or repeats what its sender sent
+--           within the last minutes.
 
 local _, ns = ...
 
@@ -28,8 +29,10 @@ local EVENTS = {
     emotes = { "CHAT_MSG_EMOTE" },
 }
 
--- Where players around hear sales and services: channels have one for trade.
+-- Where players around hear sales and services. Channels have one for trade:
+-- adverts stay there unless the player asks ("advertChannels").
 local ADVERT_EVENTS = { CHAT_MSG_SAY = true, CHAT_MSG_YELL = true }
+local CHANNEL_EVENT = "CHAT_MSG_CHANNEL"
 
 -- A profession's link ("[Tailoring]"): nobody links theirs but to offer it.
 local PROFESSION_LINK = "|Htrade:"
@@ -89,6 +92,14 @@ local function HasWord(plain)
     return false
 end
 
+-- Whether adverts are hidden in the chat of `event`.
+local function HidesAdvertsIn(event)
+    if not Spam.db.adverts then
+        return false
+    end
+    return ADVERT_EVENTS[event] == true or (event == CHANNEL_EVENT and Spam.db.advertChannels)
+end
+
 local function IsAdvert(message, plain)
     if message:find(PROFESSION_LINK, 1, true) then
         return true
@@ -128,7 +139,7 @@ local function IsSpam(event, message, author, flags, guid)
     if db.words and HasWord(plain) then
         return true
     end
-    if db.adverts and ADVERT_EVENTS[event] and IsAdvert(message, plain) then
+    if HidesAdvertsIn(event) and IsAdvert(message, plain) then
         return true
     end
     return db.repeats and IsRepeat(sender, plain)
