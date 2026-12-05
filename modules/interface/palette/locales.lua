@@ -34,6 +34,7 @@ ns:RegisterLocale("enUS", {
     ["interface.palette.actions.showInBags"] = "Show in bags",
     ["interface.palette.actions.use"] = "Use",
     ["interface.palette.actions.cast"] = "Cast",
+    ["interface.palette.actions.addToBar"] = "Add to action bar",
 
     ["interface.palette.plugins.commands"] = "Commands",
     ["interface.palette.plugins.commands.tooltip"] = "Finds windows and interface toggles, the game's and Forever Enhanced's.",
@@ -254,6 +255,7 @@ ns:RegisterLocale("frFR", {
     ["interface.palette.actions.showInBags"] = "Afficher dans les sacs",
     ["interface.palette.actions.use"] = "Utiliser",
     ["interface.palette.actions.cast"] = "Lancer",
+    ["interface.palette.actions.addToBar"] = "Ajouter à la barre d’actions",
 
     ["interface.palette.plugins.commands"] = "Commandes",
     ["interface.palette.plugins.commands.tooltip"] = "Trouve les fenêtres et les éléments de l’interface, ceux du jeu comme ceux de Forever Enhanced.",

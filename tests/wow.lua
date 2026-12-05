@@ -9884,8 +9884,8 @@ function ActionBarButtonEventsFrame:ForEachFrame(func)
 end
 
 -- Name: the macro name label (ActionBarActionButtonMixin:Update sets its text only).
-local function ActionButton(name, bindingAction)
-    local button = CreateFrame("CheckButton", name)
+local function ActionButton(name, bindingAction, bar)
+    local button = CreateFrame("CheckButton", name, bar)
     table.insert(ActionBarButtonEventsFrame.frames, button)
     button.protected = true
     button.bindingAction = bindingAction
@@ -9914,9 +9914,38 @@ local function UseActionButton(button)
     end
 end
 
-for i = 1, NUM_ACTION_BUTTONS do
-    ActionButton("ActionButton" .. i, "ACTIONBUTTON" .. i)
-    ActionButton("MultiBarBottomLeftButton" .. i, "MULTIACTIONBAR1BUTTON" .. i).action = 60 + i
+-- Blizzard's action bars (ActionBarMixin): each makes its 12 buttons
+-- (actionButtons, each with its `bar` and its `index`) and shows the first
+-- numButtonsShowable of them (Edit Mode's count), the empty ones hidden but
+-- while something is dragged (not modelled: the buttons stay shown). The main
+-- bar and Action Bar 2 are shown; Action Bars 3 to 8, off in Options, are
+-- hidden (world:ShowActionBar). The main bar's slots follow its page
+-- (UpdateMainBar); the others have their own.
+local function ActionBar(name, buttonPrefix, bindingPrefix, firstSlot, shown)
+    local bar = CreateFrame("Frame", name, UIParent)
+    bar.actionButtons = {}
+    bar.numButtonsShowable = NUM_ACTION_BUTTONS
+    bar:SetShown(shown)
+    for i = 1, NUM_ACTION_BUTTONS do
+        local button = ActionButton(buttonPrefix .. i, bindingPrefix .. i, bar)
+        button.bar, button.index = bar, i
+        button.action = firstSlot and firstSlot + i - 1
+        bar.actionButtons[i] = button
+    end
+end
+
+ActionBar("MainActionBar", "ActionButton", "ACTIONBUTTON", nil, true)
+ActionBar("MultiBarBottomLeft", "MultiBarBottomLeftButton", "MULTIACTIONBAR1BUTTON", 61, true)
+ActionBar("MultiBarBottomRight", "MultiBarBottomRightButton", "MULTIACTIONBAR2BUTTON", 49, false)
+ActionBar("MultiBarRight", "MultiBarRightButton", "MULTIACTIONBAR3BUTTON", 25, false)
+ActionBar("MultiBarLeft", "MultiBarLeftButton", "MULTIACTIONBAR4BUTTON", 37, false)
+ActionBar("MultiBar5", "MultiBar5Button", "MULTIACTIONBAR5BUTTON", 145, false)
+ActionBar("MultiBar6", "MultiBar6Button", "MULTIACTIONBAR6BUTTON", 157, false)
+ActionBar("MultiBar7", "MultiBar7Button", "MULTIACTIONBAR7BUTTON", 169, false)
+
+-- Shows or hides an action bar, as its checkbox in Options does.
+function world:ShowActionBar(name, shown)
+    _G[name]:SetShown(shown)
 end
 
 -- What ActionBarController does on a page or bonus bar change.

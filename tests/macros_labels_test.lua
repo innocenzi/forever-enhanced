@@ -15,7 +15,7 @@ local function NameAlphas()
 end
 
 test("hides the macro names on every action bar button", function(world)
-    equal(#ActionBarButtonEventsFrame.frames, 24, "main and bottom left bars")
+    equal(#ActionBarButtonEventsFrame.frames, 96, "the eight action bars")
     equal(NameAlphas(), "0", "hidden")
 
     world:Setting("interface.macros.labels"):SetValue(false)

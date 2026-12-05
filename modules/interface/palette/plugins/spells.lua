@@ -7,6 +7,14 @@
 -- line, the cooldown left on the right (counting down), and grey while it
 -- can't be cast (a portal without its rune). After its prefix alone, every
 -- spell, the recently cast first, then in the spellbook's order.
+--
+-- Add to action bar, among a spell's actions: the spell goes in the first
+-- empty slot of Blizzard's action bars that are shown (the main bar, then
+-- Action Bars 2 to 8), its button glowing a few seconds; with none (full
+-- bars, or another addon's), on the cursor, to drop where the player wants,
+-- as from the spellbook. Blizzard's own mark of a new spell on a bar
+-- (MarkNewActionHighlight) isn't ours to set: written from our code, its
+-- table taints the buttons clearing it.
 
 local _, ns = ...
 
@@ -16,6 +24,81 @@ local Spells = {}
 Palette.Spells = Spells
 
 local PLAYER = Enum.SpellBookSpellBank.Player
+
+-- Blizzard's action bars, in Options' order (Action Bar 1 to 8).
+local BARS = {
+    "MainActionBar",
+    "MultiBarBottomLeft",
+    "MultiBarBottomRight",
+    "MultiBarRight",
+    "MultiBarLeft",
+    "MultiBar5",
+    "MultiBar6",
+    "MultiBar7",
+}
+-- Blizzard's glow of a new spell on a bar.
+local GLOW_ATLAS = "UI-HUD-ActionBar-IconFrame-Mouseover"
+local GLOW_SECONDS = 4
+
+-- The action button glowing, until glowTimer ends.
+local glowing, glowTimer
+-- Per Blizzard action button: our glow (ns:CreatePulsingGlow).
+local glows = setmetatable({}, { __mode = "k" })
+
+local function StopGlow()
+    if glowTimer then
+        glowTimer:Cancel()
+    end
+    if glowing then
+        glows[glowing]:SetShown(false)
+    end
+    glowing, glowTimer = nil, nil
+end
+
+-- The button glows a few seconds.
+local function Glow(button)
+    StopGlow()
+    glows[button] = glows[button] or ns:CreatePulsingGlow(button, GLOW_ATLAS)
+    glows[button]:SetShown(true)
+    glowing = button
+    glowTimer = C_Timer.NewTimer(GLOW_SECONDS, StopGlow)
+end
+
+-- The first empty button of the action bars shown, or nil. Blizzard hides
+-- its empty buttons, so the bar tells which the player has: shown, and its
+-- buttons up to the count Edit Mode gives it (ActionBarMixin:UpdateShownButtons).
+local function FindEmptyButton()
+    for _, name in ipairs(BARS) do
+        local bar = _G[name]
+        if bar:IsVisible() then
+            for _, button in ipairs(bar.actionButtons) do
+                local shown = button.index <= bar.numButtonsShowable and not button:GetAttribute("statehidden")
+                if shown and button.action and not GetActionInfo(button.action) then
+                    return button
+                end
+            end
+        end
+    end
+end
+
+-- Puts the spell on an action bar, or on the cursor (see the header). Action
+-- slots can't change in combat, which closes the palette.
+function Spells:AddToBar(spellID)
+    if InCombatLockdown() then
+        return
+    end
+    local button = FindEmptyButton()
+    C_Spell.PickupSpell(spellID)
+    if button then
+        PlaceAction(button.action)
+        Glow(button)
+    end
+end
+
+-- The glow goes with the palette.
+function Spells:Disable()
+    StopGlow()
+end
 
 -- Adds the spell to `spells` once: { spellID, name, icon, group, rank }.
 local function Add(spells, seen, spellID, name, icon, group, rank)
@@ -107,7 +190,16 @@ local function Result(spell, score)
         disabled = not C_Spell.IsSpellUsable(spellID),
         score = score,
         subject = { kind = "spell", id = spellID, link = C_Spell.GetSpellLink(spellID) },
-        actions = { { id = "cast", title = ns.L["interface.palette.actions.cast"], spell = spellID } },
+        actions = {
+            { id = "cast", title = ns.L["interface.palette.actions.cast"], spell = spellID },
+            {
+                id = "bar",
+                title = ns.L["interface.palette.actions.addToBar"],
+                run = function()
+                    Spells:AddToBar(spellID)
+                end,
+            },
+        },
         OnEnter = function(row)
             GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
             GameTooltip:SetSpellByID(spellID)

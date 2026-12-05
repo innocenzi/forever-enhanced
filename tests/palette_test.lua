@@ -1450,6 +1450,85 @@ test("a spell's actions: cast, then link to chat and open in the encyclopedia", 
     equal(#world.casts, 0, "not cast")
 end)
 
+local EVASION = 5277
+
+-- Evasion's Add to action bar, from its actions.
+local function AddEvasionToBar(world)
+    Open(world)
+    world:Type("/evas")
+    world:PressKey(KEY)
+    equal(Palette(world).Actions:GetTitles()[2], world.L["interface.palette.actions.addToBar"], "after Cast")
+    world:PressKey("DOWN")
+    Enter(world)
+    expect(not IsOpen(world), "closed")
+    equal(#world.casts, 0, "not cast")
+end
+
+-- The slots of the action buttons glowing.
+local function GlowingSlots(world)
+    local glowing = {}
+    for _, texture in ipairs(world.textures) do
+        local frame = texture.atlas == "UI-HUD-ActionBar-IconFrame-Mouseover" and texture:GetParent()
+        if frame and frame:IsShown() then
+            table.insert(glowing, frame:GetParent().action)
+        end
+    end
+    return table.concat(glowing, " ")
+end
+
+local function FillSlots(world, first, last)
+    for slot = first, last do
+        world.actions[slot] = 53
+    end
+end
+
+test("Add to action bar puts a spell in the first empty slot, its button glowing", function(world)
+    FillSlots(world, 1, 2)
+    world.actions[4] = 53
+    AddEvasionToBar(world)
+    equal(world.actions[3], EVASION, "the main bar's first empty slot")
+    equal(world.cursorAction, nil, "nothing left on the cursor")
+    equal(GlowingSlots(world), "3", "its button glows")
+    world:Elapse(5)
+    equal(GlowingSlots(world), "", "for a few seconds")
+
+    AddEvasionToBar(world)
+    equal(world.actions[5], EVASION, "the next one")
+    equal(GlowingSlots(world), "5", "glowing in turn")
+    world:Setting("interface.palette.enabled"):SetValue(false)
+    equal(GlowingSlots(world), "", "the glow goes with the palette")
+end)
+
+test("Add to action bar fills the bar a stance shows", function(world)
+    world:SetBonusBar(1)
+    AddEvasionToBar(world)
+    equal(world.actions[73], EVASION, "Stealth's bar")
+    equal(world.actions[1], nil, "not the bar it replaced")
+end)
+
+test("Add to action bar keeps to the bars and buttons shown", function(world)
+    FillSlots(world, 1, 12)
+    -- Action Bar 2 down to six buttons in Edit Mode, all taken; Action Bar 3 off.
+    MultiBarBottomLeft.numButtonsShowable = 6
+    FillSlots(world, 61, 66)
+    world:ShowActionBar("MultiBarRight", true)
+    AddEvasionToBar(world)
+    equal(world.actions[25], EVASION, "Action Bar 4, the next one shown")
+    equal(world.actions[67], nil, "not a button Edit Mode leaves out")
+    equal(world.actions[49], nil, "not a hidden bar")
+end)
+
+test("Add to action bar leaves the spell on the cursor when the bars are full", function(world)
+    FillSlots(world, 1, 12)
+    FillSlots(world, 61, 72)
+    AddEvasionToBar(world)
+    equal(world.cursorAction, EVASION, "on the cursor, to drop on a slot")
+    equal(GlowingSlots(world), "", "no button glows")
+    for slot = 1, 180 do
+        expect(world.actions[slot] ~= EVASION, "no slot changed")
+    end
+end)
+
 test("a plugin's prefix can be changed while it's searched, in every search or after it", function(world)
     local panel, palette = world.ns.SettingsPanel, Palette(world)
     local prefix

@@ -169,6 +169,7 @@ end
 function Palette:OnDisable()
     self.Window:Close()
     self.Bags:Disable()
+    self.Spells:Disable()
     ns:RefreshItemButtons()
 end
 
