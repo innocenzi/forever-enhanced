@@ -417,7 +417,7 @@ test("kind filters keep dungeon, raid and elite quests, leave the others out, an
     for _, kind in ipairs({ "dungeon", "raid", "elite" }) do
         expect(FilterEntry(world, Kind(world, kind), QuestTypes(world)).isSelected(), kind .. " kept")
     end
-    for _, kind in ipairs({ "pvp", "grey", "repeatable", "holiday" }) do
+    for _, kind in ipairs({ "pvp", "grey", "repeatable", "holiday", "event", "reputation", "special" }) do
         expect(not FilterEntry(world, Kind(world, kind), QuestTypes(world)).isSelected(), kind .. " left out")
     end
 
@@ -436,6 +436,62 @@ test("kind filters keep dungeon, raid and elite quests, leave the others out, an
     equal(Listed(world), DEFAULT, "back to the defaults")
     expect(not filter.ResetButton:IsShown(), "the button gone")
 end)
+
+-- Adds a world event's quest (the Ahn'Qiraj War's), a reputation one and a
+-- special one, all given in Elwynn Forest, then opens the window on the
+-- Quests tab.
+local function OpenWithEvents(world)
+    UseData(world)
+    local data = Encyclopedia(world).Data
+    data.QUESTS = data.QUESTS
+        .. "\n"
+        .. Lines({
+            Quest(1026, "The Alliance Needs Copper Bars!", 12, "A", "n101", 1, { [17] = "365" }),
+            Quest(1027, "Your Reward has Arrived!", 12, "AH", "n102", 1, { [17] = "284" }),
+            Quest(1028, "A Donation of Wool", 12, "A", "n103", 1, { [17] = "367" }),
+        })
+    data.SORTS = Lines({
+        "81\tWarrior",
+        "161\tMage",
+        "284\tSpecial",
+        "304\tCooking",
+        "364\tDarkmoon Faire",
+        "365\tAhn'Qiraj War",
+        "366\tLunar Festival",
+        "367\tReputation",
+    })
+    Encyclopedia(world).Sources:Changed()
+    ShowTab(world)
+end
+
+test(
+    "world event, reputation and special quests are left out until their kind is listed, but in their own category",
+    function(world)
+        OpenWithEvents(world)
+        equal(Listed(world), DEFAULT, "left out by default")
+        local categories = Entry(world, world:DropdownMenu(Tab(world).ScopeDropdown), CATEGORIES).children
+        local war = "Ahn'Qiraj War " .. PARENS_TEMPLATE:format(1)
+        expect(Entry(world, categories, war).enabled, "a world event's category counted whatever the filter")
+        expect(Entry(world, categories, "Special " .. PARENS_TEMPLATE:format(1)).enabled, "Special's too")
+
+        PickFilter(world, Kind(world, "event"), QuestTypes(world))
+        expect(Listed(world):find("1026", 1, true), "a world event's quest listed")
+        expect(not Listed(world):find("1027", 1, true), "not a special one")
+        expect(not Listed(world):find("1028", 1, true), "nor a reputation one")
+        PickFilter(world, Kind(world, "reputation"), QuestTypes(world))
+        expect(Listed(world):find("1028", 1, true), "a reputation quest listed")
+        PickFilter(world, Kind(world, "special"), QuestTypes(world))
+        expect(Listed(world):find("1027", 1, true), "a special quest listed")
+        equal(Encyclopedia(world):GetCharacterStore().quests.kinds.event, true, "saved for the character")
+
+        Tab(world).FilterDropdown.ResetButton:RunScript("OnClick", "LeftButton")
+        equal(Listed(world), DEFAULT, "back to the defaults: left out again")
+
+        world:PickDropdownEntry(Tab(world).ScopeDropdown, Entry(world, categories, war))
+        equal(Listed(world), "1026", "its own category lists it")
+        expect(not FilterEntry(world, Kind(world, "event"), QuestTypes(world)).isSelected(), "world events left out")
+    end
+)
 
 test("the scope and filters are restored for the character", function(world)
     Open(world)

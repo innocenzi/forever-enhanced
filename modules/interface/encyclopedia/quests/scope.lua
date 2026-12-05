@@ -73,10 +73,11 @@ function Scope:GetIDs(catalog, scope)
     return scope.id and catalog.byZone[scope.id] or {}
 end
 
--- The kind a scope keeps whatever its filter: a holiday's category's holiday quests.
+-- The kind a scope keeps whatever its filter: its category's own (a
+-- holiday's category keeps holiday quests).
 function Scope:GetKeptKind(scope)
-    if scope.kind == "category" and Catalog:IsHoliday(scope.id) then
-        return "holiday"
+    if scope.kind == "category" then
+        return Catalog:GetCategoryKind(scope.id)
     end
 end
 

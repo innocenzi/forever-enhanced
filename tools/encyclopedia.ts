@@ -20,14 +20,17 @@
 // `dungeon` field (a quest's too) names the dungeon's AreaID. Coordinates
 // QuestieDB doesn't vouch for are left out: entrances its audit left unconverted, and
 // its synthetic continent and world areas. A quest's tags come from its zone (a dungeon,
-// raid or battleground, by the instance type of the dungeon's Map), `elite` from CMaNGOS's
-// quest type (quest_template.Type 1, of the quest it names the same) and `repeatable` from
-// QuestieDB's specialFlags (bit 0). The items its objectives need are QuestieDB's, which
-// doesn't say how many: the count is CMaNGOS's (ReqItemCount, of the quest it names the
-// same, for an item it asks for too), so Forever's own quests have none. A quest QuestieDB
-// files under a category (its zoneOrSort negative: a class, a profession, a holiday) names
-// it (SORTS, from the client's QuestSort), its zone then being its first placed starter's
-// (else ender's).
+// raid or battleground, by the instance type of the dungeon's Map), `pvp` also from
+// Wowhead's quest list (its type 41: a battleground's turn-ins in cities, world PvP),
+// `elite` from CMaNGOS's quest type (quest_template.Type 1, of the quest it names the same)
+// and `repeatable` from QuestieDB's specialFlags (bit 0). The items its objectives need are
+// QuestieDB's, which doesn't say how many: the count is CMaNGOS's (ReqItemCount, of the
+// quest it names the same, for an item it asks for too), so Forever's own quests have none.
+// A quest QuestieDB files under a category (its zoneOrSort negative: a class, a profession,
+// a holiday) names it (SORTS, from the client's QuestSort), its zone then being its first
+// placed starter's (else ender's). A few it files under a zone are a category's by their
+// name (CATEGORY_BY_NAME: the cloth donations, Reputation's; the Darkmoon Faire's coupon),
+// and keep that zone.
 // What a quest asks of the character comes from QuestieDB too: the races it is for (only
 // when some, not all, of a faction's), the quests it excludes (exclusiveTo), the quest
 // it is a breadcrumb for, the profession skill, the reputation (at least, below) and the
@@ -245,6 +248,24 @@ const INSTANCE_PVP = 3;
 
 // QuestieDB's zoneOrSort for battleground quests.
 const SORT_BATTLEGROUNDS = -25;
+// The `type` of PvP quests in Wowhead's quest list (QuestInfo 41).
+const WOWHEAD_TYPE_PVP = 41;
+
+// QuestSort IDs.
+const SORT_DARKMOON_FAIRE = 364;
+const SORT_REPUTATION = 367;
+// The quests of a category that every source files under the zone they are given in, by
+// name, nothing else telling them apart: the cloth donations for a city's reputation
+// (Forever's own cities' too) and the Darkmoon Faire's coupon. The Quests tab leaves a
+// category's quests out by its kind (quests/catalog.lua's KIND_SORTS).
+const CATEGORY_BY_NAME = new Map<string, number>([
+    ["A Donation of Wool", SORT_REPUTATION],
+    ["A Donation of Silk", SORT_REPUTATION],
+    ["A Donation of Mageweave", SORT_REPUTATION],
+    ["A Donation of Runecloth", SORT_REPUTATION],
+    ["Additional Runecloth", SORT_REPUTATION],
+    ["The Darkmoon Faire", SORT_DARKMOON_FAIRE],
+]);
 
 // CMaNGOS quest_template.Type of elite quests (QuestInfo 1).
 const QUEST_TYPE_ELITE = 1;
@@ -957,7 +978,7 @@ type Context = {
     wowheadDisplays: Map<number, number>;
     /** Where each NPC's display came from, or that it has none. */
     faces: Counts;
-    /** Wowhead's quest rewards (the dataset's quest list and quest pages). */
+    /** Wowhead's quest rewards and PvP quests (the dataset's quest list and quest pages). */
     wowheadQuests: WowheadQuests;
     /** Where each quest's item rewards came from, and how Wowhead's differ from QuestieDB's. */
     rewards: Counts;
@@ -965,8 +986,11 @@ type Context = {
     journal: Map<number, number[]>;
 };
 
-/** Wowhead's quest rewards: the items its list gives each quest, the spells each page read lists. */
-type WowheadQuests = { items: Map<number, number[]>; spells: Map<number, number[]> };
+/**
+ * Wowhead's quests: the items its list gives each quest, the spells each page read lists,
+ * and the quests its list types as PvP.
+ */
+type WowheadQuests = { items: Map<number, number[]>; spells: Map<number, number[]>; pvp: Set<number> };
 
 /** The entries written. */
 type Kept = { items: Set<number>; quests: Set<number>; npcs: Set<number>; objects: Set<number> };
@@ -1542,8 +1566,13 @@ function questLines(
         } else if (instance === INSTANCE_RAID) {
             tags.push("raid");
         }
+        // A battleground's, or one Wowhead types as PvP: those given outside a battleground
+        // (its turn-ins in cities, world PvP) are filed under the zone they are given in.
         if (instance === INSTANCE_PVP || area === SORT_BATTLEGROUNDS) {
             tags.push("pvp");
+        } else if (ctx.wowheadQuests.pvp.has(id)) {
+            tags.push("pvp");
+            count(counted, "pvp by Wowhead's type alone");
         }
         // CMaNGOS's quest type, when CMaNGOS names it the same, but for case and punctuation
         // ("Wanted:  \"Hogger\""), not one Forever's ID reused.
@@ -1572,7 +1601,15 @@ function questLines(
         const endObjects = idList(kept.objects, quest.endObjects, dropped, "objects");
         // A quest QuestieDB files under a category (a class, a profession, a holiday) is
         // where the first of its starters (else enders) placed on a map is.
-        const category = area !== undefined && area < 0 && sortNames.has(-area) ? -area : undefined;
+        // One it files under a zone though it is a category's (CATEGORY_BY_NAME) keeps that zone.
+        const named = area !== undefined && area > 0 ? CATEGORY_BY_NAME.get(quest.name ?? "") : undefined;
+        if (named !== undefined) {
+            if (!sortNames.has(named)) {
+                throw new Error(`quest ${id} (${quest.name}): no QuestSort ${named} to file it under`);
+            }
+            count(counted, "filed under a category by name");
+        }
+        const category = area !== undefined && area < 0 && sortNames.has(-area) ? -area : named;
         const npcZone = (npc: number) => places.npcs.get(npc)?.zone;
         const objectZone = (object: number) => places.objects.get(object)?.zone;
         const zone =
@@ -2066,9 +2103,12 @@ if (import.meta.main) {
     }
     // Its quest rewards: the items of every quest its list has, the spells of each quest
     // page read (`bun run wowhead quests` reads both).
-    const wowheadQuests: WowheadQuests = { items: new Map(), spells: new Map() };
+    const wowheadQuests: WowheadQuests = { items: new Map(), spells: new Map(), pvp: new Set() };
     for (const [id, row] of wowheadData.quests) {
         wowheadQuests.items.set(id, rewardItems(row));
+        if (row.type === WOWHEAD_TYPE_PVP) {
+            wowheadQuests.pvp.add(id);
+        }
     }
     for (const [id, page] of foundPages(wowheadData, "quest")) {
         if (page.rewards) {

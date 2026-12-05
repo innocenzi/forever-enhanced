@@ -6,8 +6,8 @@
 --          the current zone again) or "category" (`id` its SORTS ID)
 --   show   { [status] = true }: the statuses listed (Available alone by default)
 --   kinds  { [kind] = true }: the kinds of quests listed (dungeon, raid and
---          elite ones by default; PvP, low-level, repeatable and holiday
---          ones left out)
+--          elite ones by default; PvP, low-level, repeatable, holiday,
+--          world event, reputation and special ones left out)
 --   sort   "status" (sections by status) or "level" (one list by level)
 --   everyStep  true: every step of quest chains listed; false (the
 --          default): a chain listed as its first step listed (query.lua)
@@ -25,7 +25,7 @@ QuestsTab.State = State
 -- The statuses, in the order of their sections (available.lua's).
 State.STATUSES = { "available", "inLog", "notYet", "completed", "never" }
 -- The kinds of quests the filter keeps or leaves out, as it lists them.
-State.KINDS = { "dungeon", "raid", "elite", "pvp", "grey", "repeatable", "holiday" }
+State.KINDS = { "dungeon", "raid", "elite", "pvp", "grey", "repeatable", "holiday", "event", "reputation", "special" }
 State.SORTS = { "status", "level" }
 
 local DEFAULT_SHOW = { available = true }

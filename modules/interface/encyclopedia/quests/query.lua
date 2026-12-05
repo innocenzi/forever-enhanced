@@ -10,10 +10,11 @@
 -- catalog. It keeps quests as the other filters do: a step whose quest
 -- before it isn't found is listed.
 --
--- Kinds: a quest tagged dungeon, raid, elite, PvP or repeatable, a holiday's
--- (its category), or a low-level one (grey for the player, the game's
--- UnitQuestTrivialLevelRange) is listed only while its kind is; a holiday's
--- category shown as the scope keeps its holiday quests.
+-- Kinds: a quest tagged dungeon, raid, elite, PvP or repeatable, one whose
+-- category is of a kind (Catalog:GetCategoryKind: a holiday's, a world
+-- event's, Reputation's, Special's), or a low-level one (grey for the
+-- player, the game's UnitQuestTrivialLevelRange) is listed only while its
+-- kind is; such a category shown as the scope keeps its own quests.
 --
 -- Chains (unless the filter lists every step): a quest not available yet or
 -- never is folded into the quest it waits for when that one is listed too
@@ -106,7 +107,7 @@ local function IsTrivial(snapshot, quest)
 end
 
 -- Whether the kind filters keep the quest; `ignore`: a kind kept whatever
--- its filter ("holiday", for a holiday's category).
+-- its filter (a category's own: "holiday", for a holiday's category).
 local function PassesKinds(snapshot, quest, kinds, ignore)
     local tags = quest.tags
     if tags then
@@ -116,7 +117,8 @@ local function PassesKinds(snapshot, quest, kinds, ignore)
             end
         end
     end
-    if not kinds.holiday and ignore ~= "holiday" and Catalog:IsHoliday(quest.categoryID) then
+    local categoryKind = Catalog:GetCategoryKind(quest.categoryID)
+    if categoryKind and categoryKind ~= ignore and not kinds[categoryKind] then
         return false
     end
     if not kinds.grey and IsTrivial(snapshot, quest) then
@@ -473,29 +475,30 @@ end
 -- keep, chains folded as that scope's pass folds them (a quest of a cycle
 -- counted folded, though the pass lists the one closing it): { everywhere,
 -- zones = { [mapID] = count }, categories = { [sortID] = count } }; a
--- holiday's category counts its holiday quests. `filters`: Collect's, its
--- `ignore` unread (the search counting too). Each quest is read once, then
--- the quests it waits for.
+-- category of a kind (a holiday's) counts its own quests. `filters`:
+-- Collect's, its `ignore` unread (the search counting too). Each quest is
+-- read once, then the quests it waits for.
 -- Measured over the generated database (5,964 quests, every status and kind
 -- shown, statuses already found; desktop Lua 5.4): 6 ms folded, 3.4 ms
 -- with every step, as the scope menu opens.
 function Query:Count(catalog, snapshot, filters)
     local counts = { everywhere = 0, zones = {}, categories = {} }
     local completed, statuses = snapshot.player.completed, snapshot.statuses
-    -- { [questID] = true }: kept by the filters; for a holiday's category's
-    -- quests, also whatever the Holiday quests filter.
-    local kept, keptInHoliday = {}, {}
+    -- { [questID] = true }: kept by the filters; for the quests of a
+    -- category of a kind (a holiday's), also whatever that kind's filter.
+    local kept, keptInOwn = {}, {}
     for _, id in ipairs(catalog.ids) do
         local quest = catalog.quests[id]
         if filters.show[self:GetStatus(snapshot, quest)] then
             kept[id] = Passes(catalog, snapshot, quest, filters)
-            if Catalog:IsHoliday(quest.categoryID) then
-                keptInHoliday[id] = Passes(catalog, snapshot, quest, filters, "holiday")
+            local categoryKind = Catalog:GetCategoryKind(quest.categoryID)
+            if categoryKind then
+                keptInOwn[id] = Passes(catalog, snapshot, quest, filters, categoryKind)
             end
         end
     end
     local plain = { catalog = catalog, kept = kept }
-    local holiday = { catalog = catalog, kept = keptInHoliday }
+    local own = { catalog = catalog, kept = keptInOwn }
     for _, id in ipairs(catalog.ids) do
         local quest = catalog.quests[id]
         local status = self:GetStatus(snapshot, quest)
@@ -514,7 +517,7 @@ function Query:Count(catalog, snapshot, filters)
             end
             local category = quest.categoryID
             if category then
-                local context = Catalog:IsHoliday(category) and holiday or plain
+                local context = Catalog:GetCategoryKind(category) and own or plain
                 if context.kept[id] then
                     context.categoryID = category
                     if not (folds and FirstMissing(quest, completed, statuses, IsKeptInCategory, context)) then

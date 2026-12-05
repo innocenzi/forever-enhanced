@@ -43,6 +43,10 @@ local TABLES = { "QUESTS", "NPCS", "OBJECTS", "ITEMS", "NAMES", "SORTS" }
 
 -- SORTS IDs of categories: a class's (its class ID), a profession's, a
 -- holiday's. The others (Camping, Special, Reputation...) are of no group.
+-- KIND_SORTS: the categories whose quests are a kind of the Quest types
+-- filter (state.lua's KINDS): a holiday's, a world event's (Ahn'Qiraj War,
+-- Invasion, Nightmare Incursions), Reputation's (commendation signets, cloth
+-- donations) and Special's.
 local CLASS_SORTS = { [81] = 1, [141] = 2, [261] = 3, [162] = 4, [262] = 5, [82] = 7, [161] = 8, [61] = 9, [263] = 11 }
 local PROFESSION_SORTS = {
     [24] = true,
@@ -55,7 +59,17 @@ local PROFESSION_SORTS = {
     [304] = true,
     [324] = true,
 }
-local HOLIDAY_SORTS = { [22] = true, [364] = true, [366] = true, [369] = true }
+local KIND_SORTS = {
+    [22] = "holiday",
+    [364] = "holiday",
+    [366] = "holiday",
+    [369] = "holiday",
+    [365] = "event",
+    [368] = "event",
+    [641] = "event",
+    [367] = "reputation",
+    [284] = "special",
+}
 
 -- Every quest in short shares its kind.
 local QUEST = { __index = { kind = "quest" } }
@@ -250,7 +264,7 @@ local function ReadCategories(built)
             classID = classID,
             group = classID and "class"
                 or PROFESSION_SORTS[id] and "profession"
-                or HOLIDAY_SORTS[id] and "holiday"
+                or KIND_SORTS[id] == "holiday" and "holiday"
                 or "other",
         }
     end
@@ -397,9 +411,11 @@ function Catalog:Free()
     end
 end
 
--- A category's group is a holiday's (the Holiday quests filter).
-function Catalog:IsHoliday(sortID)
-    return HOLIDAY_SORTS[sortID] == true
+-- The kind a category's quests are of ("holiday", "event", "reputation" or
+-- "special": the Quest types filter's), nil for the others' and for no
+-- category.
+function Catalog:GetCategoryKind(sortID)
+    return KIND_SORTS[sortID]
 end
 
 -- The giver's spawns as world points (Places:AddWorldPoint's), read once;

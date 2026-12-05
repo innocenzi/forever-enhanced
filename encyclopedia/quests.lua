@@ -1359,8 +1359,8 @@ Encyclopedia.Data.QUESTS = [==[
 1654	The Test of Righteousness	22	20	A	n6181	n6181	Using Jordan's Weapon Notes, find some Whitestone Oak Lumber, Bailor's Refined Ore Shipment, Jordan's Smithing Hammer, and a Kor Gem, and return them to Jordan Stilwell in Ironforge.	6895:1,6993:1,6994:1,7083:1		1653	1806		1426			141		1806	2	5
 1655	Bailor's Ore Shipment	22	20	A	n6241	n6241	Bring Jordan's Ore Shipment to Bailor Stonehand in Loch Modan.	6992:1				6993	1432	elite,repeatable		141			2	5
 1656	A Task Unfinished	5	1	H	n6775	n6747	Bring the Bundle of Furs to Innkeeper Kauth in Bloodhoof Village.					159,4540	1412
-1657	Stinking Up Southshore	60	25	H	n15197	n15197	Toss three Forsaken Stink Bombs into the heart of Southshore in Hillsbrad, and return to Darkcaller Yanka at the Wickerman Festival in Tirisfal Glade.					20557	1420			22
-1658	Crashing the Wickerman Festival	60	25	A	n15199	n15199	Locate the Forsaken's Wickerman Festival in Tirisfal Glade. Return to Sergeant Hartman in Southshore once you've done so.					20557	1424			22
+1657	Stinking Up Southshore	60	25	H	n15197	n15197	Toss three Forsaken Stink Bombs into the heart of Southshore in Hillsbrad, and return to Darkcaller Yanka at the Wickerman Festival in Tirisfal Glade.					20557	1420	pvp		22
+1658	Crashing the Wickerman Festival	60	25	A	n15199	n15199	Locate the Forsaken's Wickerman Festival in Tirisfal Glade. Return to Sergeant Hartman in Southshore once you've done so.					20557	1424	pvp		22
 1661	The Tome of Nobility	40	40	A	n6171	n6171	Speak to Duthorian Rall in Stormwind.						1453			141	13819,33388		2	5
 1665	Bartleby's Mug	10	10	A	n6090	n6089	Bring Bartleby's Mug to Burlguard			1640	1666		1453			81	71,355,7386	1666	1
 1666	Marshal Haggard	10	10	A	n6089	n294	Speak with Marshal Haggard.			1665	1667		1453			81		1667	1
@@ -2439,9 +2439,9 @@ Encyclopedia.Data.QUESTS = [==[
 5307	Corruption	60	50	AH	n11193	n11193	Find the Black Guard Swordsmith in Stratholme and destroy him. Recover the Insignia of the Black Guard and return to Seril Scourgebane.	13350:1				12825	1452			121	17039						164:250
 5321	The Sleeper Has Awakened	20	17	A	n11218	n11219	Escort Kerlonian Evershade to Liladris Moonriver at Maestra's Post in Ashenvale.					15205,15206,15207,270014	1439
 5341	Barov Family Fortune	60	52	H	n11022	n11022	Venture to the Scholomance and recover the Barov family fortune. Four deeds make up this fortune: The Deed to Caer Darrow; The Deed to Brill; The Deed to Tarren Mill; and The Deed to Southshore. Return to Alexi Barov when you have completed this task.	13448:1,13450:1,13451:1,13471:1			5342		1422	dungeon	2057			5342
-5342	The Last Barov	60	52	H	n11022	n11022	Travel to Chillwind Camp - Alliance territory - and assassinate Weldon Barov. Take his head and return to Alexi Barov.\n\nBe warned, Weldon will probably be well protected by Alliance scum.	13469:1		5341		14022	1422	elite
+5342	The Last Barov	60	52	H	n11022	n11022	Travel to Chillwind Camp - Alliance territory - and assassinate Weldon Barov. Take his head and return to Alexi Barov.\n\nBe warned, Weldon will probably be well protected by Alliance scum.	13469:1		5341		14022	1422	pvp,elite
 5343	Barov Family Fortune	60	52	A	n11023	n11023	Venture to the Scholomance and recover the Barov family fortune. Four deeds make up this fortune: The Deed to Caer Darrow; The Deed to Brill; The Deed to Tarren Mill; and The Deed to Southshore. Return to Weldon Barov when you have completed this task.	13448:1,13450:1,13451:1,13471:1			5344		1422	dungeon	2057			5344
-5344	The Last Barov	60	52	A	n11023	n11023	Travel to the Bulwark - Horde territory - and assassinate Alexi Barov. Take his head and return to Weldon Barov.\n\nBe warned, Alexi will probably be well protected by Horde filth.	13470:1		5343		14023	1422	elite
+5344	The Last Barov	60	52	A	n11023	n11023	Travel to the Bulwark - Horde territory - and assassinate Alexi Barov. Take his head and return to Weldon Barov.\n\nBe warned, Alexi will probably be well protected by Horde filth.	13470:1		5343		14023	1422	pvp,elite
 5361	Family Tree	35	32	H	n10537	n11259	Deliver Cliffwatcher Longhorn Report to Nataka Longhorn at Ghost Walker Post in Desolace.						1441
 5381	Hand of Iruxos	38	32	H	n11624	n11624	Retrieve the Demon Box from Thunder Axe Fortress, and return it, along with the Demon Pick to Taiga Wisemane in Shadowprey Village.\n	13542:1			5581		1443					5581
 5382	Doctor Theolen Krastinov, the Butcher	60	55	AH	n11216	n11216	Find Doctor Theolen Krastinov inside the Scholomance. Destroy him, then burn the Remains of Eva Sarkhoff and the Remains of Lucien Sarkhoff. Return to Eva Sarkhoff when the task is complete.\n				5515		1422	dungeon	2057			5515
@@ -3054,58 +3054,58 @@ Encyclopedia.Data.QUESTS = [==[
 7786	Thunderaan the Windseeker	60	60	AH	n14347	n14347	To free Thunderaan the Windseeker from his prison, you must present the right and left halves of the Bindings of the Windseeker, 10 bars of Elementium, and the Essence of the Firelord to Highlord Demitrian in Silithus.	17771:10,18563:1,18564:1,19017:1		7785	7787		1451			344		7787
 7787	Rise, Thunderfury!	60	60	AH	i19018	n14347	Present the Dormant Wind Kissed Blade to Highlord Demitrian.			7786		19019	1451			344
 7790	River Ends	57	53	AH	n270191	o668183	Look for the cause of the Skyborne struggle along Thondroril River.				8152		1423					8152
-7791	A Donation of Wool	60	12	A	n14722	n14722		2592:60					1453					7795
-7792	A Donation of Wool	60	12	A	n14725	n14725		2592:60					1457					7800
-7793	A Donation of Silk	60	26	A	n14722	n14722		4306:60					1453					7795
-7794	A Donation of Mageweave	60	40	A	n14722	n14722		4338:60					1453					7795
-7795	A Donation of Runecloth	60	50	A	n14722	n14722		14047:60	7791,7793,7794		7796		1453					7796
-7796	Additional Runecloth	60	50	A	n14722	n14722		14047:20		7795			1453	repeatable
-7798	A Donation of Silk	60	26	A	n14725	n14725		4306:60					1457					7800
-7799	A Donation of Mageweave	60	40	A	n14725	n14725		4338:60					1457					7800
-7800	A Donation of Runecloth	60	50	A	n14725	n14725		14047:60	7792,7798,7799		7801		1457					7801
-7801	Additional Runecloth	60	50	A	n14725	n14725		14047:20		7800			1457	repeatable
-7802	A Donation of Wool	60	12	A	n14723	n14723		2592:60					1455					7805
-7803	A Donation of Silk	60	26	A	n14723	n14723		4306:60					1455					7805
-7804	A Donation of Mageweave	60	40	A	n14723	n14723		4338:60					1455					7805
-7805	A Donation of Runecloth	60	50	A	n14723	n14723		14047:60	7802,7803,7804		7806		1455					7806
-7806	Additional Runecloth	60	50	A	n14723	n14723		14047:20		7805			1455	repeatable
-7807	A Donation of Wool	60	12	A	n14724	n14724		2592:60					1455					7811
-7808	A Donation of Silk	60	26	A	n14724	n14724		4306:60					1455					7811
-7809	A Donation of Mageweave	60	40	A	n14724	n14724		4338:60					1455					7811
-7810	Arena Master	55	1	AH	i18706	n14508	Speak with Short John Mithril in the Stranglethorn Arena.				7838		1434					7838
-7811	A Donation of Runecloth	60	50	A	n14724	n14724		14047:60	7807,7808,7809		7812		1455					7812
-7812	Additional Runecloth	60	50	A	n14724	n14724		14047:20		7811			1455	repeatable
-7813	A Donation of Wool	60	12	H	n14729	n14729		2592:60					1458					7818
-7814	A Donation of Silk	60	26	H	n14729	n14729		4306:60					1458					7818
+7791	A Donation of Wool	60	12	A	n14722	n14722		2592:60					1453			367		7795
+7792	A Donation of Wool	60	12	A	n14725	n14725		2592:60					1457			367		7800
+7793	A Donation of Silk	60	26	A	n14722	n14722		4306:60					1453			367		7795
+7794	A Donation of Mageweave	60	40	A	n14722	n14722		4338:60					1453			367		7795
+7795	A Donation of Runecloth	60	50	A	n14722	n14722		14047:60	7791,7793,7794		7796		1453			367		7796
+7796	Additional Runecloth	60	50	A	n14722	n14722		14047:20		7795			1453	repeatable		367
+7798	A Donation of Silk	60	26	A	n14725	n14725		4306:60					1457			367		7800
+7799	A Donation of Mageweave	60	40	A	n14725	n14725		4338:60					1457			367		7800
+7800	A Donation of Runecloth	60	50	A	n14725	n14725		14047:60	7792,7798,7799		7801		1457			367		7801
+7801	Additional Runecloth	60	50	A	n14725	n14725		14047:20		7800			1457	repeatable		367
+7802	A Donation of Wool	60	12	A	n14723	n14723		2592:60					1455			367		7805
+7803	A Donation of Silk	60	26	A	n14723	n14723		4306:60					1455			367		7805
+7804	A Donation of Mageweave	60	40	A	n14723	n14723		4338:60					1455			367		7805
+7805	A Donation of Runecloth	60	50	A	n14723	n14723		14047:60	7802,7803,7804		7806		1455			367		7806
+7806	Additional Runecloth	60	50	A	n14723	n14723		14047:20		7805			1455	repeatable		367
+7807	A Donation of Wool	60	12	A	n14724	n14724		2592:60					1455			367		7811
+7808	A Donation of Silk	60	26	A	n14724	n14724		4306:60					1455			367		7811
+7809	A Donation of Mageweave	60	40	A	n14724	n14724		4338:60					1455			367		7811
+7810	Arena Master	55	1	AH	i18706	n14508	Speak with Short John Mithril in the Stranglethorn Arena.				7838		1434	pvp				7838
+7811	A Donation of Runecloth	60	50	A	n14724	n14724		14047:60	7807,7808,7809		7812		1455			367		7812
+7812	Additional Runecloth	60	50	A	n14724	n14724		14047:20		7811			1455	repeatable		367
+7813	A Donation of Wool	60	12	H	n14729	n14729		2592:60					1458			367		7818
+7814	A Donation of Silk	60	26	H	n14729	n14729		4306:60					1458			367		7818
 7815	Snapjaws, Mon!	50	44	H	n14740	n14740	Katoom the Angler at Revantusk Village in the Hinterlands wants you to kill 15 Saltwater Snapjaw turtles. Return to him when you have completed this task.					19022	1425
 7816	Gammerita, Mon!	48	44	H	n14740	n14740	Katoom the Angler at Revantusk Village in the Hinterlands wants you to kill Gammerita and retrieve Katoom's Best Lure from her corpse.\n\nKatoom mentioned that Gammerita hangs out on the coast with the other turtles.	19023:1					1425	elite
-7817	A Donation of Mageweave	60	40	H	n14729	n14729		4338:60					1458					7818
-7818	A Donation of Runecloth	60	50	H	n14729	n14729		14047:60	7813,7814,7817		7819		1458					7819
-7819	Additional Runecloth	60	50	H	n14729	n14729		14047:20		7818			1458	repeatable
-7820	A Donation of Wool	60	12	H	n14728	n14728		2592:60					1456					7823
-7821	A Donation of Silk	60	26	H	n14728	n14728		4306:60					1456					7823
-7822	A Donation of Mageweave	60	40	H	n14728	n14728		4338:60					1456					7823
-7823	A Donation of Runecloth	60	50	H	n14728	n14728		14047:60	7820,7821,7822		7825		1456					7825
-7824	A Donation of Runecloth	60	50	H	n14726	n14726		14047:60	7826,7827,7831		7832		1454					7832
-7825	Additional Runecloth	60	50	H	n14728	n14728		14047:20		7823			1456	repeatable
-7826	A Donation of Wool	60	12	H	n14726	n14726		2592:60					1454					7824
-7827	A Donation of Silk	60	26	H	n14726	n14726		4306:60					1454					7824
+7817	A Donation of Mageweave	60	40	H	n14729	n14729		4338:60					1458			367		7818
+7818	A Donation of Runecloth	60	50	H	n14729	n14729		14047:60	7813,7814,7817		7819		1458			367		7819
+7819	Additional Runecloth	60	50	H	n14729	n14729		14047:20		7818			1458	repeatable		367
+7820	A Donation of Wool	60	12	H	n14728	n14728		2592:60					1456			367		7823
+7821	A Donation of Silk	60	26	H	n14728	n14728		4306:60					1456			367		7823
+7822	A Donation of Mageweave	60	40	H	n14728	n14728		4338:60					1456			367		7823
+7823	A Donation of Runecloth	60	50	H	n14728	n14728		14047:60	7820,7821,7822		7825		1456			367		7825
+7824	A Donation of Runecloth	60	50	H	n14726	n14726		14047:60	7826,7827,7831		7832		1454			367		7832
+7825	Additional Runecloth	60	50	H	n14728	n14728		14047:20		7823			1456	repeatable		367
+7826	A Donation of Wool	60	12	H	n14726	n14726		2592:60					1454			367		7824
+7827	A Donation of Silk	60	26	H	n14726	n14726		4306:60					1454			367		7824
 7828	Stalking the Stalkers	48	44	H	n14741	n14741	Huntsman Markhor at Revantusk Village in the Hinterlands wants you to kill 10 Silvermane Stalkers and 10 Silvermane Howlers. Return to him once the task is complete.\n\nMarkhor mentioned that the wolves hide in the wilds of the Hinterlands.						1425
 7829	Hunt the Savages	48	44	H	n14741	n14741	Huntsman Markhor at Revantusk Village in the Hinterlands wants you to kill 20 Savage Owlbeasts. Return to him once the task is complete.\n\nMarkhor mentioned that the Savage Owlbeasts occupy the wilds of the Hinterlands.						1425
 7830	Avenging the Fallen	48	44	H	n14741	n14741	Huntsman Markhor at Revantusk Village in the Hinterlands wants you to kill a Razorbeak Skylord and retrieve its Skylord Plume. Return to him once the task is complete.\n\nMarkhor mentioned that the Razorbeak Skylord are a rare breed that tend to occupy the wilds of the Hinterlands.	19025:1					1425
-7831	A Donation of Mageweave	60	40	H	n14726	n14726		4338:60					1454					7824
-7832	Additional Runecloth	60	50	H	n14726	n14726		14047:20		7824			1454	repeatable
-7833	A Donation of Wool	60	12	H	n14727	n14727		2592:60					1454					7836
-7834	A Donation of Silk	60	26	H	n14727	n14727		4306:60					1454					7836
-7835	A Donation of Mageweave	60	40	H	n14727	n14727		4338:60					1454					7836
-7836	A Donation of Runecloth	60	50	H	n14727	n14727		14047:60	7833,7834,7835		7837		1454					7837
-7837	Additional Runecloth	60	50	H	n14727	n14727		14047:20		7836			1454	repeatable
+7831	A Donation of Mageweave	60	40	H	n14726	n14726		4338:60					1454			367		7824
+7832	Additional Runecloth	60	50	H	n14726	n14726		14047:20		7824			1454	repeatable		367
+7833	A Donation of Wool	60	12	H	n14727	n14727		2592:60					1454			367		7836
+7834	A Donation of Silk	60	26	H	n14727	n14727		4306:60					1454			367		7836
+7835	A Donation of Mageweave	60	40	H	n14727	n14727		4338:60					1454			367		7836
+7836	A Donation of Runecloth	60	50	H	n14727	n14727		14047:60	7833,7834,7835		7837		1454			367		7837
+7837	Additional Runecloth	60	50	H	n14727	n14727		14047:20		7836			1454	repeatable		367
 7838	Arena Grandmaster	55	1	AH	n14508	n14508		18706:12		7810		19024	1434	repeatable
 7839	Vilebranch Hooligans	48	44	H	n14737	n14737	Smith Slagtree at Revantusk Village in the Hinterlands wants you to find Slagtree's Lost Tools. Return to him once this task is complete.\n\nYou recall Smith Slagtree mentioning that the tools might be at one of the Vilebranch temples in the northeastern region of the Hinterlands. You should also check Skulk Rock.	19033:1					1425
 7840	Lard Lost His Lunch	49	44	H	n14731	n14731	Lard at Revantusk Village in the Hinterlands wants you to find Lard's Lunch. Return to him when this task is complete.\n\nLard mentioned that he left it on the island to the north. Watch out for Vilebranch trolls.	19034:1				19035,287074	1425
-7841	Message to the Wildhammer	48	44	H	n14738	n14738	Otho Moji'ko at Revantusk Village in the Hinterlands wants you to slaughter 15 Highvale Outrunners, 15 Highvale Scouts, 15 Highvale Marksman and 15 Highvale Rangers. Return to him when this task is complete.\n\nYou can find the Highvale high elves at the Quel'Danil Lodge in the northwestern region of the Hinterlands.				7842		1425					7842
-7842	Another Message to the Wildhammer	48	44	H	n14738	n14738	Otho Moji'ko at Revantusk Village in the Hinterlands wants you to bring him 10 Long Elegant Feathers from the gryphons that inhabit the Hinterlands. Return to him once this task is complete.\n\nGryphons are known to inhabit every region of the Hinterlands.	4589:10		7841	7843		1425					7843
-7843	The Final Message to the Wildhammer	50	44	H	n14738	n14738	Otho Moji'ko at Revantusk Village in the Hinterlands wants you to travel to Aerie Peak in the western region of the Hinterlands and place the Final Message to the Wildhammer by the well in the center of town. Return to him once this task is complete.\n\nBeware of angry Wildhammer dwarves and unruly members of the Alliance.			7842		19119	1425
+7841	Message to the Wildhammer	48	44	H	n14738	n14738	Otho Moji'ko at Revantusk Village in the Hinterlands wants you to slaughter 15 Highvale Outrunners, 15 Highvale Scouts, 15 Highvale Marksman and 15 Highvale Rangers. Return to him when this task is complete.\n\nYou can find the Highvale high elves at the Quel'Danil Lodge in the northwestern region of the Hinterlands.				7842		1425	pvp				7842
+7842	Another Message to the Wildhammer	48	44	H	n14738	n14738	Otho Moji'ko at Revantusk Village in the Hinterlands wants you to bring him 10 Long Elegant Feathers from the gryphons that inhabit the Hinterlands. Return to him once this task is complete.\n\nGryphons are known to inhabit every region of the Hinterlands.	4589:10		7841	7843		1425	pvp				7843
+7843	The Final Message to the Wildhammer	50	44	H	n14738	n14738	Otho Moji'ko at Revantusk Village in the Hinterlands wants you to travel to Aerie Peak in the western region of the Hinterlands and place the Final Message to the Wildhammer by the well in the center of town. Return to him once this task is complete.\n\nBeware of angry Wildhammer dwarves and unruly members of the Alliance.			7842		19119	1425	pvp
 7844	Cannibalistic Cousins	48	44	H	n14739	n14739	Mystic Yayo'jin at Revantusk Village in the Hinterlands wants you to kill 30 Vilebranch Scalpers and 15 Vilebranch Soothsayers. Return to her when this task is complete.\n\nYayo'jin indicated that these trolls could be found near the Shaol'watha and Agol'watha temples in the north by northeastern region of the Hinterlands.						1425
 7845	Kidnapped Elder Torntusk!	51	46	H	n14736	n14757	Primal Torntusk at Revantusk Village in the Hinterlands wants you to rescue her mate, Elder Torntusk, from Jintha'alor.\n\nYou have been told that he is being held prisoner atop Jintha'alor, the Vilebranch capital city located in the southern region of the Hinterlands.				7846		1425	elite				7846
 7846	Recover the Key!	51	46	H	n14757	n14757	Elder Torntusk at Jintha'alor wants you to kill Hitah'ya the Keeper to get the Shackle Key to his bindings. Return to Elder Torntusk when you have recovered the key.	19064:1		7845	7847		1425	elite				7847
@@ -3145,10 +3145,10 @@ Encyclopedia.Data.QUESTS = [==[
 7901	Soft Bushy Tails	60	20	AH	n14829	n14829		4582:5					1429	repeatable		364									909:1700
 7902	Vibrant Plumes	60	30	AH	n14829	n14829		5117:5					1429	repeatable		364									909:2500
 7903	Evil Bat Eyes	60	40	AH	n14829	n14829		11404:10					1429	repeatable		364									909:5500
-7905	The Darkmoon Faire	60	6	A	n14842	n14828	Deliver the Free Ticket Voucher to Gelvas Grimgate, located inside the Darkmoon Faire carnival.						1455
+7905	The Darkmoon Faire	60	6	A	n14842	n14828	Deliver the Free Ticket Voucher to Gelvas Grimgate, located inside the Darkmoon Faire carnival.						1455			364
 7907	Darkmoon Beast Deck	55	1	AH	i19228	n14847	Return the Beast Deck to the Darkmoon Faire when it comes to town.	19228:1				19288	1412	repeatable		364
 7921	Talismans of Merit	25	20	A	n14733	n14733	You obtained a Silverwing Talisman of Merit for your last task, talk to me again, and you gain your reward.	19213:1					1460	pvp,repeatable
-7926	The Darkmoon Faire	60	6	H	n14843	n14828	Deliver the Free Ticket Voucher to Gelvas Grimgate, located inside the Darkmoon Faire carnival.						1454
+7926	The Darkmoon Faire	60	6	H	n14843	n14828	Deliver the Free Ticket Voucher to Gelvas Grimgate, located inside the Darkmoon Faire carnival.						1454			364
 7927	Darkmoon Portals Deck	55	1	AH	i19277	n14847	Return the Portals Deck to the Darkmoon Faire when it comes to town.	19277:1				19290	1412	repeatable		364
 7928	Darkmoon Warlords Deck	55	1	AH	i19257	n14847	Return the Warlords Deck to the Darkmoon Faire when it comes to town.	19257:1				19287	1412	repeatable		364
 7929	Darkmoon Elementals Deck	55	1	AH	i19267	n14847	Return the Elementals Deck to the Darkmoon Faire when it comes to town.	19267:1				19289	1412	repeatable		364
@@ -3343,7 +3343,7 @@ Encyclopedia.Data.QUESTS = [==[
 8319	Encrypted Twilight Texts	60	57	AH	n15306	n15306		20404:10		8318			1451	repeatable
 8320	Twilight Geolords	60	60	AH	n15270	n15270	Kill 10 Twilight Geolords, then return to Huum Wildmane in Cenarion Hold.				8321		1451					8321
 8321	Vyral the Vile	60	60	AH	n15270	n15270	Bring Vyral's Signet Ring to Huum Wildmane in Cenarion Hold.	20466:1		8320		20649,20650	1451
-8322	Rotten Eggs	60	30	H	n15197	o180570	Place the Rotten Eggs in the main brew keg located inside the Southshore Inn.				8409		1420			22		8409
+8322	Rotten Eggs	60	30	H	n15197	o180570	Place the Rotten Eggs in the main brew keg located inside the Southshore Inn.				8409		1420	pvp		22		8409
 8323	True Believers	59	54	AH	n15194	n15194	Hermit Ortell wants you to bring him 10 Encrypted Twilight Texts	20404:10		8279	8324		1451					8324
 8324	Still Believing	59	54	AH	n15194	n15194		20404:10		8323			1451	repeatable
 8331	Aurel Goldleaf	60	60	AH	n15270	n15282	Speak with Aurel Goldleaf in Cenarion Hold.				8332		1451	elite				8332				8332		609:3000
@@ -3370,13 +3370,13 @@ Encyclopedia.Data.QUESTS = [==[
 8364	Abyssal Scepters	60	60	AH	n15306	n15306		20515:3		8352		20602	1451	repeatable										609:21000
 8365	Pirate Hats Ahoy!	45	40	AH	n15165	n15165	Haughty Modiste wants you to collect 20 Southsea Pirate Hats and return them to her at Steamwheedle Port in Tanaris.	20519:20					1446
 8366	Southsea Shakedown	45	40	AH	n7882	n7882	Security Chief Bilgewhizzle of Steamwheedle Port in Tanaris wants you to kill 10 Southsea Pirates, 10 Southsea Freebooters, 10 Southsea Dock Workers and 10 Southsea Swashbucklers.					20640,20641	1446
-8367	For Great Honor	60	51	H	n15350	n15350	Bring 3 Alterac Valley Marks of Honor, 3 Arathi Basin Marks of Honor and 3 Warsong Gulch Marks of Honor to a Horde Warbringer outside the battlegrounds.	20558:3,20559:3,20560:3			8388		1454					8388
+8367	For Great Honor	60	51	H	n15350	n15350	Bring 3 Alterac Valley Marks of Honor, 3 Arathi Basin Marks of Honor and 3 Warsong Gulch Marks of Honor to a Horde Warbringer outside the battlegrounds.	20558:3,20559:3,20560:3			8388		1454	pvp				8388
 8368	Battle of Warsong Gulch	19	10	H	n15350	n15350	Bring 3 Warsong Marks of Honor to a Horde Warbringer outside the battlegrounds.	20558:3					1460	pvp				8389,8431,8432,8433,8434,8435			8426,8427,8428,8429,8430					19
 8369	Invaders of Alterac Valley	60	51	H	n15350	n15350	Bring 3 Alterac Valley Marks of Honor to a Horde Warbringer outside the battlegrounds.	20560:3					1459	pvp				8387
 8370	Conquering Arathi Basin	29	20	H	n15350	n15350	Bring 3 Arathi Basin Mark of Honor to a Horde Warbringer outside the battlegrounds.	20559:3					1461	pvp				8390,8440,8441,8442,8443			8436,8437,8438,8439					29
-8371	Concerted Efforts	60	51	A	n15351	n15351	Bring 3 Alterac Valley Mark of Honor, 3 Arathi Basin Mark of Honor and 3 Warsong Gulch Mark of Honor to an Alliance Brigadier General outside the battlegrounds.	20558:3,20559:3,20560:3			8385		1455					8385
+8371	Concerted Efforts	60	51	A	n15351	n15351	Bring 3 Alterac Valley Mark of Honor, 3 Arathi Basin Mark of Honor and 3 Warsong Gulch Mark of Honor to an Alliance Brigadier General outside the battlegrounds.	20558:3,20559:3,20560:3			8385		1455	pvp				8385
 8372	Fight for Warsong Gulch	19	10	A	n15351	n15351	Bring 3 Warsong Gulch Marks of Honor to an Alliance Brigadier General outside the battlegrounds.	20558:3					1460	pvp				8386,8404,8405,8406,8407,8408			8399,8400,8401,8402,8403					19
-8373	The Power of Pine	60	25	A	n15199	n15199	Use a Stink Bomb Cleaner to remove any Forsaken Stink Bomb that's been dropped on Southshore. Return to Sergeant Hartman in Southshore when you're done.					20557	1424			22
+8373	The Power of Pine	60	25	A	n15199	n15199	Use a Stink Bomb Cleaner to remove any Forsaken Stink Bomb that's been dropped on Southshore. Return to Sergeant Hartman in Southshore when you're done.					20557	1424	pvp		22
 8374	Claiming Arathi Basin	29	20	A	n15351	n15351	Bring 3 Arathi Basin Marks of Honor to an Alliance Brigadier General outside the battlegrounds.	20559:3					1461	pvp				8384,8391,8392,8397,8398			8393,8394,8395,8396					29
 8375	Remember Alterac Valley!	60	51	A	n15351	n15351	Bring 3 Alterac Valley Marks of Honor to an Alliance Brigadier General outside the battlegrounds.	20560:3					1459	pvp				8383
 8376	Armaments of War	60	58	A	n15183	n15183				8315		20700,20711	1451						2
@@ -3388,10 +3388,10 @@ Encyclopedia.Data.QUESTS = [==[
 8382	Armaments of War	60	58	AH	n15183	n15183				8315		20704,20714	1451						1024
 8383	Remember Alterac Valley!	60	51	A	n15351	n15351		20560:3		8375			1459	pvp,repeatable
 8384	Claiming Arathi Basin	29	20	A	n15351	n15351	Bring 3 Arathi Basin Marks of Honor to an Alliance Brigadier General outside the battlegrounds.	20559:3		8374			1461	pvp,repeatable												29
-8385	Concerted Efforts	60	51	A	n15351	n15351		20558:3,20559:3,20560:3		8371			1455	repeatable
+8385	Concerted Efforts	60	51	A	n15351	n15351		20558:3,20559:3,20560:3		8371			1455	pvp,repeatable
 8386	Fight for Warsong Gulch	19	10	A	n15351	n15351		20558:3		8372			1460	pvp,repeatable												19
 8387	Invaders of Alterac Valley	60	51	H	n15350	n15350		20560:3		8369			1459	pvp,repeatable
-8388	For Great Honor	60	51	H	n15350	n15350		20558:3,20559:3,20560:3		8367			1454	repeatable
+8388	For Great Honor	60	51	H	n15350	n15350		20558:3,20559:3,20560:3		8367			1454	pvp,repeatable
 8389	Battle of Warsong Gulch	19	10	H	n15350	n15350		20558:3		8368			1460	pvp,repeatable												19
 8390	Conquering Arathi Basin	29	20	H	n15350	n15350		20559:3		8370			1461	pvp,repeatable												29
 8391	Claiming Arathi Basin	39	30	A	n15351	n15351		20559:3		8374,8393			1461	pvp,repeatable												39
@@ -3412,7 +3412,7 @@ Encyclopedia.Data.QUESTS = [==[
 8406	Fight for Warsong Gulch	49	40	A	n15351	n15351		20558:3		8372,8399,8400,8401			1460	pvp,repeatable												49
 8407	Fight for Warsong Gulch	59	50	A	n15351	n15351		20558:3		8372,8399,8400,8401,8402			1460	pvp,repeatable												59
 8408	Fight for Warsong Gulch	60	60	A	n15351	n15351		20558:3		8372,8399,8400,8401,8402,8403			1460	pvp,repeatable
-8409	Ruined Kegs	60	30	H	o180570	n15197	Return to Darkcaller Yanka at the Wickerman Festival in Tirisfal Glade.			8322		20557	1424			22
+8409	Ruined Kegs	60	30	H	o180570	n15197	Return to Darkcaller Yanka at the Wickerman Festival in Tirisfal Glade.			8322		20557	1424	pvp		22
 8410	Elemental Mastery	50	50	H	n3032,n13417	n6176	Collect a sample of air, fire, earth and water for Bath'rah the Windwatcher.	7067:1,7068:1,7069:1,7070:1			8412		1456			82		8412	64		8411
 8411	Mastering the Elements	50	50	H	n6176	n6176	Bring the elements earth, air, fire and water to Bath'rah the Windwatcher.	7067:1,7068:1,7069:1,7070:1			8412		1416			82		8412	64		8410
 8412	Spirit Totem	52	50	H	n6176	n6176	Bring the pieces for the spirit totem to Bath'rah the Windwatcher.	20610:8,20611:8		8410,8411	8413		1416			82		8413	64
@@ -4178,10 +4178,10 @@ Encyclopedia.Data.QUESTS = [==[
 9389	Flickering Flames in the Eastern Kingdoms	25	1	AH	n16817,n16818	n16788	Visit the bonfires within Hillsbrad Foothills, Silverpine Forest, Westfall, and the Wetlands, then speak with the Festival Flamekeeper.					23211,23326,23327,23435	1438			369
 9415	Report to Marshal Bluewall	60	1	A	n17082	n17080	Speak with Marshal Bluewall at the Alliance encampment near Hive'Zora.						1451
 9416	Report to General Kirika	60	1	H	n17081	n17079	Speak with General Kirika at the Horde encampment near Hive'Regal.						1451
-9419	Scouring the Desert	60	1	A	n17080	n17080	Find and deliver Silithyst to the Silithyst Extractor, then speak with Marshal Bluewall at the Alliance encampment near Hive'Zora.					13444,13446	1451
-9422	Scouring the Desert	60	1	H	n17079	n17079	Find and deliver Silithyst to the Silithyst Extractor then speak with General Kirika at the Horde encampment near Hive'Regal.					13444,13446	1451
-9664	Establishing New Outposts	60	55	A	n17069	n17069	Capture Crown Guard Tower, Eastwall Tower, Northpass Tower and Plaguewood Tower in the Eastern Plaguelands, then return to Emmisary Whitebeard at Light's Hope Chapel.						1423
-9665	Bolstering Our Defenses	60	55	H	n17072	n17072	Capture Crown Guard Tower, Eastwall Tower, Northpass Tower and Plaguewood Tower in the Eastern Plaguelands, then return to Emmisary Gormok at Light's Hope Chapel.						1423
+9419	Scouring the Desert	60	1	A	n17080	n17080	Find and deliver Silithyst to the Silithyst Extractor, then speak with Marshal Bluewall at the Alliance encampment near Hive'Zora.					13444,13446	1451	pvp
+9422	Scouring the Desert	60	1	H	n17079	n17079	Find and deliver Silithyst to the Silithyst Extractor then speak with General Kirika at the Horde encampment near Hive'Regal.					13444,13446	1451	pvp
+9664	Establishing New Outposts	60	55	A	n17069	n17069	Capture Crown Guard Tower, Eastwall Tower, Northpass Tower and Plaguewood Tower in the Eastern Plaguelands, then return to Emmisary Whitebeard at Light's Hope Chapel.						1423	pvp
+9665	Bolstering Our Defenses	60	55	H	n17072	n17072	Capture Crown Guard Tower, Eastwall Tower, Northpass Tower and Plaguewood Tower in the Eastern Plaguelands, then return to Emmisary Gormok at Light's Hope Chapel.						1423	pvp
 60860	Your Reward has Arrived!	60	1	AH	n5111,n6735,n6740,n6741,n6746,n6929	n5111,n6735,n6740,n6741,n6746,n6929							1455			284					60870
 60870	A Special Gift	60	1	AH	n17249	n17249							1434			284					60860
 65593	Hearts of the Lovers	20	20	H	n5693	n5675	Bring the hearts of Avelina Lilly and Isaac Pearson to Carendin Halgar in the Temple of the Damned.	190179,190180		1472	65597		1458			61		65597	256		1507
@@ -5601,7 +5601,7 @@ Encyclopedia.Data.QUESTS = [==[
 97263	Your Package Has Arrived	2	1	A	o660964	n258098	Deliver Eldrun's misplaced package.						1455
 97264	Shardtooth Pulling	58	55	H	n11718	n11718	Remove 12 Elder Shardtooth from nearby areas, then return to Sarna Brownhorn.						1452					97404
 97265	Hate the Hatefury	33	28	H	n268705	n268705	Defeat a variety of Hatefury satyr at Sargeron in Desolace and then return to Aka'rai in Shadowprey Village.					277514,277515	1443
-97270	Brawl at the Maul	60	55	AH		n14395	Speak with Griniblix the Spectator above the Maul in Dire Maul.
+97270	Brawl at the Maul	60	55	AH		n14395	Speak with Griniblix the Spectator above the Maul in Dire Maul.							pvp
 97275	Whuut's the Rush	15	9	H	n3347	n11046	Give Yelmak's Potion to Whuut.			97242		929,3385	1454
 97277	Grund and Gozwin	6	4	A	n2756	n2756	Find Grund and Gozwin's camp in the hills to the northwest. Recover Gozwin's Mechanic's Log and kill the Snow Leopard Prowler.	277976				277977	1426
 97279	Wayward Weapons	2	1	H	n3143	n3159	Collect 6 Abandoned Training Weapons, then return to Kzan Thornslash in the Den.	277653					1411
@@ -5836,28 +5836,28 @@ Encyclopedia.Data.QUESTS = [==[
 98815	Highland Hides	28	24	A	n2094	n2094	Return 4 Thicket Raptor Hides to James Halloran, the tanner, in Menethil Harbor.	284845		484			1437	dungeon	16732
 98823	Earthen Echo	31	24	H	n9087	n259118	Bring the Titan Relic to Muln Earthfury at the Skywatcher Plateau in northwest Mulgore.			95664		271719,271766,271767	1437	dungeon	16732
 98824	Prehistoric Prism	31	24	A	n1077	n5387	Bring the Titan Relic to High Explorer Magellas in Ironforge's Hall of Explorers.			95810		271716,271766,271767	1437	dungeon	16732
-98887	Conflict at Darkspear Islands	39	30	H	n15350	n15350	Bring 3 Darkspear Islands Marks of Honor to a Horde Warbringer outside the battlegrounds.	274895					2524					98888,98890,98892,98894			98889,98891,98893					39
-98888	Conflict at Darkspear Islands	39	30	H	n15350	n15350		274895		98887,98889,98891,98893			2524	repeatable												39
-98889	Conflict at Darkspear Islands	49	40	H	n15350	n15350	Bring 3 Darkspear Islands Marks of Honor to a Horde Warbringer outside the battlegrounds.	274895					2524					98888,98890,98892,98894			98887,98891,98893					49
-98890	Conflict at Darkspear Islands	49	40	H	n15350	n15350		274895		98887,98889,98891,98893			2524	repeatable												49
-98891	Conflict at Darkspear Islands	59	50	H	n15350	n15350	Bring 3 Darkspear Islands Marks of Honor to a Horde Warbringer outside the battlegrounds.	274895					2524					98888,98890,98892,98894			98887,98889,98893					59
-98892	Conflict at Darkspear Islands	59	50	H	n15350	n15350		274895		98887,98889,98891,98893			2524	repeatable												59
-98893	Conflict at Darkspear Islands	60	60	H	n15350	n15350	Bring 3 Darkspear Islands Marks of Honor to a Horde Warbringer outside the battlegrounds.	274895					2524					98888,98890,98892,98894			98887,98889,98891
-98894	Conflict at Darkspear Islands	60	60	H	n15350	n15350		274895		98887,98889,98891,98893			2524	repeatable
-98895	Darkspear Islands Clash	39	30	A	n15351	n15351	Bring 3 Darkspear Islands Marks of Honor to an Alliance Brigadier General outside the battlegrounds.	274895					2524					98896,98898,98900,98902			98897,98899,98901					39
-98896	Darkspear Islands Clash	39	30	A	n15351	n15351		274895		98895,98897,98899,98901			2524	repeatable												39
-98897	Darkspear Islands Clash	49	40	A	n15351	n15351	Bring 3 Darkspear Islands Marks of Honor to an Alliance Brigadier General outside the battlegrounds.	274895					2524					98896,98898,98900,98902			98895,98899,98901					49
-98898	Darkspear Islands Clash	49	40	A	n15351	n15351		274895		98895,98897,98899,98901			2524	repeatable												49
-98899	Darkspear Islands Clash	59	50	A	n15351	n15351	Bring 3 Darkspear Islands Marks of Honor to an Alliance Brigadier General outside the battlegrounds.	274895					2524					98896,98898,98900,98902			98895,98897,98901					59
-98900	Darkspear Islands Clash	59	50	A	n15351	n15351		274895		98895,98897,98899,98901			2524	repeatable												59
-98901	Darkspear Islands Clash	60	60	A	n15351	n15351	Bring 3 Darkspear Islands Marks of Honor to an Alliance Brigadier General outside the battlegrounds.	274895					2524					98896,98898,98900,98902			98895,98897,98899
-98902	Darkspear Islands Clash	60	60	A	n15351	n15351		274895		98895,98897,98899,98901			2524	repeatable
-98903	The Battle for Darkspear Islands!	39	30	A	n275273	n275273	Win a Darkspear Islands battleground and return back to Brelinda McFarry at Northwatch Hold.						2524								98904,98905					39
-98904	The Battle for Darkspear Islands!	49	40	A	n275273	n275273	Win a Darkspear Islands battleground and return back to Brelinda McFarry at Northwatch Hold.						2524								98903,98905					49
-98905	The Battle for Darkspear Islands!	60	50	A	n275273	n275273	Win a Darkspear Islands battleground and return back to Brelinda McFarry at Northwatch Hold.						2524								98903,98904
-98906	The Battle for Darkspear Islands!	39	30	H	n275276	n275276	Win a Darkspear Islands battleground and return back to Nizook Boof at The Merchant Coast.						2524								98907,98908					39
-98907	The Battle for Darkspear Islands!	49	40	H	n275276	n275276	Win a Darkspear Islands battleground and return back to Nizook Boof at The Merchant Coast.						2524								98906,98908					49
-98908	The Battle for Darkspear Islands!	60	50	H	n275276	n275276	Win a Darkspear Islands battleground and return back to Nizook Boof at The Merchant Coast.						2524								98906,98907
+98887	Conflict at Darkspear Islands	39	30	H	n15350	n15350	Bring 3 Darkspear Islands Marks of Honor to a Horde Warbringer outside the battlegrounds.	274895					2524	pvp				98888,98890,98892,98894			98889,98891,98893					39
+98888	Conflict at Darkspear Islands	39	30	H	n15350	n15350		274895		98887,98889,98891,98893			2524	pvp,repeatable												39
+98889	Conflict at Darkspear Islands	49	40	H	n15350	n15350	Bring 3 Darkspear Islands Marks of Honor to a Horde Warbringer outside the battlegrounds.	274895					2524	pvp				98888,98890,98892,98894			98887,98891,98893					49
+98890	Conflict at Darkspear Islands	49	40	H	n15350	n15350		274895		98887,98889,98891,98893			2524	pvp,repeatable												49
+98891	Conflict at Darkspear Islands	59	50	H	n15350	n15350	Bring 3 Darkspear Islands Marks of Honor to a Horde Warbringer outside the battlegrounds.	274895					2524	pvp				98888,98890,98892,98894			98887,98889,98893					59
+98892	Conflict at Darkspear Islands	59	50	H	n15350	n15350		274895		98887,98889,98891,98893			2524	pvp,repeatable												59
+98893	Conflict at Darkspear Islands	60	60	H	n15350	n15350	Bring 3 Darkspear Islands Marks of Honor to a Horde Warbringer outside the battlegrounds.	274895					2524	pvp				98888,98890,98892,98894			98887,98889,98891
+98894	Conflict at Darkspear Islands	60	60	H	n15350	n15350		274895		98887,98889,98891,98893			2524	pvp,repeatable
+98895	Darkspear Islands Clash	39	30	A	n15351	n15351	Bring 3 Darkspear Islands Marks of Honor to an Alliance Brigadier General outside the battlegrounds.	274895					2524	pvp				98896,98898,98900,98902			98897,98899,98901					39
+98896	Darkspear Islands Clash	39	30	A	n15351	n15351		274895		98895,98897,98899,98901			2524	pvp,repeatable												39
+98897	Darkspear Islands Clash	49	40	A	n15351	n15351	Bring 3 Darkspear Islands Marks of Honor to an Alliance Brigadier General outside the battlegrounds.	274895					2524	pvp				98896,98898,98900,98902			98895,98899,98901					49
+98898	Darkspear Islands Clash	49	40	A	n15351	n15351		274895		98895,98897,98899,98901			2524	pvp,repeatable												49
+98899	Darkspear Islands Clash	59	50	A	n15351	n15351	Bring 3 Darkspear Islands Marks of Honor to an Alliance Brigadier General outside the battlegrounds.	274895					2524	pvp				98896,98898,98900,98902			98895,98897,98901					59
+98900	Darkspear Islands Clash	59	50	A	n15351	n15351		274895		98895,98897,98899,98901			2524	pvp,repeatable												59
+98901	Darkspear Islands Clash	60	60	A	n15351	n15351	Bring 3 Darkspear Islands Marks of Honor to an Alliance Brigadier General outside the battlegrounds.	274895					2524	pvp				98896,98898,98900,98902			98895,98897,98899
+98902	Darkspear Islands Clash	60	60	A	n15351	n15351		274895		98895,98897,98899,98901			2524	pvp,repeatable
+98903	The Battle for Darkspear Islands!	39	30	A	n275273	n275273	Win a Darkspear Islands battleground and return back to Brelinda McFarry at Northwatch Hold.						2524	pvp							98904,98905					39
+98904	The Battle for Darkspear Islands!	49	40	A	n275273	n275273	Win a Darkspear Islands battleground and return back to Brelinda McFarry at Northwatch Hold.						2524	pvp							98903,98905					49
+98905	The Battle for Darkspear Islands!	60	50	A	n275273	n275273	Win a Darkspear Islands battleground and return back to Brelinda McFarry at Northwatch Hold.						2524	pvp							98903,98904
+98906	The Battle for Darkspear Islands!	39	30	H	n275276	n275276	Win a Darkspear Islands battleground and return back to Nizook Boof at The Merchant Coast.						2524	pvp							98907,98908					39
+98907	The Battle for Darkspear Islands!	49	40	H	n275276	n275276	Win a Darkspear Islands battleground and return back to Nizook Boof at The Merchant Coast.						2524	pvp							98906,98908					49
+98908	The Battle for Darkspear Islands!	60	50	H	n275276	n275276	Win a Darkspear Islands battleground and return back to Nizook Boof at The Merchant Coast.						2524	pvp							98906,98907
 98911	Darkspear's Standard Care Package	49	40	H	n263570	n263570						285172	2524											2798:3000		49
 99046	The Lost Runner	9	4	A	n2081	n275683	Search for Sentinel Eralya Leafshadow on the road leading to the Oracle Glade.				99047		1438					99047				99047
 99047	Not Dead Yet	9	4	A	n275683	n6094	Seek aid from Byancie in Dolanaar for Sentinel Eralya Leafshadow.				99050		1438					99050
@@ -5894,16 +5894,16 @@ Encyclopedia.Data.QUESTS = [==[
 99161	Rime's Wrath	8	5	A	n1253	n1253	Kill Avala and retrieve its core.	286325		99160		286737	1426
 99162	Treacherous Cold	8	5	A	n1253	n1253	Collect the rifles of fallen mountaineers.	286358,286359,286360		99159			1426
 99187	The Reliquary of Tyr	58	50	H	n276110	n276110	Travel to Blackmaw Hold in Kalimdor, and recover the Reliquary of Tyr.	286415				286408	1420			141			2
-99191	A Donation of Wool	60	12	A	n276170	n276170		2592					1416					99194
-99192	A Donation of Silk	60	26	A	n276170	n276170		4306					1416					99194
-99193	A Donation of Mageweave	60	40	A	n276170	n276170		4338					1416					99194
+99191	A Donation of Wool	60	12	A	n276170	n276170		2592					1416			367		99194
+99192	A Donation of Silk	60	26	A	n276170	n276170		4306					1416			367		99194
+99193	A Donation of Mageweave	60	40	A	n276170	n276170		4338					1416			367		99194
 99194	A Donation of Runecloth	60	50	A	n276170	n276170		14047	99191,99192,99193		99195		1416					99195
-99195	Additional Runecloth	60	50	A	n276170	n276170		14047		99194			1416	repeatable
-99196	A Donation of Wool	60	12	H	n276171	n276171		2592					1412					99199
-99197	A Donation of Silk	60	26	H	n276171	n276171		4306					1412					99199
-99198	A Donation of Mageweave	60	40	H	n276171	n276171		4338					1412					99199
-99199	A Donation of Runecloth	60	50	A	n276171	n276171		14047	99196,99197,99198		99195		1412					99195,99200
-99200	Additional Runecloth	60	50	A	n276171	n276171		14047		99199			1412	repeatable
+99195	Additional Runecloth	60	50	A	n276170	n276170		14047		99194			1416	repeatable		367
+99196	A Donation of Wool	60	12	H	n276171	n276171		2592					1412			367		99199
+99197	A Donation of Silk	60	26	H	n276171	n276171		4306					1412			367		99199
+99198	A Donation of Mageweave	60	40	H	n276171	n276171		4338					1412			367		99199
+99199	A Donation of Runecloth	60	50	A	n276171	n276171		14047	99196,99197,99198		99195		1412			367		99195,99200
+99200	Additional Runecloth	60	50	A	n276171	n276171		14047		99199			1412	repeatable		367
 99201	Swift as the Wind	60	60	H	n7953	n7952	Learn the Journeyman Riding skill from Xar'ti.						1454							128
 99202	Swift as the Wind	60	60	H	n3690	n3685	Learn the Journeyman Riding skill from Kar Stormsinger.						1412							32
 99203	Swift as the Wind	60	60	AH	n265756	n265756	Learn the Journeyman Riding skill from Genn Fairweather.						2521							12884901888
@@ -5922,7 +5922,7 @@ Encyclopedia.Data.QUESTS = [==[
 99216	An Epic Ride	60	60	AH	n265756	n265756	Inspect the armored riding striders to choose your epic mount.					269671,269678,274933	2521							12884901888
 99217	An Epic Ride	60	60	H	n3685	n3685	Inspect the armored riding kodos to choose your epic mount.					18793,18794,18795	1412							32
 99218	An Epic Ride	60	60	H	n7952	n7952	Inspect the armored riding raptors to choose your epic mount.					18788,18789,18790	1411							128
-99233	Brawl at the Maul	60	55	AH		n14395	Speak with Griniblix the Spectator above the Maul in Dire Maul.
+99233	Brawl at the Maul	60	55	AH		n14395	Speak with Griniblix the Spectator above the Maul in Dire Maul.							pvp
 99257	A Heart of Crystal	43	35	AH	n255486	n255486	Slay a Decrepit Pylon Protector for their Depleted Crystal Heart and bring it to Historian Biraxas within the temple of Shen'dralas.	286647		93394	99258		2652					99258
 99258	Mana Mania	43	35	AH	n255486	n255486	Throw the Depleted Crystal Heart into an Unstable Mana Rift. Return to Historian Biraxas within the temple of Shen'dralas with proof of success or failure.			99257			2652
 99260	Fillion's Mission	10	5	A	n253285	n252475	Speak with Elaadrin Evengale in Valanaar.			92850	92840		2521					92840
