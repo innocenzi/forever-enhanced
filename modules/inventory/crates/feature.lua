@@ -15,5 +15,5 @@ local _, ns = ...
 
 ns:RegisterFeature("inventory", "crates", {
     page = "bags",
-    order = 6,
+    order = 7,
 })

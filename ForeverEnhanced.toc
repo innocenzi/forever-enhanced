@@ -51,6 +51,10 @@ modules\inventory\locking\tooltip.lua
 modules\inventory\stacks\feature.lua
 modules\inventory\stacks\locales.lua
 modules\inventory\stacks\buttons.lua
+modules\inventory\unusable\feature.lua
+modules\inventory\unusable\locales.lua
+modules\inventory\unusable\usability.lua
+modules\inventory\unusable\buttons.lua
 modules\inventory\slots\feature.lua
 modules\inventory\slots\locales.lua
 modules\inventory\slots\store.lua

@@ -48,7 +48,7 @@ end
 
 local Cheapest = ns:RegisterFeature("inventory", "cheapest", {
     page = "bags",
-    order = 5,
+    order = 6,
     enabledByDefault = false,
     settings = {
         { key = "onlyWhenFull", type = "toggle", default = true },

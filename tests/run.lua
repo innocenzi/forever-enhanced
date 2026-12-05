@@ -41,6 +41,7 @@ local TEST_FILES = {
     "tests/auction_test.lua",
     "tests/cheapest_test.lua",
     "tests/stacks_test.lua",
+    "tests/unusable_test.lua",
     "tests/crates_test.lua",
     "tests/food_test.lua",
     "tests/windows_test.lua",
