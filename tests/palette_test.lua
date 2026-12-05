@@ -1032,7 +1032,8 @@ end)
 
 -- A few trainers and services on Elwynn Forest (map 1, continent 0: a
 -- percent of the map is 10 yards) and one on Durotar (map 2, continent 1).
--- The player is a Horde mage, at the map's top left corner.
+-- The player is a Horde mage, at the map's top left corner. The weapon master
+-- teaches daggers, which a mage can learn, and axes, which one can't.
 local function UseServices(world)
     Palette(world).Services = {
         class = {
@@ -1051,6 +1052,11 @@ local function UseServices(world)
                 { 203, "H", "1@60,60", "Forever's Alchemist" },
             },
         },
+        weapon = {
+            [196] = { { 501, "H", "1@70,70", "Weapon Master" } },
+            [1180] = { { 501, "H", "1@70,70", "Weapon Master" } },
+        },
+        weaponSkills = { [196] = { "Axes", 79 }, [1180] = { "Daggers", 1501 } },
         service = {
             flightMaster = { { 301, "H", "1@40,40", "Wind Rider" } },
             mailbox = { { 401, "H", "1@3,4/2@90,90" } },
@@ -1074,8 +1080,8 @@ test("the nearby plugin lists the nearest of each kind, the player's class train
     world:Type("&")
     equal(
         table.concat(Results(world), " "),
-        "nearby:class.MAGE nearby:flightMaster nearby:mailbox nearby:profession.171 nearby:class.ROGUE",
-        "the player's class, the services, the professions, the other classes"
+        "nearby:class.MAGE nearby:flightMaster nearby:mailbox nearby:weapon.1180 nearby:profession.171 nearby:class.ROGUE",
+        "the player's class, the services, the weapon skills, the professions, the other classes"
     )
     local name, where, distance = NearbyRow(world, 1)
     equal(name, world.L["interface.palette.nearby.class.MAGE"], "what it is")
@@ -1181,6 +1187,32 @@ test("a profession trainer who can't raise the player's skill cap is passed over
     equal(Alchemist(), "Forever's Alchemist (Elwynn Forest)", "one of unknown rank counts")
 end)
 
+test("a weapon master is listed for each weapon skill the player could learn", function(world)
+    UseServices(world)
+    world.spellNames[1180] = "Dagues"
+    Open(world)
+    world:Type("&daggers")
+    equal(table.concat(Results(world), " "), "nearby:weapon.1180", "by the skill's English name, in every language")
+    local name, where, distance = NearbyRow(world, 1)
+    equal(name, world.L["interface.palette.nearby.weapon"]:format("Dagues"), "the skill as the client names it")
+    equal(where, "Weapon Master (Elwynn Forest)", "who and where")
+    equal(distance, Yards(world, "990"), "how far")
+    Enter(world)
+    equal(world.waypoint.position.x, 0.7, "the pin on the weapon master")
+
+    Open(world)
+    world:Type("&dagues")
+    equal(table.concat(Results(world), " "), "nearby:weapon.1180", "by the client's name")
+    Reopen(world)
+    world:Type("&weapon master")
+    equal(table.concat(Results(world), " "), "nearby:weapon.1180", "every skill to learn: not axes, which mages can't")
+
+    world.playerSpells[1180] = true
+    Reopen(world)
+    world:Type("&daggers")
+    equal(#Results(world), 0, "nothing once the skill is known")
+end)
+
 test("the nearby plugin's options: in every search, after an ampersand", function(world)
     equal(world:Setting("interface.palette.nearby"):GetValue(), "root", "in every search")
     equal(world:Setting("interface.palette.nearbyPrefix"):GetValue(), "&", "its prefix")
@@ -1203,7 +1235,13 @@ test("the generated services are named in both languages", function(world)
     for service in pairs(services.service) do
         Named(service)
     end
+    Named("weapon")
+    for spellID in pairs(services.weapon) do
+        local name, classes = unpack(services.weaponSkills[spellID] or {})
+        expect(type(name) == "string" and type(classes) == "number", "a weapon skill's name and classes: " .. spellID)
+    end
     expect(services.class.ROGUE and services.profession[186] and services.service.flightMaster, "all three kinds")
+    expect(services.weapon[1180], "and the weapon masters, by weapon skill")
     local trainer = services.class.ROGUE[1]
     expect(type(trainer[1]) == "number" and trainer[3]:find("^%d+@[%d.]+,[%d.]+"), "an entry: its ID and spawns")
 end)

@@ -1,10 +1,16 @@
 -- The Nearby plugin: the nearest NPC of each kind players look for (a class's
--- trainer, a profession's, a flight master, an innkeeper, a banker, an
--- auctioneer, a stable master) and the nearest mailbox, each with who and
--- where it is as its grey line ("Jorik Kerridan (Elwynn Forest)") and how far
--- on the right. After its prefix alone: the player's class trainer, their
--- professions' trainers, the services, then the other professions and
--- classes; in every search, those matching.
+-- trainer, a profession's, a weapon skill's weapon master, a flight master,
+-- an innkeeper, a banker, an auctioneer, a stable master) and the nearest
+-- mailbox, each with who and where it is as its grey line ("Jorik Kerridan
+-- (Elwynn Forest)") and how far on the right. After its prefix alone: the
+-- player's class trainer, their professions' trainers, the services, the
+-- weapon masters, then the other professions and classes; in every search,
+-- those matching.
+--
+-- A weapon master is listed once per weapon skill it teaches ("Weapon master
+-- (Daggers)", the skill named by the client: its spell's name), for the
+-- skills the player's class can learn and the player hasn't: the nearest one
+-- may not teach the one wanted.
 --
 -- Where they are comes from services.lua (generated: the encyclopedia's data
 -- loads on demand and weighs megabytes), kept to those friendly to the
@@ -59,14 +65,17 @@ local PROFESSION_ICONS = {
     [393] = "INV_Misc_Pelt_Wolf_01",
 }
 local DEFAULT_ICON = "INV_Misc_QuestionMark"
+-- A weapon skill's, when the client has none for its spell.
+local WEAPON_ICON = "INV_Sword_04"
 
 -- Where a kind is listed without text: the player's own first.
-local OWN_CLASS, OWN_PROFESSION, SERVICE, PROFESSION, CLASS = 1, 2, 3, 4, 5
+local OWN_CLASS, OWN_PROFESSION, SERVICE, WEAPON, PROFESSION, CLASS = 1, 2, 3, 4, 5, 6
 
--- The kinds, built once: { id, title, folded, aliases
--- (its English title, folded, when it isn't the title), keywords (squeezed),
--- icon, kind (its entries': "npc" or "object"), group, order (within its
--- group), class | skillLine, entries (services.lua's) }.
+-- The kinds, built once: { id, title, folded, aliases (its English title,
+-- folded, when it isn't the title), keywords (squeezed), icon, kind (its
+-- entries': "npc" or "object"), group, order (within its group), class |
+-- skillLine | spell and classes (a weapon skill's: the spell teaching it, and
+-- the classes that can learn it, a mask), entries (services.lua's) }.
 local categories
 -- Each kind's entries the player can use, on the world, read once: { best
 -- (the highest rank known among them), n entries of { entry, continentID, x,
@@ -79,11 +88,17 @@ local function AddKeywords(keywords, text)
     end
 end
 
-local function Category(id, entries, icon, group, order)
-    local key = STRINGS .. id
+-- `key`: its strings (STRINGS and its id by default), formatted with `name`
+-- when given, and with `englishName` in English (a weapon skill's names).
+local function Category(id, entries, icon, group, order, key, name, englishName)
+    key = key or STRINGS .. id
     local title = ns.L[key]
-    local folded = ns:FoldSearchText(title)
     local english = ns:GetLocaleString("enUS", key)
+    if name then
+        title = title:format(name)
+        english = english and english:format(englishName)
+    end
+    local folded = ns:FoldSearchText(title)
     local foldedEnglish = english and ns:FoldSearchText(english)
     local keywords = {}
     AddKeywords(keywords, ns:GetLocaleString("enUS", key .. ".keywords"))
@@ -94,7 +109,7 @@ local function Category(id, entries, icon, group, order)
         folded = folded,
         aliases = foldedEnglish ~= folded and foldedEnglish or nil,
         keywords = keywords,
-        icon = ICONS .. (icon or DEFAULT_ICON),
+        icon = icon or ICONS .. DEFAULT_ICON,
         kind = "npc",
         group = group,
         order = order,
@@ -111,20 +126,30 @@ local function GetCategories()
     local horde = UnitFactionGroup("player") == "Horde"
     for index, service in ipairs(SERVICES) do
         if data.service[service.id] then
-            local icon = horde and service.hordeIcon or service.icon
+            local icon = ICONS .. (horde and service.hordeIcon or service.icon)
             local category = Category(service.id, data.service[service.id], icon, SERVICE, index)
             category.kind = service.kind or "npc"
             table.insert(categories, category)
         end
     end
     for skillLine, entries in pairs(data.profession) do
-        local category = Category("profession." .. skillLine, entries, PROFESSION_ICONS[skillLine], PROFESSION)
+        local icon = PROFESSION_ICONS[skillLine] and ICONS .. PROFESSION_ICONS[skillLine]
+        local category = Category("profession." .. skillLine, entries, icon, PROFESSION)
         category.skillLine = skillLine
         table.insert(categories, category)
     end
     for class, entries in pairs(data.class) do
-        local category = Category("class." .. class, entries, "ClassIcon_" .. class, CLASS)
+        local category = Category("class." .. class, entries, ICONS .. "ClassIcon_" .. class, CLASS)
         category.class = class
+        table.insert(categories, category)
+    end
+    for spellID, entries in pairs(data.weapon) do
+        local englishName, classes = unpack(data.weaponSkills[spellID])
+        local name = C_Spell.GetSpellName(spellID) or englishName
+        local icon = C_Spell.GetSpellTexture(spellID) or ICONS .. WEAPON_ICON
+        local key = STRINGS .. "weapon"
+        local category = Category("weapon." .. spellID, entries, icon, WEAPON, nil, key, name, englishName)
+        category.spell, category.classes = spellID, classes
         table.insert(categories, category)
     end
     return categories
@@ -144,19 +169,29 @@ local function ReadProfessions()
     return caps, slots
 end
 
+-- Whether the player could learn a weapon skill from its weapon masters:
+-- their class can, and they haven't yet.
+local function CanLearn(category, classID)
+    local learnable = math.floor(category.classes / 2 ^ (classID - 1)) % 2 == 1
+    return learnable and not IsPlayerSpell(category.spell)
+end
+
 -- The kinds as listed without text: the player's class, their professions,
--- the services, the other professions, the other classes, each by name.
+-- the services, the weapon skills they could learn, the other professions,
+-- the other classes, each by name.
 local function Listed(slots)
-    local _, playerClass = UnitClass("player")
+    local _, playerClass, classID = UnitClass("player")
     local listed = {}
-    for index, category in ipairs(GetCategories()) do
+    for _, category in ipairs(GetCategories()) do
         local group, order = category.group, category.order
         if category.class == playerClass then
             group = OWN_CLASS
         elseif slots[category.skillLine] then
             group, order = OWN_PROFESSION, slots[category.skillLine]
         end
-        listed[index] = { category = category, group = group, order = order }
+        if not category.spell or CanLearn(category, classID) then
+            table.insert(listed, { category = category, group = group, order = order })
+        end
     end
     table.sort(listed, function(a, b)
         if a.group ~= b.group then
