@@ -1,3 +1,12 @@
+// Generates the addon's icon and logo from their SVG sources:
+//   media/icon.tga       from tools/icon/icon.svg, 64 px: the addon list's icon (the TOC's
+//                        `## IconTexture`)
+//   tools/icon/logo.png  from tools/icon/logo.svg, 512 px
+// Never edit the outputs: edit the SVG, run `bun run icon`, and commit the SVG with both
+// generated files.
+//
+//   bun run icon
+
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Resvg } from "@resvg/resvg-js";

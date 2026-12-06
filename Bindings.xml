@@ -1,8 +1,24 @@
 <Bindings>
+    <!--
+        The addon's key bindings. The game loads this file from the addon's
+        root: the TOC doesn't list it (tests/run.lua loads it too).
+
+        They sit under the header FOREVERENHANCED in the ADDONS category. The
+        header is declared on the first binding only: declared twice, the game
+        warns.
+
+        Each binding's body calls a feature method through the ForeverEnhanced
+        global (map.layers' OnBinding), which does nothing while the feature
+        is off. A CLICK binding has no body: it clicks a named secure button.
+
+        The game reads their names from globals: BINDING_HEADER_FOREVERENHANCED
+        (the addon's title, core/addon.lua) and
+        BINDING_NAME_FOREVERENHANCED_[NAME], set by the feature from L at
+        PLAYER_LOGIN (modules/map/layers/interface.lua shows how).
+    -->
     <Binding name="FOREVERENHANCED_SWAPLAYER" header="FOREVERENHANCED" category="ADDONS">
         ForeverEnhanced:GetFeature("map", "layers"):OnBinding()
     </Binding>
-    <!-- Under the header of the first binding: declared twice, the game warns. -->
     <Binding name="FOREVERENHANCED_PALETTE" category="ADDONS">
         ForeverEnhanced:GetFeature("interface", "palette"):OnBinding()
     </Binding>

@@ -5,7 +5,9 @@
 -- registration order. Price handlers run from the sell price line's post-call,
 -- so their lines come right under the sell price, before the item's next lines
 -- (appearance, ...); for an item without a sell price line, at the end, before
--- the other handlers.
+-- the other handlers. A price handler draws its lines like the sell price:
+-- GameTooltip_AddHighlightLine with
+-- MoneyFormatterUtil.FormatMoney(copper, GameTooltipMoneyFormat).
 --
 -- Tooltips whose owner rebuilds them (bags, bank, merchant, character slots)
 -- follow Shift on their own; the others (chat links, action bar items) don't.
@@ -22,9 +24,10 @@ local handlers = {}
 -- Tooltip data whose price lines were added under its sell price.
 local pricesAdded = setmetatable({}, { __mode = "k" })
 
--- handler(tooltip, data): data is Blizzard's tooltip data (id = item ID, guid when
--- the item is in a container). options.price: the handler adds price lines,
--- shown right under the sell price. options.part: the toggle key of the part
+-- Registered at file load. handler(tooltip, data): data is Blizzard's tooltip
+-- data (id = item ID, guid when the item is in a container). options.price:
+-- the handler adds price lines, shown right under the sell price, drawn like
+-- it (see above). options.part: the toggle key of the part
 -- the handler belongs to, which runs it only while that part does.
 -- options.shift(data): whether the handler's lines for that item change with
 -- Shift.

@@ -1,8 +1,8 @@
 -- Which quests the quest log holds, as a string that changes whenever a quest
 -- enters or leaves it (headers included). QUEST_LOG_UPDATE fires on every bit
--- of objective progress too: features compare this to skip work that only
--- depends on which quests are in the log. Cheap: one number per log entry, no
--- table from the client.
+-- of objective progress too (at most once per frame, `UniqueEvent`): features
+-- compare this to skip work that only depends on which quests are in the log.
+-- Cheap: one number per log entry, no table from the client.
 
 local _, ns = ...
 

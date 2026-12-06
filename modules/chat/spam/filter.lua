@@ -1,10 +1,20 @@
 -- The chat filter: hides what the feature's settings call spam.
 --
--- Blizzard's chat frames run a message's filters once per chat window showing
--- it (ChatFrameMixin:MessageEventHandler), and skip ours when the client keeps
--- the message secret. The verdict on a message is worked out once, at the
--- first window, and given again to the others: a second look would count it
--- twice, and take it for a repeat of itself. Its line ID tells a message apart.
+-- Chat filters (from Blizzard's code on the `forever` branch, unmeasured; ours
+-- are this one, quests.helpers' announcements.lua and map.layers' swap.lua):
+-- ChatFrameUtil.AddMessageEventFilter(event, filter) and
+-- RemoveMessageEventFilter keep filters in secure arrays, so they can be
+-- removed and don't taint chat. Blizzard's chat frames run a message's
+-- filters once per chat window showing it
+-- (ChatFrameMixin:MessageEventHandler), with the event's arguments (11: the
+-- line ID, which tells a message apart; 12: the sender's GUID; 6: "GM" for a
+-- game master), and skip ours when the client keeps the message secret.
+-- Filters don't reach chat bubbles.
+--
+-- So a filter that counts or remembers messages judges each line once: the
+-- verdict on a message is worked out at the first window, and given again to
+-- the others. A second look would count it twice, and take it for a repeat
+-- of itself.
 --
 -- In order, a message is:
 --   shown   when it's the player's own, or a game master's;

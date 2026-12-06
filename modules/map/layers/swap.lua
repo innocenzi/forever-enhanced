@@ -28,7 +28,24 @@
 -- Progress shows as notices (asking, joining); every outcome goes to chat,
 -- the new layer or why there's none (with how many players were asked and
 -- answered). The game's "No player named ... is currently playing" for a
--- player asked who just logged off is hidden.
+-- player asked who just logged off is hidden (a chat filter: see
+-- modules/chat/spam/filter.lua).
+--
+-- What the game does, measured on live by the LayerSwap addon's author
+-- unless noted:
+--   * no API names a layer; a creature's GUID does (protocol.lua);
+--   * joining the group of a player on another layer of the same zone moves
+--     the guest (SHARD_TRANSFER, about 1.3 s later), and the layer stays
+--     after leaving;
+--   * C_FriendList.SendWho runs only from a click or a key press; InviteUnit,
+--     AcceptGroup and LeaveParty run from events; UninviteUnit and
+--     SetLootMethod are restricted (host.lua kicks no one, and leaves the
+--     loot);
+--   * from Blizzard's code (`forever` branch): hiding the PARTY_INVITE dialog
+--     before the group is joined declines the invite (its OnHide), and the
+--     group finder's who list (and the Friends frame's, while the social UI
+--     is off) opens its window on any search's answer, ours included (seen
+--     in game).
 
 local _, ns = ...
 

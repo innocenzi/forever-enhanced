@@ -128,6 +128,10 @@ end
 -- `settings` may be a function returning the entries instead, called once
 -- every file has loaded (ns:ResolveSettings), for a schema made from what
 -- other features register (the palette's plugins).
+-- A feature may define feature:GetStatusText(): what it has to tell about
+-- itself now, a line or nil, read each time its checkbox's tooltip shows in
+-- the settings panel and added under its description while it is on
+-- (chat.spam: "Messages hidden this session: 12").
 function ns:RegisterFeature(moduleId, id, definition)
     local module = assert(modules[moduleId], "unknown module: " .. moduleId)
     local name = moduleId .. "." .. id

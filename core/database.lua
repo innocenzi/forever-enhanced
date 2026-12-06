@@ -7,10 +7,21 @@
 -- ForeverEnhancedCharacterDB (character):
 --   [moduleId][featureId] = feature-owned table
 --
+-- A feature reads its settings in feature.db (modules[...].features[...]) and
+-- keeps its own data in feature:GetCharacterStore() (per character) or
+-- feature:GetAccountStore() (account-wide data one character saves for the
+-- others to read).
+--
 -- Account settings are derived from the registered schemas: missing, mistyped,
 -- unknown-option, out-of-range or blank text values get their default, unknown
 -- keys are dropped. A multiselect is saved as { [option] = boolean } for every
 -- option: a missing or mistyped option gets its default, unknown ones are dropped.
+--
+-- So what an earlier version saved under another place is moved before the
+-- schemas apply (Migrate, MigrateCharacter): a feature moved to another
+-- module needs an entry in MOVED_FEATURES, which moves its settings and its
+-- stores; a part that becomes a feature of its own needs a MovePartToFeature
+-- call in Migrate (inventory.transfers).
 
 local _, ns = ...
 

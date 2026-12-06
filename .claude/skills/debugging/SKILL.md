@@ -1,19 +1,19 @@
 ---
 name: debugging
-description: Debug Forever Enhanced in the real game client. Use when the player reports something wrong in game and its cause isn't clear from the code and the tests (client behavior, event order, taint, timing, state that only exists in game) and you need to see what actually happens in game. Reads the debug addon's persistent log straight from the game's saved variables (bun run debug-log: taint, errors and blocked actions it already caught), adds temporary probes and ForeverEnhancedDebug:Log calls when that isn't enough, and removes every trace of them once the bug is fixed.
+description: Find out what the real game client does. Use when a bug reported in game isn't explained by the code and the tests (taint, blocked actions, errors, event order, timing, secret values), or when client behavior must be measured before building on it. Reads the debug addon's log from disk (`bun run debug-log`), adds temporary logs and probes, and removes them afterwards.
 ---
 
 # Debugging in game
 
-The fake client (`tests/wow.lua`) only models what was measured. When a bug depends on what the real client does, read what the debug addon caught, instrument the addon or probe the game if needed, let the player reproduce it, and read the log from disk once they `/reload`.
+The fake client (`tests/wow.lua`) only models what was measured. When a bug or a design depends on what the real client does: read what the debug addon caught, instrument the addon or probe the game if needed, let the player reproduce it, and read the log from disk once they `/reload`.
 
 ## The round trip
 
-An addon can't open files or sockets: the game reads addon files only when the UI loads, and writes saved variables only at `/reload`, logout or exit. That makes `/reload` the channel both ways:
+`/reload` is the channel both ways:
 
-- **Game to you**: at logout (a `/reload` too) the debug addon exports its log as text into its saved variables, which the game then writes to `WTF\Account\<account>\SavedVariables\ForeverEnhancedDebug.lua`. `bun run debug-log` prints it: the session that just ended, or every session with `--all`. Its first line says when the file was saved: if that's before the player's reproduction, they haven't reloaded since.
+- **Game to you**: at each `/reload` and logout the debug addon exports its log, and the game writes it to `WTF\Account\<account>\SavedVariables\ForeverEnhancedDebug.lua`. `bun run debug-log` prints the session that just ended; `--all`, every session kept. Its first line says when the file was saved: if that's before the player's reproduction, they haven't reloaded since.
 - **You to the game**: what you write in the addon code (temporary logs) and in `debug/probe.lua` (probes) runs after the next `/reload`.
-- **Waiting**: `bun run debug-log --wait` (run it in the background) blocks until the file is saved again, then prints it, so you see the log as soon as the player reloads.
+- **Waiting**: `bun run debug-log --wait` (run it in the background) blocks until the file is saved again, then prints it.
 
 `bun run debug-log` finds the game through `WOW_FOREVER_DIR` (the `_forever_` folder) in the gitignored `.env` at the repo root, else the default install paths. When neither is there, ask the player for the folder and write `.env`.
 
@@ -25,7 +25,14 @@ Forever Enhanced Debug (`debug/`, see "Debug addon" in `AGENTS.md`) runs in the 
 mklink /J "<game>\_forever_\Interface\AddOns\ForeverEnhancedDebug" "<repo>\debug"
 ```
 
-On its own it logs **incidents**: taint of the Blizzard state in its watch list (`debug/watches.lua`), our errors (through BugGrabber), anyone's blocked actions, and every "Interface action failed because of an AddOn" message with the stack that caused it (the panel manager and secure helpers show it with no event). Each one comes with its stack when known, the context (zone, instance, combat, active features) and the events just before it. Incidents stay out of chat unless the player turns that on with `/fedebug chat` (a chat line pointing to `/fedebug` for each).
+On its own it logs **incidents**:
+
+- taint of the Blizzard state in its watch list (`WATCHES` in `debug/watches.lua`);
+- our errors (through BugGrabber);
+- anyone's blocked actions;
+- every "Interface action failed because of an AddOn" message, with the stack that caused it (the panel manager and secure helpers show it with no event).
+
+Each comes with its stack when known, the context (zone, instance, combat, active features) and the events just before it. At most 30 incidents are logged per session (`debug/incidents.lua`): the 30th says so, the rest are lost until the next `/reload`. Incidents stay out of chat unless the player turns that on with `/fedebug chat` (a chat line pointing to `/fedebug` for each).
 
 **Start there.** For taint, errors and anything the player can't reproduce on demand, read the log first (`bun run debug-log --all`, or the session that just ended when the player has reloaded since the bug): the incident may already be in it. When a taint bug involves Blizzard state that isn't watched yet, add it to `WATCHES` (it stays: the list grows with every bug), then let the player play until it shows up.
 
@@ -52,7 +59,9 @@ end)
 
 State that matters only at a given moment (when a window opens, after a click) is read from a hook or an event there. Probes only observe: never change game or addon state from one.
 
-Before adding logs, write down the hypotheses, then log what tells them apart, so that **one** reproduction is enough:
+### What to log
+
+Before adding logs, write down the hypotheses (or, when measuring, the question and what each answer would look like in the log), then log what tells them apart, so that **one** reproduction is enough:
 
 - Inputs and state at the entry of the suspect code, and the state it leaves.
 - Which branch was taken and why (the values of the conditions, not just "here").
@@ -60,7 +69,7 @@ Before adding logs, write down the hypotheses, then log what tells them apart, s
 - Blizzard functions the feature reacts to or depends on: `ForeverEnhancedDebug:Hook`.
 - Return values of the client APIs the code trusts.
 
-In combat, many APIs return secret values that addon code can pass along but not read: tostring, concatenation, comparisons and arithmetic on them throw (e.g. cooldown times, `SecretWhenCooldownsRestricted` in `Blizzard_APIDocumentationGenerated` on the `forever` branch). A throw in the instrumented code breaks what you're observing (a click stops halfway, its hooks don't run), so pass API results to `ForeverEnhancedDebug:Log` as they are and compute nothing from them for a log; when a value must be readable in combat, log the fields documented `NeverSecret` instead (`isActive`, `isOnGCD` of a cooldown). The fake client models no secrets, so the tests won't catch this.
+Secret values: in combat, pass API results to `ForeverEnhancedDebug:Log` as they are and compute nothing from them for a log (no tostring, concatenation, comparison or arithmetic). Reading a secret value throws (e.g. cooldown times, `SecretWhenCooldownsRestricted` in `Blizzard_APIDocumentationGenerated` on the `forever` branch), and a throw in the instrumented code breaks what you're observing (a click stops halfway, its hooks don't run). When a value must be readable in combat, log the fields the API docs mark `NeverSecret` instead (`isActive`, `isOnGCD` of a cooldown). The fake client models no secrets, so the tests won't catch this. What is secret, unreadable and readable in combat: "Secret values" in `AGENTS.md`, and `modules/combat/AGENTS.md`.
 
 Tags are `<module>.<feature>.<place>` (`inventory.transfers.plan`). Log on change, never every frame (`OnUpdate`, frequent events): throttle or compare with the last value. Logging too much in one round trip beats asking the player for another.
 
@@ -95,17 +104,20 @@ events before:
   [4519.120] QUEST_WATCH_LIST_CHANGED 26389 true
 ```
 
-- Header: addon version, client build, client locale, date and `GetTime()` at export, entry count and how many older ones were dropped.
-- `== session N, date ==`: a new load of the UI (login or `/reload`); `GetTime()` restarts with the client, so compare times within a session.
-- `[time]` is `GetTime()` in seconds; `!` after it means in combat.
+What the sample doesn't say:
+
+- Times are `GetTime()`, in seconds: compare them within a session only. The header also counts the older entries dropped.
+- `!` after a time: in combat.
 - `[first-last] … (xN)`: N identical consecutive entries collapsed into one.
-- Values are space-separated, top-level strings raw. Tables: sorted keys, array part without indices, nested strings quoted; `{...}` is deeper than 3 levels, `...+N` is N keys past the first 40, `<cycle>` a table already being printed.
-- `<Type Name>`: a widget. `<function>`: a function. `<secret type>` / `<secret table>`: a value addon code can't read in combat (see 1). `<not logged: error>`: the entry itself failed.
-- Incidents (`taint.<watch>`, `error`, `blocked`): the summary, then the stack (when known), the context and the events recorded just before. `error.again` / `blocked.again`: the same one again this session.
+- A top-level string is raw, a string inside a table quoted. Tables print their keys sorted, the array part without indices.
+- In a table, `{...}` is deeper than 3 levels, `...+N` is N keys past the first 40, `<cycle>` a table already being printed. `<not logged: error>`: the entry itself failed.
+- `error.again` / `blocked.again`: the same incident again this session, without its stack and context.
 - `blocked.other` / `blocked.macro`: another addon's or a macro's blocked action (the game shows the same red message). `blocked.message`: the red message itself, with the stack that showed it (only the first of a burst; `blocked.message.again (xN)` counts the rest).
 - In the `/fedebug` window (not `bun run debug-log`), pipes are doubled (`||cff…`, `||Hitem:…`) so color codes and links stay text: read `||` as `|`.
 
 If the log doesn't settle it, change the logs and probes and hand off again (the same three steps). Once the cause is known, fix it and, when the fake client can express it, add a test that fails without the fix (extend `tests/wow.lua` with the behavior the log showed, faithful to it). Tell the player what to check in game to confirm the fix, if useful.
+
+When measuring rather than fixing: write what was measured, with the build (the log's header), where the code relying on it is documented (its comment, or the `AGENTS.md` that covers it), and leave what wasn't measured marked unmeasured.
 
 ## 3. Clean up
 
@@ -115,7 +127,7 @@ Required before committing, and before calling the bug done. Never commit tempor
 2. Check nothing remains; this must print nothing:
 
    ```bash
-   grep -rn "ForeverEnhancedDebug" core modules; git diff --stat -- debug/probe.lua
+   grep -rn "ForeverEnhancedDebug" core modules encyclopedia Bindings.xml; git diff --stat -- debug/probe.lua
    ```
 
 3. `git diff`: only the fix (and its test, and any new watch) is left.

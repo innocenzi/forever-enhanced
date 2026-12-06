@@ -5,7 +5,7 @@
 -- hyphens and spaces count for nothing, so "kroldok" and "hache tripes" find theirs).
 --
 -- Instance map ID -> aliases, lower case, without accents. An alias several dungeons
--- share ("tranchebauge", "blackrock") finds them all.
+-- share ("tranchebauge", "blackrock") finds them all. A new dungeon's are added here.
 
 local _, ns = ...
 

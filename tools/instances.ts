@@ -3,7 +3,9 @@
 // own DB2 tables (Map + AreaTable) as exported by wago.tools. The quest log
 // names headers after areas, in words that match neither the instance's name nor
 // the zone text inside it ("La Prison" for "Prison de Hurlevent"), so quests
-// are matched to the instance by area ID instead.
+// are matched to the instance by area ID instead: the client links a quest to
+// an instance only through its quest log header, whose `headerSortKey` is the
+// header's area ID with bit 30 set (modules/quests/tracking/ranking.lua).
 //
 //   bun run instances                   latest Forever (wowf) build
 //   bun run instances --build 1.60.1.70888

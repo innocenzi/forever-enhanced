@@ -10,7 +10,8 @@
 -- group of their guests only. At most INVITE_CAP invites in INVITE_WINDOW
 -- (players were silenced for "spamming group invites", LayerSwap's comments
 -- say), and a player once a minute. Guests leave by themselves once moved:
--- nothing kicks them (the game restricts it), and the loot stays as it is.
+-- nothing kicks them (the game restricts it: see swap.lua), and the loot
+-- stays as it is.
 --
 -- The game sometimes moves the group's leader to its guest's layer instead: a
 -- guest whose join or leave was followed by a transfer within MOVE_WATCH (one

@@ -1,7 +1,8 @@
 -- Blizzard's action buttons: their bars and pages, the swaps their slots hold,
 -- and what they do themselves for a key or click our overlay takes instead
 -- (pressed look, new spell highlight, drags). The only file that knows their
--- fields and handlers; we never stamp fields onto them.
+-- fields and handlers; we never stamp fields onto them. What Blizzard's code
+-- says of the bars: modules/interface/palette/plugins/spells.lua.
 
 local _, ns = ...
 

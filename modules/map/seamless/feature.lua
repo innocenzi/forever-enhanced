@@ -24,18 +24,25 @@
 --   - the view is a frame of ours over Blizzard's scroll container, above every
 --     pin, with its own canvas, zoom, pan and input;
 --   - Blizzard's map changes map only from the player's input, or from
---     C_Map.OpenWorldMap called from our own click or wheel handler (measured:
---     Blizzard's map, quest log and tracker stay untainted; refused in combat);
+--     C_Map.OpenWorldMap(mapID) called from our own click or wheel handler, out of
+--     combat (measured: Blizzard's map, quest log and tracker stay untainted; in combat
+--     the game refuses it, ADDON_ACTION_BLOCKED, and the map doesn't change). Never
+--     with SetMapID, nor its scroll container's methods or fields;
 --   - what's left in Blizzard's map: post-hooks on its scroll container's wheel, mouse
 --     down and mouse up (Blizzard's handlers run first, ours only read), and data
 --     providers (view.lua's reads the map's changes, quests.lua's puts pins of our own
---     up, no Blizzard quest pins: they'd run Blizzard's quest code from ours), which the
---     canvas calls from its own code one by one (secureexecuterange). Their only writes
+--     up, their own template as map.friends' pins, no Blizzard quest pins: those run
+--     Blizzard's quest code, its shared caches, the quest highlight and super tracking,
+--     from whoever's provider put them up), which the canvas calls from its own code
+--     one by one (secureexecuterange). Their only writes
 --     are the canvas's own extension points (its providers, quests.lua's pin pool) and
 --     what every pin addon's refresh writes (MarkCanvasDirty);
---   - while the view shows, the two map controls in the map's own strata (the quest
---     log's toggle, the coordinates panel) are raised over it (SetFrameStrata: no Lua
---     value of Blizzard's), and put back after;
+--   - Blizzard's map controls are in the HIGH strata (but the quest log's toggle and
+--     the coordinates panel, in the map's MEDIUM), its canvas and pins in MEDIUM, pin
+--     frame levels at most 9000 (measured in game): the view sits above every pin
+--     (view.lua's LEVEL), and while it shows, those two controls in the map's own
+--     strata are raised over it (SetFrameStrata: no Lua value of Blizzard's), and put
+--     back after;
 --   - the quest log's hovered quest (POIButtonHighlightManager, which lights its marker up)
 --     is only read, through its getter: never set, which runs Blizzard's callbacks from ours.
 -- Placing, removing or tracking a map pin (waypoint.lua) and following a quest (a click on its

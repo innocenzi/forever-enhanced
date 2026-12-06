@@ -1,6 +1,7 @@
 -- The action slots holding food or drink, kept on the best item of their kind.
 -- Every change that may call for a swap (bags, level, slots, the cursor, the
--- end of combat) runs one update on the next frame.
+-- end of combat) runs one update on the next frame. Blizzard's action bars
+-- and filling a slot: modules/interface/palette/plugins/spells.lua.
 
 local _, ns = ...
 

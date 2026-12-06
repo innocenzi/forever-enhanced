@@ -12,9 +12,13 @@
 -- (world.waypoint). The player can be in a party and/or an instance group
 -- (world.party, world.instanceGroup); group chat goes to world.sentChat and
 -- incoming chat fires its event, shows a chat bubble and runs through the
--- registered chat filters (world:ReceiveChat). Like the client, bubbles are
--- reused once hidden, and forbidden to addons while world.bubblesForbidden (in
--- dungeons and raids).
+-- registered chat filters (world:ReceiveChat(event, message, author, info):
+-- the message gets the next line ID, and the filters run once per chat window
+-- showing it, like the client; ChatFrame1 and ChatFrame3 show what players
+-- say. Windows that don't agree on a message are an error. It returns
+-- whether the message was hidden). Like the client, bubbles are reused once
+-- hidden, and forbidden to addons while world.bubblesForbidden (in dungeons
+-- and raids).
 -- At a merchant, the player has world.money and gear to repair for
 -- world.repairCost; sold items are credited after SERVER_CONFIRM_SECONDS.
 --
@@ -34,6 +38,20 @@
 --
 -- Slash commands are registered like in the client (SlashCmdList, SLASH_<KEY>n)
 -- and run from world:Chat, which first imports them into hash_SlashCmdList.
+--
+-- Clicks and key presses: the fake client counts those running
+-- (world.hardware: world:ClickFrame and the other click helpers,
+-- world:ClickMenuEntry, key presses such as world:PressKey), and the calls
+-- the client only runs from one (C_FriendList.SendWho) assert it.
+-- tests/run.lua loads Bindings.xml: a key bound to one of its bindings
+-- (world:Bind, world:PressKey) runs its body (world.bindingCommands).
+--
+-- Work paced by time (ns:CreateFrameBudget, core/pacing.lua: the
+-- encyclopedia index's build and searches, the Quests tab's catalog) reads
+-- debugprofilestop, the fake client's clock: it moves world.profileTick ms
+-- per read (about what as many index entries cost in game), so pacing is the
+-- same on every machine. A test waiting for such work steps frames
+-- (world:NextFrame()).
 
 local BAG_SIZE = 4
 local SERVER_CONFIRM_SECONDS = 0.05

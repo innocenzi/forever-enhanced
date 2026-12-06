@@ -17,6 +17,7 @@ ignore:
   - bun.lock
   - cliff.toml
   - debug
+  - modules/combat/AGENTS.md
   - node_modules
   - package.json
   - tests

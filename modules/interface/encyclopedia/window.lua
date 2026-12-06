@@ -82,6 +82,9 @@
 -- the Encyclopedia tab: an entry opened there starts its history anew, its
 -- list and search text kept.
 --
+-- Searches are per tab, never across tabs: a tab's search box searches its
+-- own list.
+--
 -- Keys. In a tab's search box (HookSearchBox), Up and Down move through the
 -- tab's list and Enter picks; a tab's own key (the Encyclopedia tab's is the
 -- window's key) shows that tab, or closes the window when that tab is

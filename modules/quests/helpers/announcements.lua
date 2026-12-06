@@ -10,7 +10,8 @@
 -- keeps it). Matching only at the start keeps ordinary chat that mentions
 -- them. The player's own messages stay.
 --
--- Chat filters don't reach chat bubbles: the client draws those itself. After
+-- Chat filters (how the client runs them: modules/chat/spam/filter.lua)
+-- don't reach chat bubbles: the client draws those itself. After
 -- an announcement, the bubble showing its text is faded out until the client
 -- reuses it for another message or keeps it hidden (it hides a bubble for a
 -- moment while reusing it, so a short hide keeps it faded). Bubbles in

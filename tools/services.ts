@@ -24,6 +24,18 @@
 // mailbox takes that of the nearest service NPC kept on its map (its inn's, its
 // bank's), and is left out on a map without one.
 // From encyclopedia/names.frFR.lua: the NPCs' French names, where they differ.
+// And two tables of the build those files name (SkillLine, SpellEffect), from the
+// encyclopedia's cache.
+//
+// After a run, compare its summary with the previous run's: the entries of each class,
+// profession, weapon skill and service (Alliance's, Horde's), each profession's trainers
+// by rank (`?`: unknown, always offered), the mailboxes left out, and the trainers left
+// out because nothing says what they teach.
+//   - A new subName among those goes to SUBNAMES (a profession's) or EXCLUDED (never
+//     listed).
+//   - A class or profession newly listed needs its strings, in both languages
+//     (modules/interface/palette/locales.lua: interface.palette.nearby.class.<TOKEN>,
+//     interface.palette.nearby.profession.<skill line>): a test fails without them.
 //
 //   bun run services               the build the encyclopedia was generated from
 //   bun run services --refresh     download again instead of using tools/.cache

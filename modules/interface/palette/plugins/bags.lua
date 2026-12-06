@@ -1,10 +1,11 @@
--- The Bags plugin: the items in the player's bags, one result per item (its
--- stacks counted together), found by name, item type, subtype or equipment
--- slot (ns:MatchesItemSearch), the name's matches first; each with its icon
--- in its quality's border, its name in its quality's color, its type as its
--- grey line, how many the bags hold on the right, and the time left on its
--- cooldown in grey (under the count, else in its place). After its prefix
--- alone, every item in the bags' order; in every search, those matching.
+-- The Bags plugin ("@" by default): the items in the player's bags, one
+-- result per item (its stacks counted together), found by name, item type,
+-- subtype or equipment slot (ns:MatchesItemSearch), the name's matches
+-- first; each with its icon in its quality's border, its name in its
+-- quality's color, its type as its grey line, how many the bags hold on the
+-- right, and the time left on its cooldown in grey (under the count, else in
+-- its place). After its prefix alone, every item in the bags' order; in
+-- every search, those matching.
 --
 -- Enter does what the player chose (a setting of the plugin): show it in the
 -- bags (the default: the game's Open All Bags passed Enter, unless a bag is

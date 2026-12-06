@@ -1,12 +1,14 @@
--- Console variables a feature changes while it is active.
+-- Console variables a feature changes while it is active: only through an
+-- override, ns:CreateCVarOverride(feature), created at file load (login then
+-- finds it: ns:RestoreLeftoverCVars).
 --
 -- CVars are the player's own settings, saved by the game (and synced to the
 -- account), not by the addon. An override keeps the player's value of every
 -- CVar it sets, and the value it set, in the feature's account store (CVars
--- are account-wide), so Restore() can put it back, even sessions later. A CVar
--- the player changed in the meantime keeps the player's value. What a feature
--- that isn't active at login left set (turned off in combat, then reloaded) is
--- put back then.
+-- are account-wide), so Restore(), called from the feature's OnDisable, can
+-- put it back, even sessions later. A CVar the player changed in the meantime
+-- keeps the player's value. What a feature that isn't active at login left
+-- set (turned off in combat, then reloaded) is put back then.
 --
 -- Writes happen only when the value changes: every write fires CVAR_UPDATE,
 -- whose handlers (Blizzard's included) run at once, from our tainted code.

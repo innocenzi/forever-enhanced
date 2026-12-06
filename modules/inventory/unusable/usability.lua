@@ -2,8 +2,13 @@
 -- No API says it for a bag item (a merchant's and a quest reward's come with
 -- an isUsable flag): the game says it in the item's tooltip, whose line naming
 -- the slot and the type ("Feet", "Mail") is red on the side that is wrong. That
--- line of the item's tooltip data is read once per item ID, and again when the
--- character's skills or spells change (a weapon skill, mail, dual wield).
+-- line of the item's tooltip data (its EquipSlot line: leftColor, rightColor)
+-- is read once per item ID, and again when the character's skills or spells
+-- change (a weapon skill, mail, dual wield).
+--
+-- All of it, and what buttons.lua says of Blizzard's bags, is from Blizzard's
+-- code on the `forever` branch and a tooltip seen in game, the line's type
+-- unmeasured.
 
 local _, ns = ...
 

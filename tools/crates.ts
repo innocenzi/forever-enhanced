@@ -7,7 +7,13 @@
 // spell's nth effect (SpellEffect, EffectIndex n - 1): the count. The effects
 // name no item, so the English name (the export's text) is looked up in
 // ItemSparse, deprecated items left out. The tooltip shows the lines in this
-// order, which the addon relies on.
+// order, which the addon relies on: it marks the nth component line with the
+// nth entry, and leaves unmarked a line whose count differs from the data's
+// (modules/inventory/crates/tooltip.lua).
+//
+// The generator stops on a name that matches no item, or several. Find what
+// tells the right item apart (quality, price, Flags_*) and teach the generator
+// that rule, not an exception for one item ID.
 //
 //   bun run crates                   latest Forever (wowf) build
 //   bun run crates --build 1.60.1.70959

@@ -1,4 +1,9 @@
 -- Item mover: moves items in rounds, waiting for the server between rounds.
+-- Every item move goes through a mover, never an ad-hoc pickup sequence. To
+-- withdraw exact quantities at the bank, features call
+-- Transfers:WithdrawUpTo(totals, onFinished) (inventory.transfers'
+-- runner.lua), which shares that feature's mover and works whether or not it
+-- is on.
 --
 -- Measured on Forever: the server busies and frees slots (ITEM_LOCK_CHANGED),
 -- then delivers moves in one BAG_UPDATE_DELAYED. Slots are freed *before*

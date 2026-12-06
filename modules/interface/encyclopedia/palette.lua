@@ -16,9 +16,9 @@ local _, ns = ...
 local Encyclopedia = ns:GetFeature("interface", "encyclopedia")
 
 local MAX_ENTRIES = 30
--- Open in encyclopedia, added to other plugins' items, quests and spells
--- below: an entry's own Enter stands for it (the same id), so it isn't listed
--- twice.
+-- Open in encyclopedia, added to other plugins' items, quests, spells, NPCs
+-- and objects below: an entry's own Enter stands for it (the same id), so it
+-- isn't listed twice.
 local OPEN_ACTION = Encyclopedia:GetLocaleKey("actions.open")
 
 local function OpenAction(kind, id, ids)

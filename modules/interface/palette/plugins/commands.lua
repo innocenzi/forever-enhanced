@@ -1,7 +1,7 @@
--- The Commands plugin: every command offered now (ns:AddCommand,
--- core/commands.lua), each with its icon, a grey line saying what it is
--- (a window, a profession, the feature it belongs to), and the key bound to
--- it on the right.
+-- The Commands plugin (">" by default): every command offered now
+-- (ns:AddCommand, core/commands.lua), each with its icon, a grey line saying
+-- what it is (a window, a profession, the feature it belongs to), and the
+-- key bound to it on the right.
 --
 -- A command's title is the game's own name, in the client's language, for a
 -- binding (its name in the Key Bindings) and a spell (the one its function

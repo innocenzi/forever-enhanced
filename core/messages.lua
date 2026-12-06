@@ -1,3 +1,16 @@
+-- Messages to the player, and the game's own errors muted.
+--
+-- A message is only for what the player caused: an action, or an automation
+-- they turned on (usually behind an `announce` toggle). Features never write
+-- to chat frames themselves: ns:Print, ns:Error and ns:Warning show it as the
+-- game would.
+--
+-- The game's own errors (UI_ERROR_MESSAGE: red text and voice) are hidden
+-- only through ns:MuteGameErrors(owner) / ns:UnmuteGameErrors(owner), or
+-- ns:MuteGameErrorsThisFrame(), never by unregistering the event on
+-- UIErrorsFrame from a feature: several features mute them (combat.errors,
+-- combat.swaps).
+
 local _, ns = ...
 
 -- Chat message, shown like the game's system messages: no prefix, in the

@@ -17,14 +17,24 @@
 --                      client's language (a profession's, its spell being
 --                      another's).
 --   run = function     our own code, for our own windows only: Blizzard's
---                      would run tainted.
+--                      would run tainted. Options aside:
+--                      ns.SettingsPanel:Open(pageID) opens them untainted
+--                      (core/settings.lua; its GetAddOnPages() lists every
+--                      addon's page).
 -- With `each = function`, a run command is offered once per value that
 -- function returns now, a list of { id, title, ... }: run(value) is its code,
 -- title (in the player's language) its title, and <key>.<id> its own key
 -- (id: unique among them, the same from one session to the next), e.g. one
--- per addon settings page.
+-- per addon settings page, keyed by its name: page IDs change between
+-- sessions.
 -- Its strings, under its key <module>.<feature>.commands.<id>, are the
--- palette's (titles and search words: interface/palette/plugins/commands.lua).
+-- palette's (interface/palette/plugins/commands.lua): its title, unless the
+-- game names it (a binding's name in the Key Bindings, a spell command's
+-- name, an `each` value's title), and optional search words in
+-- <...>.commands.<id>.keywords. The enUS strings of both are found in every
+-- language (English names always work), so a binding or spell command has
+-- <...>.commands.<id> in enUS only, its English name, never shown: the one
+-- exception to strings existing in both locales.
 -- The palette's Commands plugin (a palette plugin, core/palette.lua) lists
 -- them, each with its icon (`icon`: a file ID or path; a spell command's is
 -- its spell's) and a grey line (`subtitle`: a locale key; by default the

@@ -17,7 +17,7 @@ A string can follow every rule in `AGENTS.md` > Localization and still mean noth
 
 For each key, find where it's shown and what the player sees around it. Grep the key, and its prefix when code builds it (`core/settings.lua` appends `.title`, `.description`, `.tooltip`, `.format`, `.<option>`).
 
-- **Settings panel** (`core/settings.lua`): the feature's page (its `page`, titled `core.pages.<page>`), shared with features of other modules. Features without settings are one checkbox each at the top, labeled with the title, the description as tooltip. Others get a section header (title; description as its tooltip), an "Enable" checkbox (same tooltip) and the settings below, nested under their `requires` parent. A setting with `needs` gets a last tooltip paragraph, "Requires <setting> in <feature>." (`core.needsSetting`, `core.needs`): its tooltip must not say it too. A tooltip opens beside its label, with the label as its heading: it must not repeat it.
+- **Settings panel**: a page (`core.pages.<page>`) shared with other features. A feature's title is a checkbox's label (a feature without settings) or a section header over an "Enable" checkbox; its description is their tooltip. Its settings follow, each indented under the one it depends on. A tooltip opens beside its label, with the label as its heading: it must not repeat it. A setting that needs another feature gets a last tooltip paragraph of ours, `Requires "<setting>" in <feature>.` (`core.needsSetting`; `Requires <feature>.`, `core.needs`): its tooltip must not say it too.
 - **Item tooltips**: lines under the sell price (`price = true`) or at the end, among Blizzard's own lines (`In bank: 7` next to `Sell Price:`).
 - **Item menu** (Alt Right Click on a bag or bank item): entries among other features' entries.
 - **Chat**: `ns:Print` reads as a system message, with no addon name. The player must tell what happened without knowing an addon did it.
@@ -46,7 +46,7 @@ mkdir -p "tools/.cache/$build"
 for locale in enUS frFR; do f="tools/.cache/$build/GlobalStrings-$locale.csv"; [ -s "$f" ] || curl -sSf -o "$f" "https://wago.tools/db2/GlobalStrings/csv?build=$build&locale=$locale"; done
 ```
 
-Rows are `ID,BaseTag,TagText,Flags`. Search the English text for the concept (`grep -i "junk" .../GlobalStrings-enUS.csv`), then the French by its `BaseTag` (`grep ",SELL_ALL_JUNK_ITEMS," .../GlobalStrings-frFR.csv`). Several hits for one concept: pick the one used in the same kind of place (a button, a tooltip line, a label), checking where Blizzard uses it on the `forever` branch of `Gethe/wow-ui-source` when it matters. Reuse the term, and the phrasing patterns too: how the game words a value line, a confirmation, an error.
+Rows are `ID,BaseTag,TagText_lang,Flags`. Search the English text for the concept (`grep -i "junk" .../GlobalStrings-enUS.csv`), then the French by its `BaseTag` (`grep ",SELL_ALL_JUNK_ITEMS," .../GlobalStrings-frFR.csv`). Several hits for one concept: pick the one used in the same kind of place (a button, a tooltip line, a label), checking where Blizzard uses it on the `forever` branch of `Gethe/wow-ui-source` when it matters. Reuse the term, and the phrasing patterns too: how the game words a value line, a confirmation, an error.
 
 ## 5. French is written, not translated
 

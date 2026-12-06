@@ -1,9 +1,12 @@
--- The players part's entry on the menu of a name clicked in chat (Blizzard's
--- MENU_UNIT_FRIEND, which the friends list opens too): Hide this player's
--- messages, or Stop hiding them for a player already on the list. Not on the
--- player's own name. Menu modifiers can't be removed: installed on the first
--- enable, it checks the feature first, and runs through securecallfunction so
--- its errors stay out of Blizzard's code.
+-- The players part's entry on the menu of a name clicked in chat: Hide this
+-- player's messages, or Stop hiding them for a player already on the list.
+-- Not on the player's own name. Menu modifiers can't be removed: installed on
+-- the first enable, it checks the feature first, and runs through
+-- securecallfunction so its errors stay out of Blizzard's code.
+--
+-- From Blizzard's code on the `forever` branch, unmeasured: a name clicked in
+-- chat opens the unit menu MENU_UNIT_FRIEND (the friends list's too, then
+-- with contextData.friendsList), with contextData.name, chatType and lineID.
 
 local _, ns = ...
 

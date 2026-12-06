@@ -1,13 +1,23 @@
--- Builds the Options > AddOns panel from the registered pages and features.
+-- Builds the Options > AddOns panel from the registered pages and features:
+-- the only place for settings. Features never call the Settings API
+-- themselves (reading a Blizzard setting the way Blizzard's own code does,
+-- Settings.GetValue("lockActionBars"), is fine).
 --
 -- Root page: language, then the Quick setup rows (core/quicksetup.lua).
 -- One subcategory per page of ns.PAGES (core/pages.lua), holding the features
 -- that name it, in their order: first the features without settings, each a
 -- single checkbox named after the feature; then per feature with settings, a
 -- section header, an "Enable" checkbox, and the feature's schema entries as
--- its children. A feature's action is a button beside its checkbox, usable
+-- its children (the `controls` table below documents each entry type; a
+-- feature's `settings` may be a function: ns:RegisterFeature, core/addon.lua).
+-- A feature's action (`action = key`) is a button beside its checkbox, usable
 -- while checked, that calls feature:OnAction(key); a toggle entry's action is
--- one beside the entry's checkbox.
+-- one beside the entry's checkbox. It is for options a list of values can't
+-- express (the swaps editor, combat/swaps/editor.lua; combat.errors' Choose
+-- spells, on its toggle).
+-- Every row, headers included, is one of our own templates (settings.xml),
+-- never one of Blizzard's builders', whose rows would leave Blizzard's own
+-- pages tainted: see TEMPLATES and SetParent below.
 --
 -- Labels come from locale keys by convention:
 --   core.pages.<page>
@@ -16,18 +26,27 @@
 --   <module>.<feature>.<key>.<option> for each dropdown or multiselect option
 --   <module>.<feature>.<key>.<option>.tooltip for a multiselect option (optional)
 --   <module>.<feature>.<key>.format for a slider's value label (optional)
---   <module>.<feature>.<key>.default for an entry without a `default`
+--   <module>.<feature>.<key>.default for an entry without a `default` (a
+--     text in the player's language)
 --   <module>.<feature>.<key> is also an action's button text
+-- An entry's `strings = "<locale key>"` replaces <module>.<feature>.<key> for
+-- its label, tooltip, options, format and default (its path stays the same),
+-- and `optionStrings` for its options alone (options several entries share:
+-- the palette's plugin modes).
 --
--- An entry with `requires = { key = value }` sits under that earlier entry,
--- indented one step further, and is greyed out unless it has that value (or
--- one of them, for a list of values: `{ key = { a, b } }`, a dropdown's) and
--- that entry is editable.
+-- An entry with `requires = { key = value }` (a single setting) sits under
+-- that earlier entry, indented one step further, and is greyed out unless it
+-- has that value (or one of them, for a list of values: `{ key = { a, b } }`,
+-- a dropdown's) and that entry is editable, up the chain.
 --
 -- An entry with `needs = "<module>.<feature>"` or `"<module>.<feature>.<key>"`
 -- only works while that other feature is on (and that toggle of it checked,
 -- and editable): it's greyed out otherwise, wherever that feature's page is,
--- and its tooltip ends with what it needs (core.needs, core.needsSetting).
+-- and its tooltip ends with what it needs (core.needs, core.needsSetting:
+-- "Requires <setting> in <feature>."), e.g. Deposit marked items, of
+-- inventory.transfers, needs inventory.marks.bank. Declare it whenever a
+-- setting silently depends on another feature; prefer code that works
+-- without it (Tracked recipes withdraws with inventory.transfers off).
 
 local _, ns = ...
 
@@ -363,10 +382,12 @@ local function MaskToSelection(entry, mask)
     return selection
 end
 
--- Schema entry type -> setting type and control factory.
+-- Schema entry type -> setting type and control factory. A new widget type is
+-- a new entry here.
 -- create(category, setting, tooltip, entry, labelKey, feature) returns the initializer.
 -- A type with `mask = true` is saved as a selection table but shown as a number:
 -- its setting is a proxy converting between the two.
+-- A type with `register` makes its own setting (a binding's: not saved by us).
 local controls = {
     -- { key, type = "toggle", default = boolean, action = key (optional) }
     -- With an action, a button beside the checkbox, usable while checked, calls
@@ -396,7 +417,8 @@ local controls = {
     },
     -- { key, type = "slider", default = number, min, max, step } (whole numbers)
     -- The value label uses the optional <labelKey>.format string (e.g. "%d yd"),
-    -- or the plain number.
+    -- or the plain number. A saved value out of range resets to the default
+    -- (core/database.lua).
     slider = {
         varType = Settings.VarType.Number,
         create = function(category, setting, tooltip, entry, _, feature)
@@ -408,9 +430,12 @@ local controls = {
         end,
     },
     -- { key, type = "multiselect", default = { [option] = true, ... }, options = { option, ... } }
-    -- Blizzard's dropdown of checkboxes; options left out of the default start
-    -- unchecked. The setting's value is the selection's mask; the feature reads
-    -- the selection, { [option] = boolean } (GetSetting, OnSettingChanged).
+    -- Blizzard's dropdown of checkboxes, for a list of related on/off choices
+    -- instead of a row of toggles; options left out of the default start
+    -- unchecked. The setting's value is the selection's mask; the selection is
+    -- saved, and read by the feature, as { [option] = boolean } (GetSetting,
+    -- OnSettingChanged). Option strings: <labelKey>.<option> and
+    -- <labelKey>.<option>.tooltip.
     multiselect = {
         varType = Settings.VarType.Number,
         mask = true,
@@ -434,7 +459,9 @@ local controls = {
             return initializer
         end,
     },
-    -- { key, type = "text", default = string } (a blank text resets to the default)
+    -- { key, type = "text", default = string }: an edit box (a blank text resets
+    -- to the default). Without `default`, it comes from the locale (see the
+    -- header).
     text = {
         varType = Settings.VarType.String,
         create = function(category, setting, tooltip)
@@ -442,8 +469,11 @@ local controls = {
         end,
     },
     -- { key, type = "binding", binding = command } (a binding of Bindings.xml,
-    -- e.g. "CLICK <button>:LeftButton"): the key bound to it, saved by the game,
-    -- not in the feature's settings (see RegisterBindingSetting).
+    -- e.g. "CLICK <button>:LeftButton"): the key bound to it, in a row built
+    -- like the Keybindings page's from our own frames (BindingControlMixin),
+    -- saved by the game, not in the feature's settings (see
+    -- RegisterBindingSetting): Quick setup can't set it, and it can't change
+    -- in combat.
     binding = {
         register = function(category, path, entry, label)
             return RegisterBindingSetting(category, path, entry, label)

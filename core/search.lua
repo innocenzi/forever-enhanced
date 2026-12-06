@@ -5,13 +5,13 @@
 -- name, item type, subtype or equipment slot.
 --
 -- Ranked search, for lists searched by name (the command palette, the
--- encyclopedia): text is compared folded (lower case, accents dropped:
--- "reputation" finds "Réputation"), and a match is, from the best to the
--- worst: the text starts with the typed text; each typed word starts a word
--- of the text, in any order ("map world"); the text holds the typed text; its
--- letters come in order in the text, from the start of one of its words
--- ("chr" finds "Character", "map" doesn't find "compteur d'images par
--- seconde").
+-- encyclopedia): text is compared folded (ns:FoldSearchText: lower case,
+-- accents dropped, a no-break space a space: "reputation" finds
+-- "Réputation"), and a match is, from the best to the worst: the text starts
+-- with the typed text; each typed word starts a word of the text, in any
+-- order ("map world"); the text holds the typed text; its letters come in
+-- order in the text, from the start of one of its words ("chr" finds
+-- "Character", "map" doesn't find "compteur d'images par seconde").
 
 local _, ns = ...
 
@@ -190,8 +190,11 @@ function ns:ScoreSearchWithAliases(query, name, aliases, withLetters)
     return score
 end
 
--- Keywords: what an entry is called besides its name (a dungeon's short forms),
--- written by hand, found before anything else.
+-- Keywords: what an entry is called besides its name (a dungeon's short forms,
+-- modules/map/dungeons/aliases.lua), written by hand, found before anything
+-- else: ns:MatchesKeyword(ns:SqueezeSearchText(foldedQuery), keywords), a
+-- match scoring ns.SEARCH_MATCH.keyword. A source gives the encyclopedia's
+-- index an entry's keywords as its ForEachName's sixth value (sources.lua).
 
 -- A folded text without what players leave out or type differently: apostrophes,
 -- hyphens, spaces ("krol'dok" and "kroldok", "hache-tripes" and "hache tripes").

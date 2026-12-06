@@ -1,7 +1,7 @@
--- The World map plugin: every map the world map shows (Azeroth, its
--- continents, their zones and cities), each with the map it is on (its
--- continent) as its grey line. After its prefix alone, all of them by name; in
--- every search, those matching.
+-- The World map plugin ("*" by default): every map the world map shows
+-- (Azeroth, its continents, their zones and cities), each with the map it is
+-- on (its continent) as its grey line. After its prefix alone, all of them by
+-- name; in every search, those matching.
 --
 -- A map is found by its name in the client's language, and just below by its
 -- English name (data.lua, generated: the client names maps in its own language

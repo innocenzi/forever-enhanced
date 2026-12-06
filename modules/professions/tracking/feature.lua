@@ -2,18 +2,28 @@
 -- Herbs, Find Minerals, a hunter's tracking); coming back to life turns it
 -- back on.
 --
--- Forever's minimap has the retail tracking menu: its entries of type "spell"
--- are the ones cast and lost on death (the others are filters the game keeps),
--- and it turns one on with C_Minimap.SetTracking, which the game takes from
--- our code too, from an event (see "Minimap tracking" in AGENTS.md).
+-- Minimap tracking, measured in game:
+--   * Forever's minimap has the retail tracking menu: its entries of type
+--     "spell" (C_Minimap.GetTrackingInfo: Find Herbs) are casts, kept through
+--     a reload and lost on death (the others are filters the game keeps);
+--   * C_Minimap.SetTracking(index, true) from our code, from an event
+--     (PLAYER_UNGHOST), casts one: it is on about 0.1 s later
+--     (UNIT_SPELLCAST_SUCCEEDED, MINIMAP_UPDATE_TRACKING), nothing blocked;
+--   * dying fires PLAYER_DEAD, then MINIMAP_UPDATE_TRACKING with it off, in
+--     the same frame, UnitIsDeadOrGhost true at both; releasing the spirit
+--     fires PLAYER_ALIVE as a ghost, coming back from one PLAYER_UNGHOST,
+--     alive;
+--   * Blizzard's menu calls SetTracking for every entry with its current
+--     state at each MINIMAP_UPDATE_TRACKING.
 --
 -- What was on is read at each change of tracking while alive (the player
 -- counts as dead before death ends it), and kept per character, so a reload
 -- or a logout while dead doesn't forget it.
 --
--- Unmeasured: whether a tracking spell waits for the global cooldown, and
--- whether two can be on at once. Turning them on is tried again a few times,
--- so neither matters.
+-- Unmeasured: whether a tracking spell waits for the global cooldown, whether
+-- two can be on at once, and a resurrection on the spot (PLAYER_ALIVE is
+-- taken for it). Turning them on is tried again a few times, so the first
+-- two don't matter.
 --
 -- Files of this slice:
 --   feature.lua  registration, lifecycle, what was on and turning it back on (this file)

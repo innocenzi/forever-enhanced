@@ -1,24 +1,32 @@
--- Quick setup (ns.QuickSetup): the rows on the root settings page that set a
--- few options at once, in plain words. Each row owns some feature toggles and
--- settings ("<module>.<feature>.enabled" or "<module>.<feature>.<key>"), and
--- each of its answers lists values for them. The row shows the answer matching
--- what's set, or "custom" when none does; picking an answer sets its values
--- through the registered settings, so controls and callbacks follow.
+-- Quick setup (ns.QuickSetup): the rows on the root settings page (a label,
+-- and a dropdown of answers on its right) that set a few options a new player
+-- would decide up front, at once, in plain words. Each row owns some feature
+-- toggles and settings ("<module>.<feature>.enabled" or
+-- "<module>.<feature>.<key>"), and each of its answers lists values for them,
+-- { path, value } pairs, a feature's settings before its toggle. The row
+-- shows the answer matching what's set, or "custom" when none does; picking
+-- an answer sets its values through the registered settings, so controls and
+-- callbacks follow (every setting first, then the toggles, whatever their
+-- order in the list: Apply).
 --
 -- Matching reads what is in effect: a setting whose feature is off, or whose
 -- `requires` isn't met, counts as off. So an answer that turns something off
 -- matches while its feature is off, and an answer that turns something on
 -- only while it works. An answer lists only the keys it decides; the others
--- are neither compared nor set. Applying a true value also turns on what it
--- needs to work: its `requires` chain, then its feature.
+-- are neither compared nor set. Applying a setting's value other than false
+-- also turns on what it needs to work: its `requires` chain, then its
+-- feature.
 --
--- Rules, checked at load: a path belongs to one row; values pass the schema;
--- a row's features share a settings page (named by its Custom tooltip). Tests
--- check that each row's `default` answer is what a fresh install shows, and
--- that applying any answer makes the row show it.
+-- Rules, checked at load: a path belongs to one row; values pass the schema
+-- (so no key binding, which has no value of ours); no setting that `needs`
+-- another feature; a row's features share a settings page (named by its
+-- Custom tooltip); a row has one `default` answer. Tests check that each
+-- row's `default` answer is what a fresh install shows, and that any answer,
+-- once picked, is the only one in effect.
 --
 -- Strings: core.quickSetup.<row>, core.quickSetup.<row>.<answer> and
--- core.quickSetup.<row>.<answer>.tooltip.
+-- core.quickSetup.<row>.<answer>.tooltip (the options it turns on are added
+-- under it in green: core/settings.lua).
 
 local _, ns = ...
 

@@ -1,11 +1,12 @@
--- The Options plugin: every option of the addon (each feature's checkbox and
--- its settings, as the Options pages list them), found by its label, its
--- feature's title or its English label, each with its feature and page as
--- its grey line (and the setting it sits under, for a label several share:
--- the palette's "Prefix") and its value on the right: a checkbox for a
--- toggle, the option chosen, the slider's value, the text. One that can't be
--- changed now (its feature off, the setting it needs unchecked) is grey, as
--- in Options.
+-- The Options plugin ("#" by default, after its prefix only unless the
+-- player puts it in every search): every option of the addon (each feature's
+-- checkbox and its settings, as the Options pages list them), found by its
+-- label, its feature's title or its English label, each with its feature and
+-- page as its grey line (and the setting it sits under, for a label several
+-- share: the palette's "Prefix") and its value on the right: a checkbox for
+-- a toggle, the option chosen, the slider's value, the text. One that can't
+-- be changed now (its feature off, the setting it needs unchecked) is grey,
+-- as in Options.
 --
 -- Enter flips a toggle, the palette left open; on a dropdown, a list of
 -- choices or a slider, it lists them among its actions (a check mark on

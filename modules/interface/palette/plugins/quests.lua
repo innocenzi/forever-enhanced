@@ -1,9 +1,10 @@
--- The Quest log plugin: the quests in the player's quest log, each with the
--- gossip window's question mark (grey until its objectives are complete,
--- gold then, as the encyclopedia marks a quest in the log), its zone (the
--- log's header it is under) as its grey line, and its level on the right,
--- colored by difficulty, "Complete" under it once it is. After its prefix
--- alone, every quest in the log's order; in every search, those matching.
+-- The Quest log plugin ("!" by default): the quests in the player's quest
+-- log, each with the gossip window's question mark (grey until its
+-- objectives are complete, gold then, as the encyclopedia marks a quest in
+-- the log), its zone (the log's header it is under) as its grey line, and
+-- its level on the right, colored by difficulty, "Complete" under it once it
+-- is. After its prefix alone, every quest in the log's order; in every
+-- search, those matching.
 -- A quest is found by its title, and just below by its text: its
 -- description, its objectives, each objective's line ("Enchanted Skyleaper
 -- slain: 6/8"). Found by an objective's line alone, that line is its grey

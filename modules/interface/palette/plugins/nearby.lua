@@ -1,6 +1,7 @@
--- The Nearby plugin: the nearest NPC of each kind players look for (a class's
--- trainer, a profession's, a weapon skill's weapon master, a flight master,
--- an innkeeper, a banker, an auctioneer, a stable master) and the nearest
+-- The Nearby plugin (Trainers and services in Options, "&" by default): the
+-- nearest NPC of each kind players look for (a class's trainer, a
+-- profession's, a weapon skill's weapon master, a flight master, an
+-- innkeeper, a banker, an auctioneer, a stable master) and the nearest
 -- mailbox, each with who and where it is as its grey line ("Jorik Kerridan
 -- (Elwynn Forest)") and how far on the right. After its prefix alone: the
 -- player's class trainer, their professions' trainers, the services, the
@@ -9,8 +10,9 @@
 --
 -- A weapon master is listed once per weapon skill it teaches ("Weapon master
 -- (Daggers)", the skill named by the client: its spell's name), for the
--- skills the player's class can learn and the player hasn't: the nearest one
--- may not teach the one wanted.
+-- skills the player's class can learn and the player hasn't (IsPlayerSpell
+-- of the skill's spell, unmeasured): the nearest one may not teach the one
+-- wanted.
 --
 -- Where they are comes from services.lua (generated: the encyclopedia's data
 -- loads on demand and weighs megabytes), kept to those friendly to the

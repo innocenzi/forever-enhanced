@@ -1,10 +1,14 @@
--- The /way, /wayb and /cway slash commands.
+-- The /way, /wayb and /cway slash commands, TomTom's: the addon's only slash
+-- commands (it has no others; /fedebug is the debug addon's).
 --
 -- The chat edit box runs commands from hash_SlashCmdList, which it fills from
 -- SlashCmdList and the SLASH_<KEY>n globals, moving each entry into a proxy
 -- table behind SlashCmdList. Blizzard keeps these tables global so addons can
--- unregister commands: disabling removes ours from all of them. A command
--- another addon (TomTom) already registered is left to it.
+-- unregister commands. Ours are registered on enable, under
+-- SLASH_FOREVERENHANCED_* / SlashCmdList.FOREVERENHANCED_*, and only when no
+-- other addon owns them: a command another addon (TomTom) already registered
+-- is left to it. Disabling removes ours from all of them: SlashCmdList, its
+-- proxy table, the SLASH_* globals and hash_SlashCmdList.
 
 local _, ns = ...
 

@@ -36,6 +36,25 @@
 -- Override bindings, key passthrough and secure attributes can't change in
 -- combat: combat closes the palette as it starts (PLAYER_REGEN_DISABLED
 -- comes just before the lockdown).
+--
+-- The keyboard, measured in game:
+--   * a focused edit box of ours, or a plain frame with EnableKeyboard(true),
+--     gets every key: OnKeyDown with the key alone (modifiers come as their
+--     own keys, LCTRL; read them with IsControlKeyDown()), then OnChar with
+--     the character the layout types (accents included);
+--   * SetPropagateKeyboardInput(true) from OnKeyDown lets that key through to
+--     the bindings, override bindings included (from an edit box, Enter runs
+--     OnEnterPressed first, then the binding), and its release then goes to
+--     the bindings too, never to the frame (IsKeyDown tells when it's up);
+--   * a binding command reached that way runs as Blizzard's own code from the
+--     key press, untainted ([TOGGLEQUESTLOG] at the stack's root): the way to
+--     open Blizzard's windows;
+--   * both calls above, and override bindings, are refused in combat;
+--   * type into an edit box, not a plain frame: only an edit box repeats held
+--     keys (a plain frame gets one OnKeyDown per press), selects (Ctrl A),
+--     cuts and pastes (one OnChar per pasted character, then one
+--     OnTextChanged; no API reads the clipboard), and a plain frame gets a
+--     control character as OnChar for Ctrl Backspace.
 
 local _, ns = ...
 local L = ns.L

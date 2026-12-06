@@ -3,14 +3,16 @@
 -- while that feature (or part) is active and the player hasn't turned it
 -- off. On the palette's own Options page (interface/palette/feature.lua
 -- builds it from this registry), the player puts each plugin in every search
--- (its results in a section of its own), after its prefix only (">map",
--- "?vancleef"), or off, and can change its prefix.
+-- (its results in a section of its own, the sections ordered by their best
+-- result's score), after its prefix only (">map", "?vancleef"), or off, and
+-- can change its prefix.
 --
 -- A plugin is { id, order, part, prefix, root, rootLimit, listsWithoutText,
 -- remember, settings, Prepare, Search }:
 --   id            unique among plugins, the same from one session to the
 --                 next: its options' keys in the palette's settings.
---   order         its place among the sections and on the options page.
+--   order         its place on the options page, and among the sections
+--                 whose best results score the same.
 --   part          the toggle key of the feature's part it belongs to: offered
 --                 only while that part runs (as handlers).
 --   prefix        its default prefix; root: in every search by default (true
@@ -84,6 +86,12 @@
 --                      before its title, for a value among others
 --   OnStep(delta)      Left (-1) and Right (1) change its value, the
 --                      palette redrawn (a slider's).
+-- Actions are resolved each time they're shown, never cached: what they do
+-- can change while the palette is open (a quest tracked, the tracker's
+-- header shown).
+-- A plugin never offers an action using a bag item (item = "bag slot") while
+-- ns:IsItemUseRedirected() (core/itembuttons.lua): a window would take the
+-- item instead (merchant, bank, mail, trade, auction house).
 -- An action's id is its own; an action a feature adds (ns:AddPaletteAction)
 -- has <module>.<feature>.actions.<id>, which a result's own action may take
 -- to stand for it (the encyclopedia's results open themselves): the added
@@ -173,7 +181,8 @@ end
 -- <kind> = value, keepOpen, after }): listed after a result's own actions
 -- when its subject's kind is one of `kinds` ({ [kind] = true }; nil: any)
 -- and IsShown(subject) (unset: always) says so, e.g. Open in encyclopedia on
--- items, quests and spells. Its kind's value, and `after`, may be a function
+-- items, quests, spells, NPCs and objects, Link to chat on anything with a
+-- link. Its kind's value, and `after`, may be a function
 -- of the subject (run(subject) and after(subject) are called with it;
 -- another returning nil leaves the action out). `text`: the locale key of its
 -- title (default its id, <module>.<feature>.actions.<id>).

@@ -2,6 +2,23 @@
 -- game as Interface\AddOns\ForeverEnhancedDebug and never packaged (.pkgmeta).
 -- See "Debug addon" in AGENTS.md.
 --
+-- It loads first (## OptionalDeps: ForeverEnhancedDebug in the addon's TOC)
+-- and is always on: it logs incidents (taint of the Blizzard state in
+-- watches.lua's WATCHES, the addon's errors through BugGrabber, anyone's
+-- blocked actions and the blocked message's stack) with their stack, context
+-- and the events just before, in chat only after /fedebug chat. The log is
+-- kept across reloads and sessions (log.lua), and exported as text for
+-- `bun run debug-log` (tools/debuglog.ts, which finds the game folder
+-- through WOW_FOREVER_DIR in a gitignored .env). When a bug shows Blizzard
+-- state tainted by the addon, add that state to WATCHES.
+--
+-- It only reads Blizzard tables and post-hooks them, never writes them.
+-- Unlike the addon, it has a slash command, English-only text, a
+-- ForeverEnhancedDebug global and writes to chat. Addon code never
+-- references it, except temporary debugging calls (api.lua's) that are never
+-- committed. tests/run.lua loads it before the addon, and
+-- tests/debug_test.lua tests it.
+--
 -- Files, in load order:
 --   init.lua       the namespace (also _G.ForeverEnhancedDebug), shared helpers
 --   serialize.lua  values to text

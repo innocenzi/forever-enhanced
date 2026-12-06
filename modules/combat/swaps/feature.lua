@@ -1,22 +1,30 @@
 -- Spell Swaps: while a spell can be cast, the buttons of the spell it
 -- replaces show it and cast it (e.g. Ambush on Backstab after Ghostly
 -- Strike). Each character picks its own pairs in an editor opened from the
--- settings panel. Secure code, the only code allowed to change what a button
--- casts in combat, can't read auras, and a macro stops at its first failed
+-- settings panel. Secure code (restricted snippets, macro-condition state
+-- drivers), the only code allowed to change what a button casts in combat,
+-- can't read auras or spell usability, and a macro stops at its first refused
 -- cast. So our secure button lies over Blizzard's and casts twice per press,
 -- each its own hardware event: the replacement on key down (the game refuses
 -- it when it can't be cast), the original on key up (refused on the global
--- cooldown when the replacement went off). So the original goes out later
--- than from Blizzard's buttons, which cast on key down, by as long as the key
--- is held (about 0.1 s, measured); the key down can't try it too, since a
--- refused cast uses up its key event. Nothing refuses a spell off the global
--- cooldown after the other, so with one in a swap the key may cast both: the
--- editor warns about them. The original is also tried while the replacement
--- can be cast when energy comes back between key down and key up, or when the
--- server refuses the replacement before key up (both measured). Pressing on the
--- global cooldown may too (reported, not measured; not by holding the key across
--- its end: the replacement queued on key down goes off): the replacement isn't
--- shown then.
+-- cooldown when the replacement went off). The game refusing whichever can't
+-- be cast, a swap's condition is fixed: "while the replacement can be cast".
+-- So the original goes out later than from Blizzard's buttons, which cast on
+-- key down, by as long as the key is held (about 0.1 s, measured); the key
+-- down can't try it too, since a refused cast uses up its key event. Nothing
+-- refuses a spell off the global cooldown after the other, so with one in a
+-- swap the key may cast both: the editor warns about them.
+--
+-- When the original is tried while the replacement can be cast:
+--   * when energy comes back between key down and key up (measured);
+--   * when the server refuses the replacement (not behind the target) before
+--     key up, which clears the global cooldown (measured);
+--   * maybe when the key is pressed on the global cooldown (reported, not
+--     measured), so the replacement is shown neither during it nor while
+--     short of power (display.lua). Measured: pressed within 0.1 s of its end
+--     and released after it, the replacement is queued on key down and goes
+--     off, the release being refused. A key up in about its last 0.35 s
+--     queues the original.
 --
 -- Files of this slice:
 --   feature.lua   registration, the character's swaps and lifecycle (this file)

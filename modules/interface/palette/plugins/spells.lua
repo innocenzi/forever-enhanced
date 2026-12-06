@@ -1,4 +1,4 @@
--- The Spells plugin: the spells the player can cast from the spellbook,
+-- The Spells plugin ("/" by default): the spells the player can cast from the spellbook,
 -- found by name and cast from Enter (the palette's secure button, from the
 -- key press). The spellbook's shown tabs, the spells of its flyouts the
 -- player knows (a mage's teleports and portals), and the professions' spells
@@ -12,9 +12,24 @@
 -- empty slot of Blizzard's action bars that are shown (the main bar, then
 -- Action Bars 2 to 8), its button glowing a few seconds; with none (full
 -- bars, or another addon's), on the cursor, to drop where the player wants,
--- as from the spellbook. Blizzard's own mark of a new spell on a bar
--- (MarkNewActionHighlight) isn't ours to set: written from our code, its
--- table taints the buttons clearing it.
+-- as from the spellbook.
+--
+-- Blizzard's action bars (from Blizzard's code on the `forever` branch,
+-- unmeasured):
+--   * the bars are MainActionBar, MultiBarBottomLeft, MultiBarBottomRight,
+--     MultiBarRight, MultiBarLeft and MultiBar5 to MultiBar7 (Action Bar 1 to
+--     8 in Options), each with its actionButtons: a button's `bar`, `index`,
+--     and `action`, the slot it shows now (the main bar's follows its page
+--     and stance);
+--   * a bar hides its empty buttons unless something is dragged, so what the
+--     player has is told by the bar: shown, and its first numButtonsShowable
+--     buttons (Edit Mode's count);
+--   * C_Spell.PickupSpell then PlaceAction(slot) fills a slot from our code,
+--     out of combat (combat.ranks does too);
+--   * never call MarkNewActionHighlight (the game's glow of a new spell on a
+--     bar): its table written from our code taints the buttons that clear it
+--     (ClearNewActionHighlight reads every mark, from a button's OnEnter and
+--     its use). Glow with ns:CreatePulsingGlow instead.
 
 local _, ns = ...
 

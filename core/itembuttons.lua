@@ -87,8 +87,8 @@ local sources = {
 --   OnAltClick(itemLocation)            Alt Left Click
 --   AddMenuEntries(rootDescription, itemLocation, guid, itemID), menuOrder
 --                                       entries of the Alt Right Click item menu, and
---                                       where they go in it (required with them): lower
---                                       first. Spaced by tens, entries that go together
+--                                       where they go in it (required with them, unique):
+--                                       lower first. Spaced by tens, entries that go together
 --                                       under one ten: 10 lock, 11 reserved slot, 21-24
 --                                       marks (junk, auction house, bank, mail), 30
 --                                       open in encyclopedia, 40 note. itemID: only on an empty slot
@@ -101,11 +101,14 @@ local handlers = {}
 -- The entries of handlers adding menu entries, by menuOrder.
 local menuHandlers = {}
 
--- Only handlers of active features are called. Call ns:RefreshItemButtons() whenever
--- what a handler draws or guards changes (anything but the bags' contents, Alt and
--- the protection), and from the feature's OnEnable / OnDisable: nothing else
--- redraws marks of unchanged items.
--- Marks left by a disabled feature are its own to hide: Update is no longer called.
+-- Registered at file load; only handlers of active features are called. Call
+-- ns:RefreshItemButtons() whenever what a handler draws or guards changes
+-- (anything but the bags' contents, Alt and the protection: an item's data
+-- loading, for one), and from the feature's OnEnable / OnDisable: nothing else
+-- redraws marks of unchanged items (Blizzard's other redraws, Alt and the
+-- cursor leave them alone).
+-- Marks left by a disabled feature are its own to hide (in its OnDisable):
+-- Update is no longer called.
 function ns:AddItemButtonHandler(feature, handler)
     local entry = { feature = feature, handler = handler }
     table.insert(handlers, entry)

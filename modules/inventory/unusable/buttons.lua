@@ -4,9 +4,10 @@
 --
 -- Blizzard's bags set the icon's own color at every redraw (UpdateCooldown:
 -- white, or grey on cooldown), so the tint is a texture of ours multiplying
--- what is under it. It is a texture of the button itself, right above its icon
--- (BORDER, as the icon), not a frame laid over the button: that would redden
--- the quality border, the junk coin and every mark too.
+-- what is under it (never the icon's vertex color). It is a texture of the
+-- button itself, right above its icon (BORDER, as the icon, sublevel 1), not
+-- a frame laid over the button: that would redden the quality border, the
+-- junk coin and every mark too. Where this comes from: usability.lua.
 
 local _, ns = ...
 

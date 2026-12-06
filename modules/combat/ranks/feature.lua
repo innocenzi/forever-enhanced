@@ -1,7 +1,8 @@
 -- Spell Rank Upgrades: learning a new rank of a spell puts it in place of
 -- every older rank of that spell on the action bars (ranks share their name).
 -- Trainers teach ranks in order, so the learned spell is the highest rank.
--- Action slots can't change in combat: spells learned then wait for it to end.
+-- Action slots can't change in combat: spells learned then wait for it to end
+-- (Blizzard's action bars: modules/interface/palette/plugins/spells.lua).
 --
 -- Files of this slice:
 --   feature.lua  registration, lifecycle and the upgrade (this file)

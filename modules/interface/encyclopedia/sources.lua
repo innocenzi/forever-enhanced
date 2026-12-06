@@ -1,6 +1,10 @@
 -- Data sources, and the records merged from them.
 --
--- A source is { id, priority, kinds, IsAvailable, ForEachName, Get }:
+-- A source, registered with Encyclopedia:RegisterSource (feature.lua: our
+-- database, the client's items and spells, the dungeons, any other feature's),
+-- is { id, priority, kinds, IsAvailable, ForEachName, Get }:
+--   id             its name.
+--   priority       its place in the merge: the lowest first (see below).
 --   kinds          { [kind] = true }: the kinds it knows something about.
 --   IsAvailable()  whether it can answer now (unset: always).
 --   ForEachName(kind, callback)
@@ -22,7 +26,9 @@
 --                  links (kinds.lua).
 -- Sources:Get merges every available source knowing the kind, the lowest
 -- priority first: a plain field comes from the first source that has it,
--- links are joined (each linked entry once, in the order found).
+-- links are joined (each linked entry once, in the order found). So a source
+-- adds data without touching the window; a relation the details pane doesn't
+-- show yet gets a section in kinds.lua (Kinds:AddSection).
 
 local _, ns = ...
 

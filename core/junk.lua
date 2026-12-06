@@ -21,8 +21,9 @@ local SELL_ALL_JUNK_CLICKED = "MerchantFrame.SellAllJunkButtonClicked"
 --   part                        the feature's part (toggle key) the handler belongs to
 --   IsJunk(itemLocation, info)  true adds a sellable item that isn't poor quality
 --   IsKept(itemLocation)        true keeps a junk item
--- info is the slot's C_Container.GetContainerItemInfo. Only handlers of active
--- features are called; call ns:RefreshJunk() when what a handler adds or keeps changes.
+-- info is the slot's C_Container.GetContainerItemInfo. Registered at file load;
+-- only handlers of active features are called; call ns:RefreshJunk() when what
+-- a handler adds or keeps changes.
 local handlers = {}
 
 function ns:AddJunkHandler(feature, handler)
