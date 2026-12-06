@@ -6,8 +6,10 @@
 // (SpellName), never one SkillLineAbility marks as never learned (talent effects, a
 // recipe's hidden copy) unless something below teaches it. The lines of things learned only
 // from an item or a quest (mounts, companions, runes) give only the spells something kept
-// teaches. The data holds no name: the client names each spell, in its language, at run
-// time (database.lua's SPELLS).
+// teaches. A spell is filed under one line, the first SkillLineAbility gives it, its ranks
+// (SupercedesSpell) under their first rank's: a pet ability, which every family learning
+// it lists, stays one spell with all its ranks. The data holds no name: the client names
+// each spell, in its language, at run time (database.lua's SPELLS).
 //
 // What teaches them, by Classic IDs (CMaNGOS's, those of the NPCs and quests kept):
 //   trainers   EG Link's trainers (tools/eglink.ts: the services of each trainer players
@@ -293,6 +295,30 @@ export function collectSpells(
             learnable,
             crafted,
         });
+    }
+
+    // A rank is filed under its first rank's line. A pet ability has a row in the line of
+    // every family learning it, and a family learning it from a later rank (bats' Dive)
+    // has rows for those only: the first row of each rank isn't always in the same line,
+    // and the client lists a spell's ranks within one line (database.lua's GetSpellRanks).
+    const previousRank = new Map<number, number>();
+    for (const row of tables.skillLineAbility) {
+        const previous = integer(row, "SupercedesSpell");
+        if (previous > 0) {
+            previousRank.set(integer(row, "Spell"), previous);
+        }
+    }
+    for (const [spell, candidate] of candidates) {
+        let first = spell;
+        for (const seen = new Set<number>(); previousRank.has(first) && !seen.has(first); ) {
+            seen.add(first);
+            first = previousRank.get(first)!;
+        }
+        const firstRank = candidates.get(first);
+        if (firstRank && firstRank.line !== candidate.line) {
+            candidate.line = firstRank.line;
+            count(counts, "ranks filed under their first rank's line");
+        }
     }
 
     count(counts, "spells with a placeholder name", placeholders.size);

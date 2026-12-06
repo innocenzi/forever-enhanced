@@ -1562,6 +1562,16 @@ test("a spell whose data hasn't loaded says so, and is laid out once it has, or 
     equal(#world.spellDataRequests, requests, "not asked for again")
 end)
 
+test("the generated database files a pet ability's ranks under one skill line", function(world)
+    local database = Encyclopedia(world).Database
+    expect(database:HasSpells(), "the data lists spells")
+    -- Bats learn Dive from its second rank: their line doesn't list the first.
+    local first = assert(database:Get("spell", 23145), "Dive, rank 1")
+    for _, rank in ipairs({ 23147, 23148 }) do
+        equal(assert(database:Get("spell", rank), "Dive's rank").skillLine, first.skillLine, "with its first rank")
+    end
+end)
+
 test("the generated database's spells: Frostbolt from mage trainers, Linen Bandage's recipe", function(world)
     local database = Encyclopedia(world).Database
     expect(database:HasSpells(), "the data lists spells")
