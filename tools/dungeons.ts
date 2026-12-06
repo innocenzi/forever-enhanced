@@ -17,9 +17,16 @@
 // - Quests: the encyclopedia's quests filed under the dungeon's areas (encyclopedia/quests.lua).
 // - Maps: Forever's client has no dungeon maps. Cataclysm Classic's has one for every
 //   original dungeon, with its old layout (CATACLYSM_BUILD: UiMap, UiMapAssignment and
-//   the art tables): the floors are its, drawn in game from the tiles' file IDs, which
-//   Forever's client holds (measured in game: the Deadmines, old Scholomance). A floor
-//   is named by the game's own string when Forever's GlobalStrings has it
+//   the art tables): the floors are its, drawn in game from the tiles' file IDs. Forever's
+//   client holds a file under each (measured in game: the Deadmines), but retail's, not
+//   Cataclysm Classic's (the two builds' files, compared): the same picture for most, but
+//   for details (a boss's skull, a room's colour), and another dungeon's where retail
+//   rebuilt one. PICTURES below names the tiles holding the picture of those
+//   (Scholomance). Blackrock Spire's are the lower spire's alone, titled so: the upper
+//   spire's three rooms Cataclysm Classic draws are an outline there, and retail names
+//   no other tiles for them. `--preview` writes a dungeon's floors as Forever's client
+//   holds them, under their pins: the generator never sees a picture, so look at them.
+//   A floor is named by the game's own string when Forever's GlobalStrings has it
 //   (DUNGEON_FLOOR_<MAP><n>, numbered in the floors' order: check the names in game).
 //   The dungeons it has no map of: Forever's own have Santiago Reyes' drawn maps
 //   (tools/dungeons/drawn.ts: his pictures, reduced and written to the addon's
@@ -31,10 +38,14 @@
 //   Crypts) is left without a map.
 // - Boss positions: computed, not Blizzard's. A boss's spawn in CMaNGOS's Classic
 //   database, through the floor's rectangle in the world (UiMapAssignment). The client
-//   picks a floor by the building's part the player stands in, which a position alone
-//   doesn't give: where several floors hold the spawn, the floor is that of the nearest
-//   creature on that map only one floor holds; without one, the boss gets no pin. Check
-//   them in game; PINS below places and corrects. CMaNGOS has no spawns of Forever's own
+//   picks a floor by the room the player stands in: where several floors hold the spawn,
+//   the floor is the one Cataclysm Classic gives the spawn's room to (UiMapAssignment's
+//   WMOGroupID, sometimes from a height up: the highest such height under the spawn
+//   wins), the room found in that build's model of the dungeon (tools/dungeons/rooms.ts).
+//   A spawn without a room, or in one no floor or several floors alike have, is on the
+//   floor of the nearest creature on that map only one floor holds; without one, the
+//   boss gets no pin. Check them in game; PINS below places and corrects, and
+//   BOSS_FLOORS names the floor alone. CMaNGOS has no spawns of Forever's own
 //   dungeons: on their drawn maps the bosses are where the Forever Dungeon Routes addon
 //   puts them (tools/dungeons/spots.ts: another author's, approximate, to be released
 //   only with its author's agreement).
@@ -44,9 +55,10 @@
 //   EXTRA_ENTRANCES gives it there (ours, from guides: approximate), else none.
 // - Arrivals: where players arrive inside, on its maps (the entrance, as a map of the
 //   dungeon shows it). Where CMaNGOS's instance portals lead (areatrigger_teleport), put
-//   on a floor as a boss is: computed, to check in game; ARRIVAL_FLOORS below names the
-//   floor of one several floors hold. A teleport whose trigger the client has inside the
-//   instance itself moves within it (Naxxramas's to the Frostwyrm Lair) and is left out.
+//   on a floor as a boss is, by its room too: computed, to check in game; ARRIVAL_FLOORS
+//   below names the floor of one whose room doesn't tell. A teleport whose trigger the
+//   client has inside the instance itself moves within it (Naxxramas's to the Frostwyrm
+//   Lair) and is left out.
 //   CMaNGOS knows nothing of the other dungeons: on a drawn map the arrival is where the
 //   picture has its entrance, a golden swirl (DRAWN_ARRIVALS in tools/dungeons/drawn.ts:
 //   ours, read by eye); in an instance that is a part of the world (OPEN_AIR below, its
@@ -55,11 +67,17 @@
 //   bun run dungeons                    latest Forever (wowf) build
 //   bun run dungeons --build 1.60.1.71139
 //   bun run dungeons --refresh          download again instead of using tools/.cache
-//   bun run dungeons --preview 3039     writes tools/.cache/dungeons/preview/3039.png, that
-//                                       instance's whole minimap under a grid (a magenta line
-//                                       a cell, a yellow one a tenth; the first cell is
-//                                       printed) with its crop outlined, and 3039.crop.png,
-//                                       the crop alone: what to choose MINIMAPS' numbers on
+//   bun run dungeons --preview 289      writes tools/.cache/dungeons/preview/289-<floor>.png,
+//                                       that instance's floors as Forever's client draws
+//                                       them, a square on each boss (their colours are
+//                                       printed) and a smaller white one on each arrival,
+//                                       and no data: what to check a picture and pins on
+//   bun run dungeons --preview 3039     for an instance Cataclysm Classic has no map of:
+//                                       writes tools/.cache/dungeons/preview/3039.png, its
+//                                       whole minimap under a grid (a magenta line a cell,
+//                                       a yellow one a tenth; the first cell is printed)
+//                                       with its crop outlined, and 3039.crop.png, the
+//                                       crop alone: what to choose MINIMAPS' numbers on
 
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -67,6 +85,8 @@ import { dump, sqlTables } from "./cmangos";
 import { DRAWN, DRAWN_ARRIVALS, drawnFloor, drawnTexture } from "./dungeons/drawn";
 import { collectEntrances, type Entrance, EXTRA_ENTRANCES, readEntrances } from "./dungeons/entrances";
 import { bounds, type Crop, minimapCells, minimapFloor, preview } from "./dungeons/minimap";
+import { COLOURS, floorPreview, type Mark } from "./dungeons/preview";
+import { Rooms } from "./dungeons/rooms";
 import { SPOTS, SPOTS_SOURCE } from "./dungeons/spots";
 import { QUESTIEDB_CACHE, QUESTIEDB_COMMIT, questieDB, UNVERIFIED_ENTRANCES } from "./encyclopedia";
 import { collectAreas } from "./instances";
@@ -119,21 +139,29 @@ const ENCOUNTERS: Record<string, string[]> = {
 const PINS: Record<number, [floor: number, x: number, y: number]> = {};
 
 /**
- * CMaNGOS areatrigger_teleport ID -> the floor (from 1) players arrive on, where several
- * floors hold the place: chosen by the floors' names, to check in game.
+ * NPC -> the floor (from 1) it is on, where the computed one is wrong or unknown and the
+ * floor holds its spawn: its place on it is computed.
  */
-const ARRIVAL_FLOORS: Record<number, number> = {
-    // Shadowfang Keep: The Courtyard
-    145: 1,
-    // Blackwing Lair: Dragonmaw Garrison
-    3726: 1,
-    // Naxxramas: The Lower Necropolis (the hub the quarters open on)
-    4055: 5,
-    // Blackrock Spire: Hall of Blackhand, its outermost hall (the Warcraft Wiki's: it "holds
-    // both the locked access door to Upper Blackrock Spire" and the ways down to the lower
-    // spire). On that floor's picture the place is the stub at the hall's west end.
-    1468: 4,
+const BOSS_FLOORS: Record<number, number> = {
+    // Blackwing Lair's drakes, in halls Cataclysm Classic gives no floor: the floor whose
+    // picture has a room, and a skull, where they stand (Firemaw a storey under the others).
+    11983: 3,
+    14601: 4,
+    11981: 4,
+    // Upper Blackrock Spire's, in rooms no floor has (Cataclysm Classic draws three of the
+    // upper spire's rooms, not theirs; Forever's client none): on the floor Cataclysm Classic
+    // shows the upper spire's first room on (Emberseer's), over the building's outline.
+    10430: 6,
+    10363: 6,
 };
+
+/**
+ * CMaNGOS areatrigger_teleport ID -> the floor (from 1) players arrive on, where several
+ * floors hold the place and its room doesn't tell which: to choose by the floors' names
+ * and check in game. None today: the rooms tell the four that were named here by hand
+ * (Shadowfang Keep's, Blackrock Spire's, Blackwing Lair's, Naxxramas's), and the same floors.
+ */
+const ARRIVAL_FLOORS: Record<number, number> = {};
 
 /**
  * The instances that are the land around their entrance, walled off, at the continent's own
@@ -146,6 +174,24 @@ const ARRIVAL_FLOORS: Record<number, number> = {
 const OPEN_AIR = new Set([2784, 2789, 2804]);
 // The continents' maps (Eastern Kingdoms, Kalimdor): a zone's rectangle on one places its points.
 const CONTINENTS = [0, 1];
+
+/**
+ * Cataclysm Classic's map (a floor) -> the first tile, its top left one, of that floor's
+ * picture in Forever's client, where the tiles Cataclysm Classic names hold another picture
+ * there. The others follow it in the order Cataclysm Classic's follow their first.
+ *
+ * Scholomance: under Cataclysm Classic's tiles Forever's client holds the dungeon as Mists
+ * of Pandaria rebuilt it (other rooms, five bosses). Retail draws the old one, its "Legacy
+ * of Scholomance", on the same four maps from tiles of its own (its UiMapArtTile, read on
+ * wago.tools at build 12.1.7.71319), which Forever's client holds too: Cataclysm Classic's
+ * pictures, every boss in the room bearing its skull (seen on a preview; to check in game).
+ */
+const PICTURES: Record<number, number> = {
+    306: 5332424,
+    307: 5332436,
+    308: 5332448,
+    309: 5332460,
+};
 
 /**
  * Instance map -> the part of its minimap that is its map, in minimap cells (left, top,
@@ -204,13 +250,19 @@ export type Floor = {
     minY?: number;
     maxX?: number;
     maxY?: number;
+    // The rooms it shows (Cataclysm Classic's floors): a room's ID in the dungeon's model,
+    // and the heights it is this floor's between.
+    rooms?: { id: number; minZ: number; maxZ: number }[];
 };
 type Placed = Floor & { minX: number; minY: number; maxX: number; maxY: number };
 export type Boss = { npcs: number[]; encounter: number; display?: number; floor?: number; x?: number; y?: number };
 /** Where players arrive inside: a floor (from 1) and a place on it, 0 to 1 from its top left. */
 export type Arrival = [floor: number, x: number, y: number];
-/** A way in, of CMaNGOS: its areatrigger_teleport ID and where it leads on the instance's map. */
-export type Teleport = Spawn & { id: number };
+/**
+ * A way in, of CMaNGOS: its areatrigger_teleport ID and where it leads on the instance's
+ * map; room: the room that place is in, when it was looked for and found.
+ */
+export type Teleport = Spawn & { id: number; room?: number };
 export type Instance = {
     id: number;
     name: string;
@@ -350,18 +402,28 @@ export function collectFloors(mapID: number, uiMaps: Row[], assignments: Row[], 
         // The game's own floor names, from before maps had names of their own: the map's
         // name in capitals (ScholomanceOLD's: Scholomance's) and the floor's number.
         const tag = `DUNGEON_FLOOR_${mapNames.get(uiMapID)!.replace(/OLD$/, "").replace(/[^A-Za-z0-9]/g, "").toUpperCase()}${floors.length + 1}`;
+        const first = PICTURES[uiMapID];
         floors.push({
             uiMapID,
             name: floorNames.has(tag) ? tag : undefined,
             width: art.width,
             height: art.height,
             tile: art.tileWidth,
-            tiles: art.tiles,
+            tiles: first === undefined ? art.tiles : art.tiles.map((tile) => tile - art.tiles[0] + first),
             minX: float(row, "Region_0"),
             minY: float(row, "Region_1"),
             maxX: float(row, "Region_3"),
             maxY: float(row, "Region_4"),
+            rooms: [],
         });
+    }
+    // (every assignment of a floor names one of its rooms)
+    for (const row of rows) {
+        const room = integer(row, "WMOGroupID");
+        if (room > 0) {
+            const floor = floors.find((floor) => floor.uiMapID === integer(row, "UiMapID"));
+            floor?.rooms!.push({ id: room, minZ: float(row, "Region_2"), maxZ: float(row, "Region_5") });
+        }
     }
     return floors;
 }
@@ -378,11 +440,27 @@ function holds(floor: Floor, spawn: Spawn): floor is Placed {
 
 /**
  * The floor (from 1) a spawn is on, or undefined when none holds it: the only floor
- * holding it, else that of the nearest of `others` only one floor holds. `unknown` is
- * set when several floors hold it and no such neighbour tells which: no pin then.
+ * holding it; else the one showing `room` (the room the spawn is in, when known) at the
+ * spawn's height, from the highest height up; else, or among several doing so alike, that
+ * of the nearest of `others` only one floor holds. `unknown` is set when several floors
+ * hold it and neither tells which: no pin then.
  */
-export function floorOf(floors: Floor[], spawn: Spawn, others: Spawn[], unknown: { value: boolean }): number | undefined {
-    const candidates = floors.map((floor, index) => (holds(floor, spawn) ? index : -1)).filter((index) => index >= 0);
+export function floorOf(floors: Floor[], spawn: Spawn, others: Spawn[], unknown: { value: boolean }, room?: number): number | undefined {
+    let candidates = floors.map((floor, index) => (holds(floor, spawn) ? index : -1)).filter((index) => index >= 0);
+    if (candidates.length > 1 && room !== undefined) {
+        // From what height each floor shows the room, when it does at the spawn's.
+        const from = (index: number) =>
+            Math.max(
+                -Infinity,
+                ...(floors[index].rooms ?? [])
+                    .filter(({ id, minZ, maxZ }) => id === room && spawn.z >= minZ && spawn.z <= maxZ)
+                    .map(({ minZ }) => minZ),
+            );
+        const highest = Math.max(...candidates.map(from));
+        if (highest > -Infinity) {
+            candidates = candidates.filter((index) => from(index) === highest);
+        }
+    }
     if (candidates.length <= 1) {
         return candidates.length === 1 ? candidates[0] + 1 : undefined;
     }
@@ -420,8 +498,8 @@ const round = (value: number) => Math.round(value * 1000) / 1000;
 /**
  * Where the ways into an instance (`teleports`) arrive on its floors, each place once, in
  * the teleports' order: on the only floor holding it, else on the one `fixed` names
- * (teleport ID -> floor), else on the one `floorOf` finds; `unknown` gets the IDs of
- * those no floor could be told for.
+ * (teleport ID -> floor), else on the one `floorOf` finds (by the teleport's room, when
+ * it has one); `unknown` gets the IDs of those no floor could be told for.
  */
 export function collectArrivals(
     teleports: Teleport[],
@@ -434,7 +512,8 @@ export function collectArrivals(
     for (const teleport of teleports) {
         const several = { value: false };
         const named = fixed[teleport.id];
-        const floor = named && floors[named - 1] && holds(floors[named - 1], teleport) ? named : floorOf(floors, teleport, others, several);
+        const floor =
+            named && floors[named - 1] && holds(floors[named - 1], teleport) ? named : floorOf(floors, teleport, others, several, teleport.room);
         if (floor === undefined) {
             if (several.value) {
                 unknown.push(teleport.id);
@@ -585,26 +664,12 @@ if (import.meta.main) {
     };
 
     const previewed = args.includes("--preview") ? Number(args[args.indexOf("--preview") + 1]) : undefined;
-    if (previewed !== undefined) {
-        if (!maps.has(previewed)) {
-            throw new Error("--preview needs an instance map's ID, e.g. --preview 3039");
-        }
-        const cells = await minimapOf(previewed);
-        const whole = bounds(cells);
-        const crop = MINIMAPS[previewed];
-        const tile = (fileID: number) => gameFile(cache, fileID, `blp/${fileID}.blp`, build, refresh);
-        const folder = path.join(cache, "preview");
-        await mkdir(folder, { recursive: true });
-        await writeFile(path.join(folder, `${previewed}.png`), await preview(cells, whole, tile, true, crop));
-        if (crop) {
-            await writeFile(path.join(folder, `${previewed}.crop.png`), await preview(cells, crop, tile, false));
-        }
-        console.log(
-            `${maps.get(previewed)!.MapName_lang}: ${cells.size} tiles, cells ${whole[0]}, ${whole[1]} to ${whole[2]}, ${whole[3]}` +
-                ` (${path.relative(repoRoot, folder)}/${previewed}.png${crop ? ` and ${previewed}.crop.png` : ""})`,
-        );
-        process.exit(0);
+    if (previewed !== undefined && !maps.has(previewed)) {
+        throw new Error("--preview needs an instance map's ID, e.g. --preview 3039");
     }
+    // A picture's tile, as Forever's client holds it.
+    const tile = (fileID: number) => gameFile(cache, fileID, `blp/${fileID}.blp`, build, refresh);
+    const folder = path.join(cache, "preview");
     const areaNames = new Map(parseCsv(await forever("AreaTable")).map((row) => [integer(row, "ID"), row.AreaName_lang]));
     const levels = collectLevels(parseCsv(await forever("GroupFinderActivity")));
     const encounters = parseCsv(await forever("DungeonEncounter"));
@@ -631,6 +696,10 @@ if (import.meta.main) {
         everyNPC.set(npc.name, [...(everyNPC.get(npc.name) ?? []), npc]);
     }
 
+    // Cataclysm Classic's own files of a dungeon, where a place's room is read (a map's WDT
+    // is the same file in both clients: Forever's Map names it).
+    const cataclysmFile = (fileID: number) => gameFile(cache, fileID, `${CATACLYSM_BUILD}/files/${fileID}`, CATACLYSM_BUILD, refresh);
+
     const uiMaps = parseCsv(await cataclysm("UiMap"));
     const assignments = parseCsv(await cataclysm("UiMapAssignment"));
     const world = new World({
@@ -643,6 +712,23 @@ if (import.meta.main) {
         WorldMapOverlay: await cataclysm("WorldMapOverlay"),
         WorldMapOverlayTile: await cataclysm("WorldMapOverlayTile"),
     });
+
+    // The preview of an instance Cataclysm Classic has no map of: its minimap.
+    if (previewed !== undefined && collectFloors(previewed, uiMaps, assignments, world, floorNames).length === 0) {
+        const cells = await minimapOf(previewed);
+        const whole = bounds(cells);
+        const crop = MINIMAPS[previewed];
+        await mkdir(folder, { recursive: true });
+        await writeFile(path.join(folder, `${previewed}.png`), await preview(cells, whole, tile, true, crop));
+        if (crop) {
+            await writeFile(path.join(folder, `${previewed}.crop.png`), await preview(cells, crop, tile, false));
+        }
+        console.log(
+            `${maps.get(previewed)!.MapName_lang}: ${cells.size} tiles, cells ${whole[0]}, ${whole[1]} to ${whole[2]}, ${whole[3]}` +
+                ` (${path.relative(repoRoot, folder)}/${previewed}.png${crop ? ` and ${previewed}.crop.png` : ""})`,
+        );
+        process.exit(0);
+    }
 
     const questie = await readEntrances(await questieDB(path.join(repoRoot, QUESTIEDB_CACHE), refresh));
 
@@ -716,7 +802,18 @@ if (import.meta.main) {
         }
         const onMap = spawns.get(mapID) ?? new Map<number, Spawn>();
         const others = [...onMap.values()];
-        const bosses = matched.map(({ npcs: ids, encounter }): Boss => {
+        // The room of a place several floors hold: what tells them apart.
+        let rooms: Rooms | undefined;
+        const roomAt = async (place: Spawn) => {
+            const wdt = integer(map, "WdtFileDataID");
+            if (!wdt || floors.filter((floor) => floor.rooms?.length && holds(floor, place)).length < 2) {
+                return undefined;
+            }
+            rooms ??= new Rooms(await cataclysmFile(wdt), cataclysmFile);
+            return rooms.at(place);
+        };
+        const bosses: Boss[] = [];
+        for (const { npcs: ids, encounter } of matched) {
             const boss: Boss = { npcs: ids, encounter, display: displays.get(ids[0]) };
             const spot = drawn ? SPOTS[encounter] : undefined;
             if (spot && !floors[spot[0] - 1]) {
@@ -724,11 +821,15 @@ if (import.meta.main) {
             }
             const fixed = PINS[ids[0]] ?? spot;
             const spawn = ids.map((id) => onMap.get(id)).find((found) => found);
+            const named = BOSS_FLOORS[ids[0]];
+            if (named && !(spawn && floors[named - 1] && holds(floors[named - 1], spawn))) {
+                throw new Error(`BOSS_FLOORS: floor ${named} of ${map.MapName_lang} doesn't hold NPC ${ids[0]}`);
+            }
             if (fixed) {
                 [boss.floor, boss.x, boss.y] = fixed;
             } else if (spawn && floors.length > 0) {
                 const unknown = { value: false };
-                const floor = floorOf(floors, spawn, others, unknown);
+                const floor = named ?? floorOf(floors, spawn, others, unknown, await roomAt(spawn));
                 if (floor !== undefined) {
                     boss.floor = floor;
                     [boss.x, boss.y] = placeOn(floors[floor - 1], spawn);
@@ -737,18 +838,22 @@ if (import.meta.main) {
                 }
             }
             pins += boss.floor === undefined ? 0 : 1;
-            return boss;
-        });
+            bosses.push(boss);
+        }
         bossCount += bosses.length;
         const lost: number[] = [];
         const found = collectEntrances(areaIDs, questie.dungeons, questie.areaMaps, UNVERIFIED_ENTRANCES);
         const entrances = found.length > 0 ? found : (EXTRA_ENTRANCES[mapID] ?? []);
+        const ways = drawn ? [] : (teleports.get(mapID) ?? []);
+        for (const teleport of ways) {
+            teleport.room = await roomAt(teleport);
+        }
         // (on a drawn map, where the picture has its entrance, as the spots are its bosses)
         const arrivals = drawn
             ? (DRAWN_ARRIVALS[mapID] ?? [])
             : OPEN_AIR.has(mapID) && floors.length === 1
               ? openAirArrivals(entrances, floors[0], zoneRows)
-              : collectArrivals(teleports.get(mapID) ?? [], floors, others, ARRIVAL_FLOORS, lost);
+              : collectArrivals(ways, floors, others, ARRIVAL_FLOORS, lost);
         for (const [level] of drawn ? arrivals : []) {
             if (!floors[level - 1]) {
                 throw new Error(`DRAWN_ARRIVALS: ${map.MapName_lang} has no level ${level}`);
@@ -770,6 +875,33 @@ if (import.meta.main) {
             bosses,
             quests: areaIDs.flatMap((id) => questsOf.get(id) ?? []),
         });
+    }
+
+    // The preview of an instance with Cataclysm Classic's map: its floors under their pins.
+    if (previewed !== undefined) {
+        const instance = instances.find(({ id }) => id === previewed);
+        if (!instance) {
+            throw new Error(`--preview: ${maps.get(previewed)!.MapName_lang} has no boss, so no entry`);
+        }
+        await mkdir(folder, { recursive: true });
+        const bossName = (boss: Boss) => names.get(boss.encounter)![0];
+        for (const [index, floor] of instance.floors.entries()) {
+            const marks: (Mark & { name: string })[] = [
+                ...instance.bosses.flatMap((boss, order) =>
+                    boss.floor === index + 1 ? [{ x: boss.x!, y: boss.y!, colour: order, name: bossName(boss) }] : [],
+                ),
+                ...instance.arrivals.filter(([level]) => level === index + 1).map(([, x, y]) => ({ x, y, name: "an arrival" })),
+            ];
+            const file = path.join(folder, `${previewed}-${index + 1}.png`);
+            await writeFile(file, await floorPreview(floor, marks, tile));
+            console.log(`${path.relative(repoRoot, file)}${floor.name ? ` (${floor.name})` : ""}`);
+            for (const { x, y, colour, name } of marks) {
+                const shown = colour === undefined ? "white" : COLOURS[colour % COLOURS.length][0];
+                console.log(`  ${shown}: ${name}, at ${Math.round(x * floor.width)}, ${Math.round(y * floor.height)}`);
+            }
+        }
+        console.log(`without a pin: ${instance.bosses.filter((boss) => boss.floor === undefined).map(bossName).join(", ") || "none"}`);
+        process.exit(0);
     }
 
     // The drawn maps' textures, and none a level no longer has.
@@ -801,6 +933,6 @@ if (import.meta.main) {
     const unmarked = instances.filter((instance) => instance.floors.length > 0 && instance.arrivals.length === 0);
     console.log(`with a map and no arrival: ${unmarked.map((instance) => instance.name).join(", ") || "none"}`);
     console.log(`arrivals not placed, their floor unknown (ARRIVAL_FLOORS can name it):\n  ${unknownArrivals.join("\n  ") || "none"}`);
-    console.log(`not placed, their floor unknown (several hold the boss; PINS can place them):\n  ${unknownFloors.join("\n  ") || "none"}`);
+    console.log(`not placed, their floor unknown (several hold the boss; BOSS_FLOORS can name it):\n  ${unknownFloors.join("\n  ") || "none"}`);
     console.log(`encounters left out (no NPC of that name):\n  ${leftOut.join("\n  ") || "none"}`);
 }
