@@ -48,6 +48,7 @@ ns:RegisterLocale("enUS", {
     ["interface.encyclopedia.spawnCount"] = "%d |4spot:spots;",
     ["interface.encyclopedia.placeShow"] = "<Left Click to show on the map>",
     ["interface.encyclopedia.pinOpen"] = "<Left Click to open in the encyclopedia>",
+    ["interface.encyclopedia.pinTrack"] = "<Ctrl Click to place a map pin>",
     ["interface.encyclopedia.pinRemove"] = "<Right Click to remove the markers>",
 
     ["interface.encyclopedia.facts.type"] = "Type",
@@ -228,6 +229,7 @@ ns:RegisterLocale("frFR", {
     ["interface.encyclopedia.spawnCount"] = "%d |4emplacement:emplacements;",
     ["interface.encyclopedia.placeShow"] = "<Clic gauche pour afficher sur la carte>",
     ["interface.encyclopedia.pinOpen"] = "<Clic gauche pour ouvrir dans l’encyclopédie>",
+    ["interface.encyclopedia.pinTrack"] = "<Ctrl-clic pour placer un repère>",
     ["interface.encyclopedia.pinRemove"] = "<Clic droit pour retirer les marqueurs>",
 
     ["interface.encyclopedia.facts.type"] = "Type",

@@ -12,11 +12,14 @@
 -- The pins are our own (a data provider on WorldMapFrame, as map.friends'):
 -- they follow the map shown, on any map holding a spawn, and go once the
 -- map closes or on a pin's Right Click; a pin's Left Click opens the entry
--- in the encyclopedia, in the tab it was pinned from. Pinning a quest's
--- giver (Show on map, actions/showonmap.lua), the pins bear the quest's
--- mark, name it first and open it. A quest's mark is drawn as the game's
--- quest markers on its map: in their disc. The map opens from our click, out
--- of combat only (the game refuses it in combat).
+-- in the encyclopedia, in the tab it was pinned from. Its Ctrl Click, the
+-- game's own to place a map pin, puts the map pin on it, tracked (map.pin's
+-- Place, whether or not that feature is on): the game's arrow to it, which
+-- stays once the map closes. Pinning a quest's giver (Show on map,
+-- actions/showonmap.lua), the pins bear the quest's mark, name it first and
+-- open it. A quest's mark is drawn as the game's quest markers on its map:
+-- in their disc. The map opens from our click, out of combat only (the game
+-- refuses it in combat).
 --
 -- Spawns on the world (AddWorldPoint, GetWorldPoints, GetNearestPoint, on
 -- core/world.lua's coordinates) measure distances to the player: Show on
@@ -337,6 +340,8 @@ function provider:RefreshAllData()
         for _, point in ipairs(spawn.points) do
             local x, y = ToShownMap(spawn.mapID, point[1] / 100, point[2] / 100, shownMapID)
             if x then
+                -- (the spawn itself, on its own map: where a map pin goes)
+                local spot = { mapID = spawn.mapID, x = point[1], y = point[2] }
                 local joined
                 for _, cluster in ipairs(clusters) do
                     local dx, dy = cluster.x - x, cluster.y - y
@@ -344,18 +349,62 @@ function provider:RefreshAllData()
                         cluster.x = (cluster.x * cluster.count + x) / (cluster.count + 1)
                         cluster.y = (cluster.y * cluster.count + y) / (cluster.count + 1)
                         cluster.count = cluster.count + 1
+                        table.insert(cluster.spots, spot)
                         joined = true
                     end
                 end
                 if not joined then
-                    table.insert(clusters, { x = x, y = y, count = 1, mapID = spawn.mapID })
+                    table.insert(clusters, { x = x, y = y, count = 1, mapID = spawn.mapID, spots = { spot } })
                 end
             end
         end
     end
     for _, cluster in ipairs(clusters) do
-        map:AcquirePin(PIN_TEMPLATE, pinned, cluster.mapID, cluster.x, cluster.y, cluster.count, pinnedQuest)
+        map:AcquirePin(
+            PIN_TEMPLATE,
+            pinned,
+            cluster.mapID,
+            cluster.x,
+            cluster.y,
+            cluster.count,
+            pinnedQuest,
+            cluster.spots
+        )
     end
+end
+
+-- Of a marker's spawns ({ mapID, x, y }, percent on their own map), the one
+-- a map pin goes on: the nearest the player, on the player's continent; else
+-- the first. Never their middle, where a marker standing for several is
+-- drawn: nothing stands there.
+local function SpotToTrack(spots)
+    local position = ns:GetPlayerWorldPosition()
+    local nearest, nearestSpot
+    for _, spot in ipairs(position and spots or {}) do
+        local continentID, x, y = ns:MapPointToWorld(spot.mapID, spot.x, spot.y)
+        if continentID == position.continentID then
+            local dx, dy = x - position.x, y - position.y
+            local distance = dx * dx + dy * dy
+            if not nearest or distance < nearest then
+                nearest, nearestSpot = distance, spot
+            end
+        end
+    end
+    return nearestSpot or spots[1]
+end
+
+-- Puts the map pin on a marker's spawn (a pin's Ctrl Click), tracked: the
+-- player's own pin, if any, replaced, as by a Ctrl Click on the map. Never in
+-- combat, where it has Blizzard's open map put its pin up from our code,
+-- which the game blocks there (map.seamless' waypoint.lua); on a map taking
+-- no pin, the game's error (map.pin's).
+function Places:TrackSpot(spots)
+    if InCombatLockdown() then
+        ns:Error(ERR_NOT_IN_COMBAT)
+        return
+    end
+    local spot = SpotToTrack(spots)
+    ns:GetFeature("map", "pin"):Place(spot.mapID, spot.x / 100, spot.y / 100, true)
 end
 
 -- The map closed: the pins go with it.
@@ -429,13 +478,14 @@ end
 -- a frame lets none through until told, so ours is never told.
 function PinMixin:CheckMouseButtonPassthrough() end
 
--- `count`: the spawns this pin stands for (a number on it past one);
--- `quest`: the quest `record` gives, when pinned for it.
-function PinMixin:OnAcquired(record, mapID, x, y, count, quest)
+-- `count`: the spawns this pin stands for (a number on it past one), `spots`
+-- (Places:TrackSpot's); `quest`: the quest `record` gives, when pinned for it.
+function PinMixin:OnAcquired(record, mapID, x, y, count, quest, spots)
     self.record = record
     self.quest = quest
     self.mapID = mapID
     self.count = count or 1
+    self.spots = spots
     self:SetPosition(x, y)
     local status = quest and Encyclopedia.Available:GetQuestStatus(quest)
     if quest then
@@ -454,13 +504,16 @@ function PinMixin:OnAcquired(record, mapID, x, y, count, quest)
 end
 
 -- Left Click opens the entry (the quest, for its giver) in the encyclopedia,
--- in the tab the markers were placed from, Right Click removes every marker.
+-- in the tab the markers were placed from, Ctrl Click puts the map pin on it,
+-- Right Click removes every marker.
 function PinMixin:OnMouseUpAction(button, upInside)
     if upInside == false then
         return
     end
     if button == "RightButton" then
         Places:ClearPins()
+    elseif button == "LeftButton" and IsControlKeyDown() then
+        Places:TrackSpot(self.spots)
     elseif button == "LeftButton" and Encyclopedia:IsActive() then
         local record = self.quest or self.record
         Encyclopedia.Window:Open(record.kind, record.id, record.ids, false, pinnedTab)
@@ -497,6 +550,7 @@ function PinMixin:OnMouseEnter()
     end
     GameTooltip:AddLine(" ")
     GameTooltip_AddInstructionLine(GameTooltip, L["interface.encyclopedia.pinOpen"])
+    GameTooltip_AddInstructionLine(GameTooltip, L["interface.encyclopedia.pinTrack"])
     GameTooltip_AddInstructionLine(GameTooltip, L["interface.encyclopedia.pinRemove"])
     GameTooltip:Show()
 end

@@ -949,17 +949,20 @@ test("where an item is fished: by zone, most likely first, a click opening its m
     expect(text:find(PROFESSIONS_FISHING, 1, true), "fishing:\n" .. text)
 end)
 
+-- Our marker on the world map standing for `count` spawns (one by default).
+local function Marker(count)
+    for _, pin in ipairs(WorldMapFrame.pins) do
+        if pin.template == "ForeverEnhancedEncyclopediaPinTemplate" and pin.count == (count or 1) then
+            return pin
+        end
+    end
+end
+
 test("a marker's Left Click opens its entry, its Right Click removes the markers", function(world)
     Open(world)
     Encyclopedia(world):Open("npc", 234)
     world:ClickFrame(Encyclopedia(world).Places:GetRows()[1])
-    local marker
-    for _, pin in ipairs(WorldMapFrame.pins) do
-        if pin.template == "ForeverEnhancedEncyclopediaPinTemplate" then
-            marker = pin
-        end
-    end
-    assert(marker, "a marker")
+    local marker = assert(Marker(), "a marker")
     expect(not (marker.passThroughButtons and marker.passThroughButtons.RightButton), "keeps its right clicks")
     for _, input in ipairs(world.mouseInputs) do
         expect(input.pin ~= marker, "its mouse input left alone, which the game refuses in combat")
@@ -976,6 +979,57 @@ test("a marker's Left Click opens its entry, its Right Click removes the markers
     end
 end)
 
+test("a marker's Ctrl Click puts the map pin on its spawn, tracked, never in combat", function(world)
+    Open(world)
+    Encyclopedia(world):Open("npc", 234)
+    world:ClickFrame(Encyclopedia(world).Places:GetRows()[1])
+    local marker = assert(Marker(), "a marker")
+
+    Encyclopedia(world):Open("quest", 166)
+    world.ctrl = true
+    marker:OnMouseUpAction("LeftButton", true)
+    equal(world.waypoint.uiMapID, 5, "the map pin on his map")
+    equal(world.waypoint.position.x, 56.3 / 100, "where he stands")
+    equal(world.waypoint.position.y, 47.5 / 100, "where he stands")
+    expect(C_SuperTrack.IsSuperTrackingUserWaypoint(), "tracked")
+    equal(Details(world):GetShown().id, 166, "the encyclopedia left as it is")
+    expect(Encyclopedia(world).Places:GetPinned(), "the markers left")
+
+    world.waypoint = nil
+    world:EnterCombat()
+    marker:OnMouseUpAction("LeftButton", true)
+    expect(not world.waypoint, "no map pin in combat")
+    equal(world.errors[#world.errors], ERR_NOT_IN_COMBAT, "says so")
+    world.ctrl = false
+end)
+
+test("a marker of several spawns takes the map pin on the nearest, its first when none is", function(world)
+    Open(world, function()
+        UseData(world)
+        local data = Encyclopedia(world).Data
+        -- Two spawns a marker apart in Elwynn Forest, where the player is.
+        data.NPCS = Lines({ data.NPCS, "590\tDefias Thug\t\t14\t15\t0\t1\t1@50,50;51,51\t\t\t\t\t0" })
+        Encyclopedia(world).Sources:Changed()
+    end)
+    world.ctrl = true
+
+    Encyclopedia(world):Open("npc", 590)
+    world:ClickFrame(Encyclopedia(world).Places:GetRows()[1])
+    world:StandAt(520, 520)
+    assert(Marker(2), "a marker of two spawns"):OnMouseUpAction("LeftButton", true)
+    equal(world.waypoint.uiMapID, 1, "on their map")
+    equal(world.waypoint.position.x, 51 / 100, "on the nearest of the two, not between them")
+    equal(world.waypoint.position.y, 51 / 100, "on the nearest of the two, not between them")
+
+    -- Westfall, which the fake client gives no place on the world.
+    Encyclopedia(world):Open("npc", 589)
+    world:ClickFrame(Encyclopedia(world).Places:GetRows()[1])
+    assert(Marker(2), "a marker of two spawns"):OnMouseUpAction("LeftButton", true)
+    equal(world.waypoint.uiMapID, 5, "on their map")
+    equal(world.waypoint.position.x, 50.1 / 100, "on the first, their distances unknown")
+    world.ctrl = false
+end)
+
 test("portraits sit in the Adventure Guide's ring, markers too, their tooltip as the game's pins", function(world)
     Open(world)
     Encyclopedia(world):Open("npc", 639)
@@ -986,35 +1040,23 @@ test("portraits sit in the Adventure Guide's ring, markers too, their tooltip as
 
     Encyclopedia(world):Open("object", 1617)
     world:ClickFrame(Encyclopedia(world).Places:GetRows()[1])
-    local marker
-    for _, pin in ipairs(WorldMapFrame.pins) do
-        if pin.template == "ForeverEnhancedEncyclopediaPinTemplate" then
-            marker = pin
-        end
-    end
-    assert(marker, "a marker")
+    local marker = assert(Marker(), "a marker")
     expect(marker.Ring:IsShown(), "in the ring, as the game's pins")
     expect(not marker.Disc:IsShown(), "no quest marker's disc")
     marker:OnMouseEnter()
     expect(not marker.Highlight:IsShown(), "nor its glow")
     equal(world.tooltip, "Silverleaf", "its name")
-    expect(
-        table.concat(world.tooltipLines, "\n"):find(world.L["interface.encyclopedia.pinRemove"], 1, true),
-        "what clicks do"
-    )
+    local lines = table.concat(world.tooltipLines, "\n")
+    for _, key in ipairs({ "pinOpen", "pinTrack", "pinRemove" }) do
+        expect(lines:find(world.L["interface.encyclopedia." .. key], 1, true), "what clicks do: " .. key)
+    end
 end)
 
 test("an object giving quests is pinned with the quest's mark in the game's quest marker, never ringed", function(world)
     Open(world)
     Encyclopedia(world):Open("object", 4001)
     world:ClickFrame(Encyclopedia(world).Places:GetRows()[1])
-    local marker
-    for _, pin in ipairs(WorldMapFrame.pins) do
-        if pin.template == "ForeverEnhancedEncyclopediaPinTemplate" then
-            marker = pin
-        end
-    end
-    assert(marker, "a marker")
+    local marker = assert(Marker(), "a marker")
     expect(marker.Mark:IsShown(), "the quest's mark")
     equal(marker.Mark:GetAtlas(), "QuestNormal", "a quest to pick up")
     expect(marker.Disc:IsShown(), "in the disc")
