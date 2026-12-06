@@ -89,8 +89,18 @@ local DEBUG_FILES = ReadAddonFiles("debug/ForeverEnhancedDebug.toc", "debug/")
 -- The encyclopedia's data (encyclopedia/), loaded on demand (C_AddOns.LoadAddOn).
 local ENCYCLOPEDIA_FILES = ReadAddonFiles("encyclopedia/ForeverEnhancedEncyclopedia.toc", "encyclopedia/")
 
+-- Each file is compiled once, and its chunk loaded again into every test's
+-- environment: parsing the addon for each test was most of a run. The chunk
+-- keeps its debug information, so errors name the file and line as before.
+local compiled = {}
+
 local function Run(path, env, ...)
-    return assert(loadfile(path, "t", env))(...)
+    local chunk = compiled[path]
+    if not chunk then
+        chunk = string.dump(assert(loadfile(path)))
+        compiled[path] = chunk
+    end
+    return assert(load(chunk, "@" .. path, "b", env))(...)
 end
 
 -- A fresh fake client with the addon loaded and the player logged in.
