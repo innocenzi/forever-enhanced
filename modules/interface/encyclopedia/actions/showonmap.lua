@@ -7,6 +7,8 @@
 -- lists first (the player's, else the one with most spawns), that giver's
 -- spawns pinned with the quest's mark (Places:ShowOnMap). The map in front,
 -- the encyclopedia closes; in combat, the game's error, the window left open.
+-- Under a dungeon's page too, while its entrance is known: the map of its
+-- entrance nearest the player (else its first), its entrances pinned.
 --
 -- It reads the quest's record alone, not the Quests tab's catalog: it works
 -- with that tab off or not built yet.
@@ -61,13 +63,29 @@ function ShowOnMap:text()
     return L["interface.encyclopedia.showOnMap"]
 end
 
+-- The map to show a dungeon on: that of its entrance nearest the player, on
+-- the player's continent; else its first entrance's.
+local function EntranceMap(dungeon)
+    local _, mapID = Places:GetNearestPoint(Places:GetWorldPoints(dungeon), ns:GetPlayerWorldPosition())
+    return mapID or dungeon.spawns[1].mapID
+end
+
 function ShowOnMap:IsShown(record)
+    if record.kind == "dungeon" then
+        return record.spawns ~= nil
+    end
     return record.kind == "quest" and #PlacedGivers(record) > 0
 end
 
 function ShowOnMap:OnClick(record)
-    local giver, mapID = GiverPlace(record)
-    if giver and Places:ShowOnMap(giver, mapID, record) then
+    local shown
+    if record.kind == "dungeon" then
+        shown = Places:ShowOnMap(record, EntranceMap(record))
+    else
+        local giver, mapID = GiverPlace(record)
+        shown = giver and Places:ShowOnMap(giver, mapID, record)
+    end
+    if shown then
         Window:Close()
     end
 end

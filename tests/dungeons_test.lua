@@ -174,6 +174,37 @@ test("draws a boss's pin as its face, or as a skull without one", function(world
     expect(pin.Ring:IsShown() and pin.Mark:IsShown(), "a skull in the ring instead")
 end)
 
+test("marks where players arrive on a floor as the game's entrance, under the bosses' pins", function(world)
+    Dungeons().Data[DEADMINES].arrivals = { { floor = 1, x = 0.25, y = 0.5 }, { floor = 2, x = 0.1, y = 0.2 } }
+    EnterInstance(world, DEADMINES)
+    world:OpenMap()
+    local _, view = Frame()
+    local marks = view:GetEntrancePins()
+    equal(#marks, 1, "the first floor's entrance")
+    equal(marks[1].Icon:GetAtlas(), "dungeon", "the game's mark of a dungeon's entrance")
+    equal(marks[1].place.x, 0.25, "the data's place")
+    -- (a frame's children are over it: the fake client doesn't raise them)
+    equal(marks[1]:GetParent(), view.entranceFrame, "in the entrances' frame")
+    expect(view.entranceFrame:GetFrameLevel() < view.pinFrame:GetFrameLevel(), "which is under the bosses' pins")
+    marks[1]:RunScript("OnEnter")
+    equal(world.tooltip, world.L["map.dungeons.entrance"], "named by its tooltip")
+    view:SetFloor(2)
+    marks = view:GetEntrancePins()
+    equal(#marks, 1, "the second floor's own")
+    equal(marks[1].place.y, 0.2, "its place")
+
+    -- A raid's is the game's raid mark; an instance without any has none.
+    Dungeons().Data[STOCKADE].raid = true
+    Dungeons().Data[STOCKADE].arrivals = { { floor = 1, x = 0.5, y = 0.5 } }
+    WorldMapFrame:Hide()
+    EnterInstance(world, STOCKADE)
+    world:OpenMap()
+    equal(view:GetEntrancePins()[1].Icon:GetAtlas(), "raid", "a raid's entrance")
+    Dungeons().Data[STOCKADE].arrivals = nil
+    view:SetInstance(STOCKADE)
+    equal(#view:GetEntrancePins(), 0, "none without an arrival")
+end)
+
 test("draws a floor cut out of the minimap from inside its first tile", function(world)
     -- 700 by 600 pixels of a 2 by 2 grid of 512 pixel tiles, one of them missing.
     Dungeons().Data[STOCKADE].floors[1] =
@@ -311,4 +342,45 @@ register("every placed boss of the data is on a level of its dungeon, inside its
         end
     end
     expect(placed > 0, "the data places bosses")
+end)
+
+register("every arrival of the data is on a level of its dungeon, inside its map", function()
+    local arrived = 0
+    for instanceID, instance in pairs(Dungeons().Data) do
+        for _, arrival in ipairs(instance.arrivals or {}) do
+            arrived = arrived + 1
+            local where = ("an arrival of instance %d"):format(instanceID)
+            expect(instance.floors[arrival.floor] ~= nil, "a level for " .. where)
+            expect(arrival.x >= 0 and arrival.x <= 1 and arrival.y >= 0 and arrival.y <= 1, where .. " is on the map")
+        end
+    end
+    expect(arrived > 0, "the data has arrivals")
+end)
+
+-- (whatever its map is made of: the game's, a drawn picture, the minimap)
+register("every dungeon of the data with a map marks its entrance on it", function()
+    local mapped = 0
+    for instanceID, instance in pairs(Dungeons().Data) do
+        if #instance.floors > 0 then
+            mapped = mapped + 1
+            expect(#(instance.arrivals or {}) > 0, ("an arrival on the map of instance %d"):format(instanceID))
+        end
+    end
+    expect(mapped > 0, "the data has maps")
+end)
+
+register("every entrance of the data is a place on a zone's map", function()
+    local entered = 0
+    for instanceID, instance in pairs(Dungeons().Data) do
+        for _, entrance in ipairs(instance.entrances or {}) do
+            entered = entered + 1
+            local where = ("an entrance of instance %d"):format(instanceID)
+            expect(type(entrance.map) == "number" and entrance.map > 0, "a map for " .. where)
+            expect(
+                entrance.x >= 0 and entrance.x <= 100 and entrance.y >= 0 and entrance.y <= 100,
+                where .. " is on the map"
+            )
+        end
+    end
+    expect(entered > 0, "the data has entrances")
 end)

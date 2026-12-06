@@ -1,8 +1,8 @@
 -- The map widget: one floor of an instance, its art fitted to the widget's frame and
 -- centered, a dropdown to pick the floor when there are several (Blizzard's, in its top
 -- left corner), the bosses of that floor as pins, each the boss's face (its display in
--- the data; a skull without one), and who drew the map when it isn't the game's (its
--- bottom left corner).
+-- the data; a skull without one), and where players arrive on it (the data's arrivals)
+-- as the game's own mark of a dungeon's or a raid's entrance, under the bosses' pins.
 --
 --   local view = Dungeons.View:Create(parent, callbacks)
 --   view.frame                       the widget's frame: the owner sizes and anchors it
@@ -10,6 +10,7 @@
 --   view:SetFloor(floor)
 --   view:GetInstance(), view:GetFloor()
 --   view:GetPins()                   the pins shown (pin.boss: the data's entry)
+--   view:GetEntrancePins()           the entrances shown (pin.place: the data's arrival)
 --
 -- callbacks (all optional):
 --   OnFloorChanged(instanceID, floor)  the player picked a floor
@@ -31,6 +32,10 @@ Dungeons.View = View
 
 local PIN_SIZE = 30
 local PIN_ICON_SIZE = 22
+local ENTRANCE_SIZE = 24
+-- The game's marks of an instance's entrance on the world map (its atlases, in Forever's
+-- UiTextureAtlasMember; unmeasured in game).
+local ENTRANCE_ATLAS = { dungeon = "dungeon", raid = "raid" }
 local SKULL = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"
 local DROPDOWN_WIDTH = 190
 local DROPDOWN_OFFSET = 8
@@ -54,15 +59,17 @@ local function Layout(view)
     local scale = math.min(width / floor.width, height / floor.height)
     view.clip:SetSize(floor.width * scale, floor.height * scale)
     view.canvas:SetScale(scale)
+    local function Place(pin, place)
+        pin:SetPoint("CENTER", view.clip, "TOPLEFT", place.x * floor.width * scale, -place.y * floor.height * scale)
+    end
     for _, pin in ipairs(view.pins) do
         if pin:IsShown() then
-            pin:SetPoint(
-                "CENTER",
-                view.clip,
-                "TOPLEFT",
-                pin.boss.x * floor.width * scale,
-                -pin.boss.y * floor.height * scale
-            )
+            Place(pin, pin.boss)
+        end
+    end
+    for _, pin in ipairs(view.entrancePins) do
+        if pin:IsShown() then
+            Place(pin, pin.place)
         end
     end
 end
@@ -84,6 +91,24 @@ local function CreatePin(view)
             view.callbacks.OnBossClick(self.boss, view.instanceID)
         end
     end)
+    return pin
+end
+
+local function ShowEntranceTooltip(pin)
+    GameTooltip:SetOwner(pin, "ANCHOR_RIGHT")
+    GameTooltip:SetText(ns.L["map.dungeons.entrance"], HIGHLIGHT_FONT_COLOR:GetRGB())
+    GameTooltip:Show()
+end
+
+-- An entrance's mark: under the bosses' pins, so a boss by the door keeps its click.
+local function CreateEntrancePin(view)
+    local pin = CreateFrame("Frame", nil, view.entranceFrame)
+    pin:SetSize(ENTRANCE_SIZE, ENTRANCE_SIZE)
+    pin.Icon = pin:CreateTexture(nil, "ARTWORK")
+    pin.Icon:SetAllPoints()
+    pin:EnableMouse(true)
+    pin:SetScript("OnEnter", ShowEntranceTooltip)
+    pin:SetScript("OnLeave", GameTooltip_Hide)
     return pin
 end
 
@@ -116,8 +141,12 @@ local function Draw(view)
     local floor, instance = Floor(view)
     view.clip:SetShown(floor ~= nil)
     view.pinFrame:SetShown(floor ~= nil)
+    view.entranceFrame:SetShown(floor ~= nil)
     view.dropdown:SetShown(instance ~= nil and #instance.floors > 1)
     for _, pin in ipairs(view.pins) do
+        pin:Hide()
+    end
+    for _, pin in ipairs(view.entrancePins) do
         pin:Hide()
     end
     if not floor then
@@ -162,6 +191,20 @@ local function Draw(view)
             pin:Show()
         end
     end
+    used = 0
+    for _, arrival in ipairs(instance.arrivals or {}) do
+        if arrival.floor == view.floor then
+            used = used + 1
+            local pin = view.entrancePins[used]
+            if not pin then
+                pin = CreateEntrancePin(view)
+                view.entrancePins[used] = pin
+            end
+            pin.place = arrival
+            pin.Icon:SetAtlas(instance.raid and ENTRANCE_ATLAS.raid or ENTRANCE_ATLAS.dungeon)
+            pin:Show()
+        end
+    end
     view.dropdown:OverrideText(FloorName(instance, view.floor))
     Layout(view)
 end
@@ -199,6 +242,16 @@ function Methods:GetPins()
     return shown
 end
 
+function Methods:GetEntrancePins()
+    local shown = {}
+    for _, pin in ipairs(self.entrancePins) do
+        if pin:IsShown() then
+            table.insert(shown, pin)
+        end
+    end
+    return shown
+end
+
 -- The floors, as radios.
 local function GenerateFloorMenu(view, root)
     local _, instance = Floor(view)
@@ -217,7 +270,8 @@ local function GenerateFloorMenu(view, root)
 end
 
 function View:Create(parent, callbacks)
-    local view = setmetatable({ callbacks = callbacks or {}, tiles = {}, pins = {}, floor = 1 }, Methods)
+    local view =
+        setmetatable({ callbacks = callbacks or {}, tiles = {}, pins = {}, entrancePins = {}, floor = 1 }, Methods)
     local frame = CreateFrame("Frame", nil, parent)
     view.frame = frame
     view.clip = CreateFrame("Frame", nil, frame)
@@ -226,7 +280,12 @@ function View:Create(parent, callbacks)
     view.clip:Hide()
     view.canvas = CreateFrame("Frame", nil, view.clip)
     view.canvas:SetPoint("TOPLEFT")
-    -- (over the art, at their own size whatever the art's scale)
+    -- (over the art, at their own size whatever the art's scale: the entrances, then
+    -- the bosses over them)
+    view.entranceFrame = CreateFrame("Frame", nil, frame)
+    view.entranceFrame:SetAllPoints()
+    view.entranceFrame:SetFrameLevel(view.clip:GetFrameLevel() + 3)
+    view.entranceFrame:Hide()
     view.pinFrame = CreateFrame("Frame", nil, frame)
     view.pinFrame:SetAllPoints()
     view.pinFrame:SetFrameLevel(view.clip:GetFrameLevel() + 5)

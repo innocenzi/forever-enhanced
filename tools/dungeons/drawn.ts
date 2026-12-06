@@ -11,7 +11,7 @@
 // being powers of two: the picture at its top, the rest black, clipped away in game.
 
 import { Resvg } from "@resvg/resvg-js";
-import type { Floor } from "../dungeons";
+import type { Arrival, Floor } from "../dungeons";
 import { blank, type Image } from "../seamless/images";
 import { cached } from "../wago";
 
@@ -69,6 +69,39 @@ export const DRAWN: Record<number, Level[]> = {
     3039: [{ image: "8c76db457e5bef41effc364b3cd45fa3c86fb8ec", file: "kroldok" }],
     // The Hall of Thanes
     3065: [{ image: "2f84b5f1122715547a7f9290e7da27436a4da8dd", file: "hallofthanes" }],
+};
+
+/**
+ * Instance map -> where players arrive inside, on its drawn map: [level (from 1, DRAWN's
+ * order), x, y], x and y from 0 to 1 across the picture, from its top left.
+ *
+ * Ours, read by eye on the pictures: the middle of the golden swirl the artist marks an
+ * entrance with, so that the addon's own mark of an entrance sits over it, as on the other
+ * dungeons' maps. A picture redrawn may move its swirl: look again when a level's hash
+ * changes. None was checked in game.
+ */
+export const DRAWN_ARRIVALS: Record<number, Arrival[]> = {
+    // City of Dalaran: the end of the sewer, in the Underbelly (the city's level has no swirl)
+    2959: [[2, 0.187, 0.842]],
+    // The Drowned City: Sunken Hollow
+    2970: [[1, 0.845, 0.523]],
+    // Blackmaw Hold: Blackmaw Grove
+    2974: [[1, 0.181, 0.738]],
+    // Alcaz Prison: the Main Unit
+    2994: [[1, 0.354, 0.162]],
+    // Excavation Site: Wetlands
+    2998: [[1, 0.888, 0.26]],
+    // Ruins of Lordaeron
+    2999: [[1, 0.612, 0.214]],
+    // The Shaper's Terrace, entered from two places: the Highlands Causeway, Terrace Overlook
+    3001: [
+        [1, 0.024, 0.4],
+        [1, 0.239, 0.694],
+    ],
+    // Krol'dok Stronghold
+    3039: [[1, 0.203, 0.807]],
+    // The Hall of Thanes: Anvilmar's Rest
+    3065: [[1, 0.511, 0.948]],
 };
 
 /** The floor a level makes: its one texture, named as the level is. */

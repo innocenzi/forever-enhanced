@@ -38,6 +38,19 @@
 //   dungeons: on their drawn maps the bosses are where the Forever Dungeon Routes addon
 //   puts them (tools/dungeons/spots.ts: another author's, approximate, to be released
 //   only with its author's agreement).
+// - Entrances: where the dungeon is entered from, in the world (a zone's map and a place
+//   on it): QuestieDB's (tools/dungeons/entrances.ts), from the download the
+//   encyclopedia's generator pins. A dungeon QuestieDB doesn't know has the ones
+//   EXTRA_ENTRANCES gives it there (ours, from guides: approximate), else none.
+// - Arrivals: where players arrive inside, on its maps (the entrance, as a map of the
+//   dungeon shows it). Where CMaNGOS's instance portals lead (areatrigger_teleport), put
+//   on a floor as a boss is: computed, to check in game; ARRIVAL_FLOORS below names the
+//   floor of one several floors hold. A teleport whose trigger the client has inside the
+//   instance itself moves within it (Naxxramas's to the Frostwyrm Lair) and is left out.
+//   CMaNGOS knows nothing of the other dungeons: on a drawn map the arrival is where the
+//   picture has its entrance, a golden swirl (DRAWN_ARRIVALS in tools/dungeons/drawn.ts:
+//   ours, read by eye); in an instance that is a part of the world (OPEN_AIR below, its
+//   map the minimap), where its entrance is in the world.
 //
 //   bun run dungeons                    latest Forever (wowf) build
 //   bun run dungeons --build 1.60.1.71139
@@ -51,9 +64,11 @@
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { dump, sqlTables } from "./cmangos";
-import { DRAWN, drawnFloor, drawnTexture } from "./dungeons/drawn";
+import { DRAWN, DRAWN_ARRIVALS, drawnFloor, drawnTexture } from "./dungeons/drawn";
+import { collectEntrances, type Entrance, EXTRA_ENTRANCES, readEntrances } from "./dungeons/entrances";
 import { bounds, type Crop, minimapCells, minimapFloor, preview } from "./dungeons/minimap";
 import { SPOTS, SPOTS_SOURCE } from "./dungeons/spots";
+import { QUESTIEDB_CACHE, QUESTIEDB_COMMIT, questieDB, UNVERIFIED_ENTRANCES } from "./encyclopedia";
 import { collectAreas } from "./instances";
 import { World } from "./seamless/world";
 import { buildArgument, float, gameFile, integer, latestBuild, parseCsv, type Row, table } from "./wago";
@@ -102,6 +117,35 @@ const ENCOUNTERS: Record<string, string[]> = {
 
 /** NPC -> its place, where the computed one is wrong: [floor (from 1), x, y] (0 to 1). */
 const PINS: Record<number, [floor: number, x: number, y: number]> = {};
+
+/**
+ * CMaNGOS areatrigger_teleport ID -> the floor (from 1) players arrive on, where several
+ * floors hold the place: chosen by the floors' names, to check in game.
+ */
+const ARRIVAL_FLOORS: Record<number, number> = {
+    // Shadowfang Keep: The Courtyard
+    145: 1,
+    // Blackwing Lair: Dragonmaw Garrison
+    3726: 1,
+    // Naxxramas: The Lower Necropolis (the hub the quarters open on)
+    4055: 5,
+    // Blackrock Spire: Hall of Blackhand, its outermost hall (the Warcraft Wiki's: it "holds
+    // both the locked access door to Upper Blackrock Spire" and the ways down to the lower
+    // spire). On that floor's picture the place is the stub at the hall's west end.
+    1468: 4,
+};
+
+/**
+ * The instances that are the land around their entrance, walled off, at the continent's own
+ * coordinates (Season of Discovery's: a canyon of Ashenvale, a scar of the Blasted Lands, a
+ * vale of Silithus; their minimaps show the zone around them). Players arrive where the
+ * entrance is in the world: an entrance's place, put on the instance's minimap, is the
+ * arrival. Seen on the minimaps (the path into the canyon, the scar's mouth, the camp of the
+ * vale), not checked in game.
+ */
+const OPEN_AIR = new Set([2784, 2789, 2804]);
+// The continents' maps (Eastern Kingdoms, Kalimdor): a zone's rectangle on one places its points.
+const CONTINENTS = [0, 1];
 
 /**
  * Instance map -> the part of its minimap that is its map, in minimap cells (left, top,
@@ -163,6 +207,10 @@ export type Floor = {
 };
 type Placed = Floor & { minX: number; minY: number; maxX: number; maxY: number };
 export type Boss = { npcs: number[]; encounter: number; display?: number; floor?: number; x?: number; y?: number };
+/** Where players arrive inside: a floor (from 1) and a place on it, 0 to 1 from its top left. */
+export type Arrival = [floor: number, x: number, y: number];
+/** A way in, of CMaNGOS: its areatrigger_teleport ID and where it leads on the instance's map. */
+export type Teleport = Spawn & { id: number };
 export type Instance = {
     id: number;
     name: string;
@@ -172,6 +220,8 @@ export type Instance = {
     levels?: [min: number, max: number];
     area: number;
     areas: number[];
+    entrances: Entrance[];
+    arrivals: Arrival[];
     floors: Floor[];
     bosses: Boss[];
     quests: number[];
@@ -367,6 +417,73 @@ export function placeOn(floor: Floor, spawn: Spawn): [x: number, y: number] {
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
 
+/**
+ * Where the ways into an instance (`teleports`) arrive on its floors, each place once, in
+ * the teleports' order: on the only floor holding it, else on the one `fixed` names
+ * (teleport ID -> floor), else on the one `floorOf` finds; `unknown` gets the IDs of
+ * those no floor could be told for.
+ */
+export function collectArrivals(
+    teleports: Teleport[],
+    floors: Floor[],
+    others: Spawn[],
+    fixed: Record<number, number>,
+    unknown: number[],
+): Arrival[] {
+    const arrivals = new Map<string, Arrival>();
+    for (const teleport of teleports) {
+        const several = { value: false };
+        const named = fixed[teleport.id];
+        const floor = named && floors[named - 1] && holds(floors[named - 1], teleport) ? named : floorOf(floors, teleport, others, several);
+        if (floor === undefined) {
+            if (several.value) {
+                unknown.push(teleport.id);
+            }
+            continue;
+        }
+        const [x, y] = placeOn(floors[floor - 1], teleport);
+        const arrival: Arrival = [floor, round(x), round(y)];
+        arrivals.set(arrival.join(","), arrival);
+    }
+    return [...arrivals.values()];
+}
+
+/**
+ * Where an entrance (a zone's map and a place on it) is in the world, by the map's
+ * rectangle on its continent (`assignments`: the client's UiMapAssignment rows); undefined
+ * for a map without one.
+ */
+export function entranceInWorld([map, x, y]: Entrance, assignments: Row[]): Spawn | undefined {
+    const row = assignments.find(
+        (row) => integer(row, "UiMapID") === map && integer(row, "OrderIndex") === 0 && CONTINENTS.includes(integer(row, "MapID")),
+    );
+    if (!row) {
+        return undefined;
+    }
+    // (x and y run up and to the left of a map, as a floor's)
+    const [minX, minY, maxX, maxY] = [float(row, "Region_0"), float(row, "Region_1"), float(row, "Region_3"), float(row, "Region_4")];
+    return { x: maxX - (y / 100) * (maxX - minX), y: maxY - (x / 100) * (maxY - minY), z: 0 };
+}
+
+/**
+ * Where `entrances` are on the one floor of an instance that is the land around them
+ * (OPEN_AIR): each place once. An entrance off the floor is a mistake, of the crop or of
+ * the entrance.
+ */
+export function openAirArrivals(entrances: Entrance[], floor: Floor, assignments: Row[]): Arrival[] {
+    const arrivals = new Map<string, Arrival>();
+    for (const entrance of entrances) {
+        const place = entranceInWorld(entrance, assignments);
+        if (!place || !holds(floor, place)) {
+            throw new Error(`the entrance ${entrance.join(", ")} is off the instance's map`);
+        }
+        const [x, y] = placeOn(floor, place);
+        const arrival: Arrival = [1, round(x), round(y)];
+        arrivals.set(arrival.join(","), arrival);
+    }
+    return [...arrivals.values()];
+}
+
 const quote = (text: string) => JSON.stringify(text);
 
 /** `names`: DungeonEncounter ID -> its name in English and in French. */
@@ -376,6 +493,7 @@ export function renderLua(instances: Instance[], names: Map<number, [string, str
         `Cataclysm Classic's maps (${CATACLYSM_BUILD})`,
         "the encyclopedia's NPCs",
         `CMaNGOS (${cmangos})`,
+        `QuestieDB (${QUESTIEDB_COMMIT.slice(0, 7)})`,
         "Santiago Reyes' drawn maps",
         ...(Object.keys(SPOTS).length > 0 ? [SPOTS_SOURCE] : []),
     ];
@@ -384,7 +502,8 @@ export function renderLua(instances: Instance[], names: Map<number, [string, str
         "-- Instance map ID (GetInstanceInfo) -> raid, english (its names in English, for searches",
         "-- in other languages), minLevel and maxLevel (the levels the group finder suggests it",
         "-- for, when it lists it), area (the one naming it), areas (every",
-        "-- area of it: what the encyclopedia's records call their dungeon), floors (each a map:",
+        "-- area of it: what the encyclopedia's records call their dungeon), entrances (where it",
+        "-- is entered from, when known: map, a zone's UiMapID, x and y, 0 to 100), floors (each a map:",
         "-- name, the global string naming it, when the game has one, else area, the area naming",
         "-- it, or label, a string of ours, map.dungeons.levels.<label>; its size in pixels, its",
         "-- tiles' side and their file IDs, row by row, 0 for none, or the names of the addon's",
@@ -392,7 +511,8 @@ export function renderLua(instances: Instance[], names: Map<number, [string, str
         "-- far into its first tile it starts, in pixels), bosses in order (their NPCs; the",
         "-- encounter's name, and in French when it differs; display, the first NPC's face, a",
         "-- creature display ID, when known; floor, x and y, 0 to 1 from the floor's top left,",
-        "-- when known) and quests (by level).",
+        "-- when known), arrivals (where players arrive inside, when known: floor, x and y, as a",
+        "-- boss's) and quests (by level).",
         "",
         "local _, ns = ...",
         "",
@@ -408,7 +528,12 @@ export function renderLua(instances: Instance[], names: Map<number, [string, str
         if (instance.levels) {
             lines.push(`        minLevel = ${instance.levels[0]},`, `        maxLevel = ${instance.levels[1]},`);
         }
-        lines.push(`        english = ${quote(instance.english)},`, `        area = ${instance.area},`, `        areas = { ${instance.areas.join(", ")} },`, "        floors = {");
+        lines.push(`        english = ${quote(instance.english)},`, `        area = ${instance.area},`, `        areas = { ${instance.areas.join(", ")} },`);
+        if (instance.entrances.length > 0) {
+            const entrances = instance.entrances.map(([map, x, y]) => `{ map = ${map}, x = ${x}, y = ${y} }`);
+            lines.push(`        entrances = { ${entrances.join(", ")} },`);
+        }
+        lines.push("        floors = {");
         for (const floor of instance.floors) {
             const fields = [
                 floor.name && `name = "${floor.name}"`,
@@ -431,7 +556,12 @@ export function renderLua(instances: Instance[], names: Map<number, [string, str
             const display = boss.display === undefined ? "" : `, display = ${boss.display}`;
             lines.push(`            { npcs = { ${boss.npcs.join(", ")} }${text}${display}${place} },`);
         }
-        lines.push("        },", `        quests = { ${instance.quests.join(", ")} },`, "    },");
+        lines.push("        },");
+        if (instance.arrivals.length > 0) {
+            const arrivals = instance.arrivals.map(([floor, x, y]) => `{ floor = ${floor}, x = ${x}, y = ${y} }`);
+            lines.push(`        arrivals = { ${arrivals.join(", ")} },`);
+        }
+        lines.push(`        quests = { ${instance.quests.join(", ")} },`, "    },");
     }
     lines.push("}", "");
     return lines.join("\n");
@@ -514,9 +644,30 @@ if (import.meta.main) {
         WorldMapOverlayTile: await cataclysm("WorldMapOverlayTile"),
     });
 
+    const questie = await readEntrances(await questieDB(path.join(repoRoot, QUESTIEDB_CACHE), refresh));
+
     const sql = await dump(repoRoot, refresh);
     const spawns = new Map<number, Map<number, Spawn>>();
-    for (const row of sqlTables(sql, ["creature"] as const).creature) {
+    const cmangos = sqlTables(sql, ["creature", "areatrigger_teleport"] as const);
+    // The zones' rectangles in the world, for the instances that are a part of it (OPEN_AIR).
+    const zoneRows = parseCsv(await forever("UiMapAssignment"));
+    // The ways into each instance map, but those the client has inside it (they move within it).
+    const inside = new Map(parseCsv(await forever("AreaTrigger")).map((row) => [integer(row, "ID"), integer(row, "ContinentID")]));
+    const teleports = new Map<number, Teleport[]>();
+    for (const row of cmangos.areatrigger_teleport) {
+        const target = Number(row.target_map);
+        if (inside.get(Number(row.id)) !== target) {
+            const into = teleports.get(target) ?? [];
+            into.push({
+                id: Number(row.id),
+                x: Number(row.target_position_x),
+                y: Number(row.target_position_y),
+                z: Number(row.target_position_z),
+            });
+            teleports.set(target, into);
+        }
+    }
+    for (const row of cmangos.creature) {
         const onMap = spawns.get(Number(row.map)) ?? new Map<number, Spawn>();
         if (!onMap.has(Number(row.id))) {
             onMap.set(Number(row.id), { x: Number(row.position_x), y: Number(row.position_y), z: Number(row.position_z) });
@@ -528,6 +679,7 @@ if (import.meta.main) {
     const media = new Map<string, Uint8Array>();
     const leftOut: string[] = [];
     const unknownFloors: string[] = [];
+    const unknownArrivals: string[] = [];
     let pins = 0;
     let bossCount = 0;
     for (const [mapID, areaIDs] of [...areas].sort((a, b) => a[0] - b[0])) {
@@ -588,6 +740,21 @@ if (import.meta.main) {
             return boss;
         });
         bossCount += bosses.length;
+        const lost: number[] = [];
+        const found = collectEntrances(areaIDs, questie.dungeons, questie.areaMaps, UNVERIFIED_ENTRANCES);
+        const entrances = found.length > 0 ? found : (EXTRA_ENTRANCES[mapID] ?? []);
+        // (on a drawn map, where the picture has its entrance, as the spots are its bosses)
+        const arrivals = drawn
+            ? (DRAWN_ARRIVALS[mapID] ?? [])
+            : OPEN_AIR.has(mapID) && floors.length === 1
+              ? openAirArrivals(entrances, floors[0], zoneRows)
+              : collectArrivals(teleports.get(mapID) ?? [], floors, others, ARRIVAL_FLOORS, lost);
+        for (const [level] of drawn ? arrivals : []) {
+            if (!floors[level - 1]) {
+                throw new Error(`DRAWN_ARRIVALS: ${map.MapName_lang} has no level ${level}`);
+            }
+        }
+        lost.forEach((id) => unknownArrivals.push(`${map.MapName_lang}: teleport ${id}`));
         instances.push({
             id: mapID,
             name: map.MapName_lang,
@@ -597,6 +764,8 @@ if (import.meta.main) {
             levels: levels.get(mapID),
             area,
             areas: areaIDs,
+            entrances,
+            arrivals,
             floors,
             bosses,
             quests: areaIDs.flatMap((id) => questsOf.get(id) ?? []),
@@ -626,6 +795,12 @@ if (import.meta.main) {
     console.log(`${OUTPUT}: ${instances.length} instances (${withMaps} with maps), ${bossCount} bosses, ${pins} placed (build ${build})`);
     console.log(`${MEDIA}: ${media.size} drawn maps, ${([...media.values()].reduce((sum, texture) => sum + texture.length, 0) / 1e6).toFixed(1)} MB`);
     console.log(`without a map: ${instances.filter((instance) => instance.floors.length === 0).map((instance) => instance.name).join(", ")}`);
+    console.log(`without an entrance: ${instances.filter((instance) => instance.entrances.length === 0).map((instance) => instance.name).join(", ") || "none"}`);
+    const arrived = instances.filter((instance) => instance.arrivals.length > 0).length;
+    console.log(`arrivals: ${instances.reduce((sum, instance) => sum + instance.arrivals.length, 0)} in ${arrived} instances`);
+    const unmarked = instances.filter((instance) => instance.floors.length > 0 && instance.arrivals.length === 0);
+    console.log(`with a map and no arrival: ${unmarked.map((instance) => instance.name).join(", ") || "none"}`);
+    console.log(`arrivals not placed, their floor unknown (ARRIVAL_FLOORS can name it):\n  ${unknownArrivals.join("\n  ") || "none"}`);
     console.log(`not placed, their floor unknown (several hold the boss; PINS can place them):\n  ${unknownFloors.join("\n  ") || "none"}`);
     console.log(`encounters left out (no NPC of that name):\n  ${leftOut.join("\n  ") || "none"}`);
 }

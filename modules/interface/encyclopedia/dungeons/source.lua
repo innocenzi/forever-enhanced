@@ -4,7 +4,8 @@
 -- language), raid, its levels (those the group finder suggests it for, map.dungeons' data;
 -- else its bosses', from their own records, a skull's level counting for nothing), its
 -- displayID (its last boss's with a face: the dungeon's icon is that boss's portrait, as an
--- NPC's), and its links:
+-- NPC's), its spawns (its entrances in the world, as an NPC's spawns: its page's Entrance
+-- section and Show on map, places.lua), and its links:
 -- bosses (NPCs, in the order they're met; an encounter of several NPCs lists each) and
 -- quests (those filed under its areas, by level). Its loot, by boss, is read apart
 -- (GetLoot), for its page.
@@ -32,14 +33,34 @@ function Source:ForEachName(_, callback)
     end
 end
 
+-- An instance's entrances as spawns ({ { mapID, points = { { x, y }, ... } }, ... }, the
+-- maps in the entrances' order), or nil without any.
+local function Entrances(instance)
+    local spawns, byMap = {}, {}
+    for _, entrance in ipairs(instance.entrances or {}) do
+        local spawn = byMap[entrance.map]
+        if not spawn then
+            spawn = { mapID = entrance.map, points = {} }
+            byMap[entrance.map] = spawn
+            table.insert(spawns, spawn)
+        end
+        table.insert(spawn.points, { entrance.x, entrance.y })
+    end
+    return #spawns > 0 and spawns or nil
+end
+
 function Source:Get(_, instanceID)
     local dungeons = Dungeons()
     local instance = dungeons:GetInstance(instanceID)
     if not instance then
         return nil
     end
-    local record =
-        { name = dungeons:GetName(instanceID), raid = instance.raid == true, links = { bosses = {}, quests = {} } }
+    local record = {
+        name = dungeons:GetName(instanceID),
+        raid = instance.raid == true,
+        spawns = Entrances(instance),
+        links = { bosses = {}, quests = {} },
+    }
     local skull = Encyclopedia.Describe.SKULL_LEVEL
     local low, high
     for _, boss in ipairs(instance.bosses) do

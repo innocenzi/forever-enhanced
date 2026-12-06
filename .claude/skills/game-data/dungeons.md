@@ -1,6 +1,6 @@
 # Dungeons (`bun run dungeons`)
 
-`tools/dungeons.ts` writes `modules/map/dungeons/data.lua` and the drawn maps' textures, `modules/map/dungeons/media/*.blp`. Its header details every source below; the tables to edit are in it (`ENCOUNTERS`, `PINS`, `MINIMAPS`) and in `tools/dungeons/` (`DRAWN` in `drawn.ts`, `SPOTS` in `spots.ts`).
+`tools/dungeons.ts` writes `modules/map/dungeons/data.lua` and the drawn maps' textures, `modules/map/dungeons/media/*.blp`. Its header details every source below; the tables to edit are in it (`ENCOUNTERS`, `PINS`, `MINIMAPS`, `ARRIVAL_FLOORS`, `OPEN_AIR`) and in `tools/dungeons/` (`DRAWN` and `DRAWN_ARRIVALS` in `drawn.ts`, `SPOTS` in `spots.ts`, `EXTRA_ENTRANCES` in `entrances.ts`).
 
 ## What it reads
 
@@ -8,6 +8,7 @@
 - The Forever client's tables: instances, encounters (bosses, in order), group finder levels.
 - Cataclysm Classic's map tables, pinned at `CATACLYSM_BUILD` in `tools/dungeons.ts`.
 - CMaNGOS's creature spawns (`CMANGOS_COMMIT`, `tools/cmangos.ts`).
+- QuestieDB's dungeon entrances (`tools/dungeons/entrances.ts`): two files of the download the encyclopedia pins (`QUESTIEDB_COMMIT`), read as text, never run. The entrances QuestieDB's audit doesn't vouch for are left out, as the encyclopedia leaves them out (`UNVERIFIED_ENTRANCES`). A dungeon QuestieDB's list lacks gets its entrance from `EXTRA_ENTRANCES`, written by hand from guides, with where it was read (The Crystal Vale's: approximate).
 
 ## Where the maps come from
 
@@ -46,7 +47,7 @@ State these to the user whenever a change touches them; never work around them.
 1. `bun run dungeons`. An instance appears once one of its encounters has an NPC. Read the summary: `without a map`, `encounters left out`, `not placed`.
 2. Encounters left out because no NPC bears their name: add them to `ENCOUNTERS` (encounter name, lower case, to its NPCs' names; an empty list skips an event without a boss). Forever's own NPCs must be in the encyclopedia first.
 3. Its map, when Cataclysm Classic has none:
-   - A drawn map exists: with the user's word that the artist allows it, take each level's picture address from the map's page on his site and add the instance to `DRAWN`: the hash in the address, the texture's name, and what names the level (`name`, `area` or `label`), in the order of the artist's own list. A `label` needs its strings.
+   - A drawn map exists: with the user's word that the artist allows it, take each level's picture address from the map's page on his site and add the instance to `DRAWN`: the hash in the address, the texture's name, and what names the level (`name`, `area` or `label`), in the order of the artist's own list. A `label` needs its strings. Then its entrance, in `DRAWN_ARRIVALS`: the level bearing the picture's golden swirl and the swirl's place across it (x and y from 0 to 1, from the top left), read on the picture in `tools/.cache/dungeons/drawn/`.
    - A minimap crop, for a dungeon without a drawn map and as a fallback for one with:
      1. `bun run dungeons --preview <instance map ID>` writes `tools/.cache/dungeons/preview/<ID>.png`: the whole minimap under a grid (a magenta line a cell, a yellow one a tenth; the first cell is printed).
      2. Read the crop on the grid and add it to `MINIMAPS`.
@@ -62,6 +63,12 @@ Against the previous run's summary (SKILL.md, "Reviewing a regenerated diff"):
 - Instances and how many have maps; bosses and how many are placed.
 - The drawn maps: how many, their size.
 - `without a map`: the instances with none.
+- `without an entrance`: the instances neither QuestieDB nor `EXTRA_ENTRANCES` places (none in today's `data.lua`).
+- `arrivals`, `with a map and no arrival` and `arrivals not placed, their floor unknown`: where players arrive inside, which the map marks as its entrance.
+  - On Cataclysm Classic's maps: CMaNGOS's `areatrigger_teleport`, put on a floor as a boss is. `ARRIVAL_FLOORS` in `tools/dungeons.ts` (teleport to floor) names the floor of one several floors hold, chosen by the floors' names and checked in game.
+  - On the drawn maps: `DRAWN_ARRIVALS` in `tools/dungeons/drawn.ts` (instance to level, x, y across the picture), ours, read by eye: the middle of the golden swirl the picture has at its entrance.
+  - On a minimap, for the instances that are the land around their entrance at the continent's own coordinates (`OPEN_AIR` in `tools/dungeons.ts`: Season of Discovery's three): the entrance's place in the world, put on the minimap. Add an instance there only once its minimap shows the zone around it.
+  - A test fails for a dungeon with a map and no arrival (none in today's `data.lua`): find where players arrive (a guide, the wiki), say where it was read in the table's comment, and have the user check it in game.
 - `not placed, their floor unknown`: `PINS` places them, checked in game.
 - `encounters left out (no NPC of that name)`: `ENCOUNTERS` names the NPCs of the ones a name can't give.
 - `git status modules/map/dungeons/media`: one `.blp` per level of `DRAWN`, and `CREDITS.txt`.

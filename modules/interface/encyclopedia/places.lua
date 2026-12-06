@@ -5,8 +5,10 @@
 -- one the player is on first and marked nearest; inside a dungeon, the row
 -- names the dungeon, and where its entrance is (the map its spawns are on).
 -- A map's row opens the world map on it with a pin on every spawn of the
--- entry. An item's Fished in section lists the zones it is fished in, by
--- chance, each row opening its map.
+-- entry. A dungeon's own page has an Entrance section instead: each way in,
+-- the zone it is in and where on its map, a row opening that map with the
+-- entrances pinned. An item's Fished in section lists the zones it is fished
+-- in, by chance, each row opening its map.
 -- The pins are our own (a data provider on WorldMapFrame, as map.friends'):
 -- they follow the map shown, on any map holding a spawn, and go once the
 -- map closes or on a pin's Right Click; a pin's Left Click opens the entry
@@ -209,8 +211,28 @@ local function DrawRow(layout, mapID, mapName, name, value)
     table.insert(drawnRows, row)
 end
 
+-- A dungeon's Entrance section: each way in (its spawns: source.lua), the zone it is in
+-- and where on its map; a row opens that map, every entrance pinned.
+local function DrawEntrances(layout, record)
+    layout:Section(L["interface.encyclopedia.entranceTitle"])
+    for _, spawn in ipairs(record.spawns) do
+        local info = C_Map.GetMapInfo(spawn.mapID)
+        local name = info and info.name or tostring(spawn.mapID)
+        for _, point in ipairs(spawn.points) do
+            layout:Record(name)
+            DrawRow(layout, spawn.mapID, name, name, L["interface.encyclopedia.coordinates"]:format(point[1], point[2]))
+        end
+    end
+end
+
 function Places:Draw(layout, record)
     wipe(drawnRows)
+    if record.kind == "dungeon" then
+        if record.spawns then
+            DrawEntrances(layout, record)
+        end
+        return
+    end
     local maps = self:GetMaps(record)
     if #maps == 0 then
         return

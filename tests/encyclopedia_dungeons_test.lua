@@ -493,6 +493,82 @@ test("a quest the player can't take says why on its dungeon's page", function(wo
     equal(row.Subtitle:GetText(), reason, "under its name")
 end)
 
+-- The encyclopedia's markers on the world map.
+local function Markers()
+    local markers = {}
+    for _, pin in ipairs(WorldMapFrame.pins) do
+        if pin.template == "ForeverEnhancedEncyclopediaPinTemplate" then
+            table.insert(markers, pin)
+        end
+    end
+    return markers
+end
+
+test("a dungeon's page says where its entrances are; a row and Show on map open the map there", function(world)
+    UseData(world)
+    -- Two ways into the Deadmines, a zone each (maps 1 and 2: a continent each).
+    Dungeons(world).Data[DEADMINES].entrances = { { map = 1, x = 42.5, y = 71.7 }, { map = 2, x = 30, y = 40.2 } }
+    Encyclopedia(world).Sources:Changed()
+    Encyclopedia(world):GetCharacterStore().dungeons = { id = DEADMINES }
+    ShowTab(world)
+    local L = world.L
+    local Places = Encyclopedia(world).Places
+    local button = Window(world):GetActionButton("showOnMap")
+    expect(Details(world):GetText():find(L["interface.encyclopedia.entranceTitle"], 1, true), "its Entrance section")
+    local rows = Places:GetRows()
+    equal(#rows, 2, "a row an entrance")
+    equal(rows[1].Name:GetText(), C_Map.GetMapInfo(1).name, "the zone it is in")
+    equal(rows[1].Value:GetText(), L["interface.encyclopedia.coordinates"]:format(42.5, 71.7), "where on its map")
+    equal(rows[2].Name:GetText(), C_Map.GetMapInfo(2).name, "the second, in its own zone")
+
+    world:ClickFrame(rows[2])
+    local call = world.openWorldMapCalls[#world.openWorldMapCalls]
+    equal(call and call.mapID, 2, "a row opens its zone's map")
+    expect(call.hardware, "from the click")
+    local pinned = Places:GetPinned()
+    equal(pinned.kind .. pinned.id, "dungeon" .. DEADMINES, "the dungeon pinned")
+    equal(#Markers(), 1, "a marker on the entrance of that map")
+    world:ClickFrame(Markers()[1])
+    equal(Details(world):GetShown().id, DEADMINES, "a marker's click shows the dungeon")
+
+    -- Show on map: the entrance nearest the player, on their continent.
+    WorldMapFrame:Hide()
+    expect(button:IsVisible(), "Show on map under its page")
+    world:StandAt(300, 400, 1)
+    world:ClickFrame(button)
+    equal(
+        world.openWorldMapCalls[#world.openWorldMapCalls].mapID,
+        2,
+        "the map of the entrance on the player's continent"
+    )
+    expect(not Window(world):IsShown(), "the window closed: the map in front")
+
+    -- Inside an instance the player is nowhere: its first entrance.
+    WorldMapFrame:Hide()
+    world:StandAt(0, 0, 0, STOCKADE)
+    Window(world):Open("dungeon", DEADMINES)
+    world:ClickFrame(button)
+    equal(world.openWorldMapCalls[#world.openWorldMapCalls].mapID, 1, "the first entrance's map")
+
+    local calls = #world.openWorldMapCalls
+    Window(world):Open("dungeon", DEADMINES)
+    world:EnterCombat()
+    world:ClickFrame(button)
+    equal(#world.openWorldMapCalls, calls, "no map in combat")
+    equal(world.errors[#world.errors], ERR_NOT_IN_COMBAT, "says so")
+    expect(Window(world):IsShown(), "the window left open")
+end)
+
+test("a dungeon whose entrance is unknown has no Entrance section and no Show on map", function(world)
+    UseData(world)
+    Encyclopedia(world):GetCharacterStore().dungeons = { id = STOCKADE }
+    ShowTab(world)
+    local title = world.L["interface.encyclopedia.entranceTitle"]
+    expect(not Details(world):GetText():find(title, 1, true), "no section")
+    equal(#Encyclopedia(world).Places:GetRows(), 0, "no row")
+    expect(not Window(world):GetActionButton("showOnMap"):IsVisible(), "no button")
+end)
+
 test("a dungeon without a map has a page without one; a raid says so", function(world)
     UseData(world)
     Encyclopedia(world):GetCharacterStore().dungeons = { id = MOLTEN_CORE }

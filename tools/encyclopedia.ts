@@ -124,11 +124,11 @@ import {
     type Row as WowheadRow,
 } from "./wowhead/dataset";
 
-const QUESTIEDB_COMMIT = "0288caa3f15f8639540d5d90ffe90db25d350033";
+export const QUESTIEDB_COMMIT = "0288caa3f15f8639540d5d90ffe90db25d350033";
 
 const OUTPUT = "encyclopedia";
 const CACHE = "tools/.cache/encyclopedia";
-const QUESTIEDB_CACHE = "tools/.cache/questiedb";
+export const QUESTIEDB_CACHE = "tools/.cache/questiedb";
 
 // At most this many points per map and entry, spread out.
 const MAX_POINTS = 8;
@@ -177,7 +177,7 @@ const ZONE_MAP_TYPES = new Set([3, 6]);
 // Dungeons whose entrances QuestieDB's audit left in a later expansion's coordinates
 // ("Forever placement unverified"): Darkmoon Faire Island, Bizmo's Brawlpub, and
 // Stratholme's Gauntlet.
-const UNVERIFIED_ENTRANCES = new Set([5861, 6618, 10001]);
+export const UNVERIFIED_ENTRANCES = new Set([5861, 6618, 10001]);
 
 // CMaNGOS gameobject_template types.
 const OBJECT_CHEST = 3;
@@ -1979,7 +1979,7 @@ function spawn(command: string[], cwd: string): void {
 }
 
 /** QuestieDB at QUESTIEDB_COMMIT, extracted into `cacheDir/<commit>/` (only once tar succeeded). */
-async function questieDB(cacheDir: string, refresh: boolean): Promise<string> {
+export async function questieDB(cacheDir: string, refresh: boolean): Promise<string> {
     const archive = path.join(cacheDir, `${QUESTIEDB_COMMIT}.tar.gz`);
     const url = `https://codeload.github.com/Questie/QuestieDB/tar.gz/${QUESTIEDB_COMMIT}`;
     await cached(archive, url, refresh);
