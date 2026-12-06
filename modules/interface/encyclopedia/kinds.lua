@@ -96,12 +96,14 @@ end
 
 local SECTIONS = {
     -- How to get it, then what it is for: the quests needing it first, a
-    -- trade good's recipes being many.
+    -- trade good's recipes being many. reagents: what its recipe needs, for
+    -- an item made by one recipe only.
     item = {
         "droppedBy",
         "containedIn",
         "soldBy",
         "createdBy",
+        "reagents",
         "rewardFrom",
         "requiredFor",
         "reagentFor",

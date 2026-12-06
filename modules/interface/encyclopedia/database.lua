@@ -274,11 +274,26 @@ local function FishedIn(field)
     return places
 end
 
+-- (defined with what SPELLS holds, below)
+local ReadSpells
+
+-- What the one recipe making an item needs (SPELLS' reagents), or nil: made
+-- by several, each says what it needs on its own page.
+local function RecipeReagents(createdBy)
+    if not createdBy or #createdBy ~= 1 then
+        return nil
+    end
+    local read = ReadSpells()
+    local start = read.starts[createdBy[1].id]
+    return start and Links("item", LineFields(read.text, start)[11], "count")
+end
+
 local READERS = {}
 
 function READERS.item(fields, id)
     local worldDrop = fields[4] == "*"
     local containedIn = AddLinks(AddLinks({}, "object", fields[5]), "item", fields[6])
+    local createdBy = Links("spell", fields[11])
     return {
         name = Translation("item", id) or Text(fields[2]),
         quality = Number(fields[3]),
@@ -289,7 +304,8 @@ function READERS.item(fields, id)
             soldBy = Links("npc", fields[7]),
             rewardFrom = Links("quest", fields[8]),
             starts = Links("quest", fields[9]),
-            createdBy = Links("spell", fields[11]),
+            createdBy = createdBy,
+            reagents = RecipeReagents(createdBy),
             teaches = Links("spell", fields[12]),
             reagentFor = Links("spell", fields[13], "count"),
             requiredFor = Links("quest", fields[14]),
@@ -455,7 +471,7 @@ local spells
 
 -- `step`, if given, is called after each line: the index's build paces a
 -- first read over frames (ForEachSpell).
-local function ReadSpells(step)
+function ReadSpells(step)
     local text = Encyclopedia.Data.SPELLS
     if spells and spells.text == text then
         return spells

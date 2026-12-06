@@ -1379,7 +1379,10 @@ test("our database reads spells and what teaches them, the client names them", f
     equal(bandage.icon, world.itemIcons[1251], "a recipe's icon: what it makes")
     equal(sources:Get("spell", 6000).icon, 135846, "a spell making nothing: its own")
 
-    equal(sources:Get("item", 1251).links.createdBy[1].id, 3275, "an item made by a recipe")
+    local made = sources:Get("item", 1251)
+    equal(made.links.createdBy[1].id, 3275, "an item made by a recipe")
+    equal(made.links.reagents[1].id, 2589, "what its one recipe needs")
+    equal(made.links.reagents[1].count, 1, "and how many")
     local cloth = sources:Get("item", 2589)
     equal(cloth.links.reagentFor[1].id, 3275, "an item a recipe needs")
     equal(cloth.links.reagentFor[1].count, 1, "how many it needs")
@@ -1391,6 +1394,14 @@ test("our database reads spells and what teaches them, the client names them", f
     equal(#sources:Get("npc", 198).links.teaches, 2, "a trainer teaching two")
     equal(sources:Get("quest", 155).links.rewardSpells[1].id, 116, "a quest teaching one")
     equal(sources:Get("spell", 9999), nil, "a spell neither knows")
+
+    -- A second recipe making the bandage.
+    local data = Encyclopedia(world).Data
+    data.ITEMS = data.ITEMS:gsub("\t3275\n", "\t3275,3276\n", 1)
+    sources:ClearCache()
+    made = sources:Get("item", 1251)
+    equal(#made.links.createdBy, 2, "an item made by two recipes")
+    equal(made.links.reagents, nil, "the reagents of neither")
 
     Encyclopedia(world).Data.NAMES = Lines({ "k6\tGivre" })
     sources:ClearCache()
@@ -1489,9 +1500,13 @@ test("a recipe shows what it makes and needs; items say what makes them and what
     equal(Details(world):GetShown().kind, "item", "the bandage")
     equal(
         SectionRows(world, world.L["interface.encyclopedia.sections.item.createdBy"]),
-        "Linen Bandage|First Aid|",
-        "made by the recipe"
+        "Linen Bandage|First Aid|, Linen Cloth|Other|" .. world.L["interface.encyclopedia.count"]:format(1),
+        "made by the recipe, then what it needs"
     )
+    text = Details(world):GetText()
+    local createdBy = text:find(world.L["interface.encyclopedia.sections.item.createdBy"], 1, true)
+    local reagents = text:find(world.L["interface.encyclopedia.sections.item.reagents"], 1, true)
+    expect(createdBy and reagents and createdBy < reagents, "its reagents under its recipe:\n" .. text)
 
     -- The cloth: the quest needing it, then the recipe and how many it needs.
     Encyclopedia(world):Open("item", 2589)
@@ -1589,6 +1604,10 @@ test("the generated database's spells: Frostbolt from mage trainers, Linen Banda
         createdBy[link.id] = true
     end
     expect(createdBy[3275], "the bandage made by the recipe")
+    equal(database:Get("item", 1251).links.reagents[1].id, 2589, "which needs Linen Cloth")
+    local goldBar = database:Get("item", 3577)
+    equal(#goldBar.links.createdBy, 2, "Gold Bar: smelted or transmuted")
+    equal(goldBar.links.reagents, nil, "so neither recipe's reagents")
     local reagentFor = {}
     for _, link in ipairs(database:Get("item", 2589).links.reagentFor) do
         reagentFor[link.id] = link.count
