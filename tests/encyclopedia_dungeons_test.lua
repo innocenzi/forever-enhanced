@@ -50,9 +50,12 @@ local function NPC(id, name, subName, level, dungeon, drops)
     return Line(fields, 15)
 end
 
--- A QUESTS line: its level, the dungeon it is filed under and the level it requires (1).
-local function Quest(id, name, level, dungeon, required)
-    return Line({ tostring(id), name, tostring(level), tostring(required or 1), "A", [16] = tostring(dungeon) }, 16)
+-- A QUESTS line: its level, the dungeon it is filed under, the level it requires (1) and
+-- its side (the Alliance's).
+local function Quest(id, name, level, dungeon, required, side)
+    local fields = { tostring(id), name, tostring(level), tostring(required or 1), side or "A" }
+    fields[16] = tostring(dungeon)
+    return Line(fields, 16)
 end
 
 -- Four instances: the Deadmines (two floors, three bosses, one not placed, two
@@ -206,6 +209,39 @@ test("inside a dungeon, the tab shows that one", function(world)
     ShowTab(world)
     equal(Details(world):GetShown().id, STOCKADE, "the dungeon the player is in")
     equal(Listed(world), ALL, "every dungeon still listed")
+end)
+
+test("a dungeon's page leaves out the other faction's quests", function(world)
+    UseData(world)
+    -- (a quest of the Horde's and one of both, before the Alliance's two)
+    local quests = Dungeons(world).Data[DEADMINES].quests
+    table.insert(quests, 1, 373)
+    table.insert(quests, 2, 214)
+    local encyclopedia = Encyclopedia(world)
+    encyclopedia.Data.QUESTS = Lines({
+        encyclopedia.Data.QUESTS,
+        Quest(373, "The Unsent Letter", 18, 1581, 1, "H"),
+        Quest(214, "Red Silk Bandanas", 19, 1581, 1, "AH"),
+    })
+    encyclopedia.Sources:Changed()
+    encyclopedia:GetCharacterStore().dungeons = { id = DEADMINES }
+    ShowTab(world)
+    local title = world.L["interface.encyclopedia.sections.dungeon.quests"]
+    local rows = Details(world):GetLinkRows()
+    equal(rows[1].entry.id, 214, "the quest of both factions first")
+    equal(rows[2].entry.id, 2040, "then the Alliance's")
+    equal(rows[3].entry.id, 166, "both")
+    equal(rows[4].entry.kind, "npc", "the Horde's left out")
+    expect(Details(world):GetText():find(title .. " (3)", 1, true), "nor counted")
+    equal(#encyclopedia.Sources:Get("dungeon", DEADMINES).links.quests, 4, "its record keeps them all")
+
+    world.player.faction = "Horde"
+    Window(world):Pick({ kind = "dungeon", id = STOCKADE })
+    Window(world):Pick({ kind = "dungeon", id = DEADMINES })
+    rows = Details(world):GetLinkRows()
+    equal(rows[1].entry.id, 373, "a Horde character sees the Horde's")
+    equal(rows[2].entry.id, 214, "and the one of both")
+    equal(rows[3].entry.kind, "npc", "not the Alliance's")
 end)
 
 test("a dungeon's page shows its levels, its map, its bosses and its quests", function(world)

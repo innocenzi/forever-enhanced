@@ -783,9 +783,10 @@ local function DrawRanks(record)
     end
 end
 
--- A section of the record's links, when it has any: its title, then a row each.
-function DrawLinkSection(record, section)
-    local list = record.links[section.id]
+-- A section of the record's links (`list`: those of them to draw, all by
+-- default), when it has any: its title, then a row each.
+function DrawLinkSection(record, section, list)
+    list = list or record.links[section.id]
     if not list or #list == 0 then
         return
     end
@@ -808,16 +809,17 @@ local function DrawSections(record)
 end
 
 -- Dungeon ---------------------------------------------------------------------------
--- A dungeon's quests, then its bosses in the order they're met (its sections,
--- drawn here), each a section of its own: its title a button (its portrait,
--- its name in gold, its level after it, its title on the right: a click
--- opens its page) over a section's rule, then its loot (dungeons/source.lua),
--- a row each like a section's links: the item, its slot and what it is under
--- its name, its chance in whole percents (grey when unlikely), every other
--- row tinted. Drops known to be under RARE_BELOW percent are folded behind a
--- line with a plus button, which shows and hides them (until another entry
--- is shown); those of unknown chance (Forever's own dungeons') are listed.
--- The loot several bosses share is a last section.
+-- A dungeon's quests (the other faction's only left out), then its bosses in
+-- the order they're met (its sections, drawn here), each a section of its
+-- own: its title a button (its portrait, its name in gold, its level after
+-- it, its title on the right: a click opens its page) over a section's rule,
+-- then its loot (dungeons/source.lua), a row each like a section's links: the
+-- item, its slot and what it is under its name, its chance in whole percents
+-- (grey when unlikely), every other row tinted. Drops known to be under
+-- RARE_BELOW percent are folded behind a line with a plus button, which shows
+-- and hides them (until another entry is shown); those of unknown chance
+-- (Forever's own dungeons') are listed. The loot several bosses share is a
+-- last section.
 
 local BOSS_HEIGHT = 26
 local BOSS_ICON_SIZE = 22
@@ -964,10 +966,22 @@ local function DrawBlockLoot(block, items)
     end
 end
 
+-- The dungeon's quests but the other faction's only, which the player can
+-- never take: its record keeps them all, its page leaves those out.
+local function GetDungeonQuests(record)
+    local quests = {}
+    for _, link in ipairs(record.links.quests or {}) do
+        if not Describe:GetOtherFaction(Encyclopedia.Sources:Get("quest", link.id)) then
+            table.insert(quests, link)
+        end
+    end
+    return quests
+end
+
 local function DrawDungeon(record)
     for _, section in ipairs(Encyclopedia.Kinds:GetSections("dungeon")) do
         if section.id == "quests" then
-            DrawLinkSection(record, section)
+            DrawLinkSection(record, section, GetDungeonQuests(record))
         end
     end
     local list = record.links.bosses or {}
