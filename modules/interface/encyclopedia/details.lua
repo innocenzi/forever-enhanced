@@ -28,6 +28,19 @@
 -- Everything is laid out top to bottom by Layout, from pooled widgets
 -- (Blizzard's pools), and the pane scrolls with the mouse wheel.
 --
+-- Search. A page listing SEARCH_FROM rows or more has a search box over it
+-- (SearchBoxTemplate, as the tabs' own over their list), which stays as the
+-- page scrolls. What is typed keeps the rows saying it (Layout:Filter: a
+-- row's name, its grey line, an NPC's title; ns:ScoreSearch, letters in
+-- order aside), under their sections, counted anew; the entry's own lines
+-- and facts, and the sections left without a row, go, as do the folds (a
+-- chain's And N more, a boss's rare drops: every row found is listed), a boss
+-- found by its name keeping its loot as it was. The page is searched on the
+-- frame after the last keystroke, from its top, once every linked entry is
+-- read (their names: over frames for a chest's hundreds of items,
+-- ns:CreateFrameBudget), and until another entry is shown; a tab left keeps
+-- it (GetView). The box's keys are the tabs' boxes' (Window:HookSearchBox).
+--
 -- The item's icon takes modified clicks (link, dressing room) as items do in
 -- the saved bank: Blizzard's code then opens the dressing room, not ours.
 
@@ -100,11 +113,30 @@ local BACK_TEXT_GAP = 3
 -- The button's width past its text's: the arrow and a margin.
 local BACK_EXTRA_WIDTH = 25
 local BACK_LINE_HEIGHT = 28
+-- The search box, from the pane's top left and right, as the tabs' own over
+-- their list (search.lua); the room it takes over the page.
+local SEARCH_X, SEARCH_Y, SEARCH_RIGHT = 13, -8, -9
+local SEARCH_HEIGHT = 20
+local SEARCH_ROOM = 31
+-- A page listing fewer rows is read at a glance: no search box.
+local SEARCH_FROM = 10
 
-local pane, scroll, content, emptyText
+local pane, scroll, content, emptyText, searchBox
 local header = {}
 -- The entry shown: its record, or nil.
 local shown
+-- The page's search: what is typed, folded ("": nothing), and the search the
+-- page is drawn with (ns:PrepareSearch's; nil: none), which follows it on the
+-- next frame, or once the linked entries are read.
+local typed = ""
+local applied
+local searchQueued = false
+-- The texts searched, folded, until another entry is shown.
+local folded = {}
+-- The linked entries a search reads first: { record, links, position (the
+-- next to read) }, of the entry shown last searched.
+local reading
+local budget = ns:CreateFrameBudget()
 -- { open(kind, id), back(), backName() }: the window's.
 local callbacks
 -- Text of every line shown, in order (for tests).
@@ -271,6 +303,64 @@ function Layout:Row(name, create, height)
     row:SetSize(self:Width(), height)
     self.top = self.top + height
     return row
+end
+
+-- Whether the page is drawn searched: its rows only, those found.
+function Layout:IsSearching()
+    return applied ~= nil
+end
+
+-- Whether the page's search finds one of the texts (nil or empty: skipped);
+-- any, without a search.
+function Layout:Finds(...)
+    if not applied then
+        return true
+    end
+    for index = 1, select("#", ...) do
+        local text = select(index, ...)
+        if text and text ~= "" then
+            local fold = folded[text]
+            if not fold then
+                fold = ns:FoldSearchText(text)
+                folded[text] = fold
+            end
+            if ns:ScoreSearch(applied, fold, false) > 0 then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+-- Of the rows a section is about to list, those the page's search keeps
+-- (IsFound(entry), from Layout:Finds), in their order; all of them without a
+-- search. Every list of rows goes through it: the page counts what it lists
+-- (the search box shows from SEARCH_FROM) and what a search found.
+function Layout:Filter(list, IsFound)
+    self.listed = self.listed + #list
+    if not applied then
+        return list
+    end
+    local found = {}
+    for _, entry in ipairs(list) do
+        if IsFound(entry) then
+            found[#found + 1] = entry
+        end
+    end
+    self.found = self.found + #found
+    return found
+end
+
+-- Whether the page's search finds the entry `id` of `kind`, by what its row
+-- says: its name, its grey line, an NPC's title.
+local function IsEntryFound(kind, id)
+    local linked = Encyclopedia.Sources:Get(kind, id)
+    return linked ~= nil and Layout:Finds(linked.name, linked.subName, Describe:GetSubtitle(linked))
+end
+
+-- A link's ({ kind, id }).
+local function IsLinkFound(link)
+    return IsEntryFound(link.kind, link.id)
 end
 
 -- Header ----------------------------------------------------------------------------
@@ -557,6 +647,10 @@ end
 
 -- Item buttons, two a line, as the quest log shows rewards.
 local function DrawRewards(title, links)
+    links = Layout:Filter(links, IsLinkFound)
+    if #links == 0 then
+        return
+    end
     Layout:Section(title)
     local width = (Layout:Width() - GAP) / 2
     for index, link in ipairs(links) do
@@ -579,10 +673,8 @@ end
 -- Drawn by the Sections and Chain parts, below.
 local DrawLinkSection, DrawChain
 
--- Its facts (where it sits in its chain last), objectives, rewards, the
--- spells they teach, then its chain.
-local function DrawQuest(record)
-    local chain = Encyclopedia.Chain:Get(record)
+-- Its facts (where it sits in its chain last) and objectives.
+local function DrawQuestFacts(record, chain)
     local status, statusColor = Describe:GetQuestStatus(record)
     local position = chain
         and #chain.steps > 1
@@ -606,6 +698,15 @@ local function DrawQuest(record)
     if record.objectives then
         Layout:Section(L["interface.encyclopedia.objectives"])
         Layout:Text(record.objectives, "GameFontHighlight")
+    end
+end
+
+-- Its facts and objectives (left out of a page searched), its rewards, the
+-- spells they teach, then its chain.
+local function DrawQuest(record)
+    local chain = Encyclopedia.Chain:Get(record)
+    if not Layout:IsSearching() then
+        DrawQuestFacts(record, chain)
     end
     if record.links.rewards then
         DrawRewards(Encyclopedia.Kinds:GetSectionTitle("quest", "rewards"), record.links.rewards)
@@ -752,21 +853,32 @@ end
 -- The rows of the ranks shown, in order (for tests).
 local rankRows = {}
 
+-- A rank's ({ id, rank, text }), by its text.
+local function IsRankFound(entry)
+    return Layout:Finds(entry.text)
+end
+
 -- A spell's ranks, when it has several: each its rank's text ("Rank 3",
 -- "Apprentice"; else its place) and the level it needs, the one shown
 -- marked; a click opens another.
 local function DrawRanks(record)
-    local ranks = record.links.ranks
-    if not ranks then
+    local ranks = {}
+    for index, link in ipairs(record.links.ranks or {}) do
+        local rank = Encyclopedia.Sources:Get("spell", link.id)
+        local text = rank and rank.spellRank or L["interface.encyclopedia.rankNumber"]:format(index)
+        ranks[index] = { id = link.id, rank = rank, text = text }
+    end
+    ranks = Layout:Filter(ranks, IsRankFound)
+    if #ranks == 0 then
         return
     end
     Layout:Section(Encyclopedia.Kinds:GetSectionTitle("spell", "ranks"), #ranks)
-    for index, link in ipairs(ranks) do
-        local rank = Encyclopedia.Sources:Get("spell", link.id)
+    for _, entry in ipairs(ranks) do
+        local rank = entry.rank
         local row = Layout:Row("rank", CreateRankRow, RANK_HEIGHT)
-        row.spellID = link.id
-        local text = rank and rank.spellRank or L["interface.encyclopedia.rankNumber"]:format(index)
-        if Encyclopedia.Progress:IsSpellKnown(link.id) then
+        row.spellID = entry.id
+        local text = entry.text
+        if Encyclopedia.Progress:IsSpellKnown(entry.id) then
             text = text .. " " .. ns.EntryRows.CHECK_TEXT
         end
         row.Name:SetText(text)
@@ -776,7 +888,7 @@ local function DrawRanks(record)
         end
         row.Value:SetText(level or "")
         row.Value:SetTextColor(ns.EntryRows:RGB(color))
-        row.Selected:SetShown(link.id == record.id)
+        row.Selected:SetShown(entry.id == record.id)
         ns.EntryRows:LayOutEntryRow(row)
         Layout:Record(text)
         table.insert(rankRows, row)
@@ -786,8 +898,8 @@ end
 -- A section of the record's links (`list`: those of them to draw, all by
 -- default), when it has any: its title, then a row each.
 function DrawLinkSection(record, section, list)
-    list = list or record.links[section.id]
-    if not list or #list == 0 then
+    list = Layout:Filter(list or record.links[section.id] or {}, IsLinkFound)
+    if #list == 0 then
         return
     end
     Layout:Section(Encyclopedia.Kinds:GetSectionTitle(record.kind, section.id), #list)
@@ -936,12 +1048,13 @@ end
 
 -- A block's loot (the most likely first): the drops worth showing, then the
 -- rare ones once their line is clicked. `block`: what the fold is kept
--- under (the boss's NPC, "shared").
-local function DrawBlockLoot(block, items)
+-- under (the boss's NPC, "shared"). `unfolded`: every drop is listed, without
+-- that line (those a search found).
+local function DrawBlockLoot(block, items, unfolded)
     -- The rare ones last, whatever is unknown before them.
     local rare, drawn = {}, 0
     for _, item in ipairs(items) do
-        if item.chance and item.chance < RARE_BELOW then
+        if not unfolded and item.chance and item.chance < RARE_BELOW then
             table.insert(rare, item)
         else
             drawn = drawn + 1
@@ -964,6 +1077,13 @@ local function DrawBlockLoot(block, items)
         Layout:Record(text)
         table.insert(lootMoreButtons, fold)
     end
+end
+
+-- Whether the page's search finds a drop, by what its row says: its name,
+-- its slot and what it is.
+local function IsLootFound(entry)
+    local item = Encyclopedia.Sources:Get("item", entry.id)
+    return item ~= nil and Layout:Finds(item.name, Describe:GetSlotAndType(item))
 end
 
 -- The dungeon's quests but the other faction's only, which the player can
@@ -992,12 +1112,22 @@ local function DrawDungeon(record)
     -- (drops whose quality only the client knows: listed once it has their data)
     Encyclopedia.ItemBlock:Load(unknown)
     for _, link in ipairs(list) do
-        DrawBoss(link)
-        DrawBlockLoot(link.id, loot[link.id] or {})
+        -- A boss the search finds (each, without a search) keeps its loot as
+        -- it was; another, the drops found, under its name.
+        local drops = loot[link.id] or {}
+        local found = Layout:Filter(drops, IsLootFound)
+        if #Layout:Filter({ link }, IsLinkFound) > 0 then
+            DrawBoss(link)
+            DrawBlockLoot(link.id, drops)
+        elseif #found > 0 then
+            DrawBoss(link)
+            DrawBlockLoot(link.id, found, true)
+        end
     end
+    shared = Layout:Filter(shared, IsLootFound)
     if #shared > 0 then
         Layout:Section(L["interface.encyclopedia.dungeonSharedLoot"], #shared)
-        DrawBlockLoot("shared", shared)
+        DrawBlockLoot("shared", shared, Layout:IsSearching())
     end
 end
 
@@ -1038,14 +1168,20 @@ local function CreateMoreButton(parent)
     return button
 end
 
+-- A chain's quest ({ id, choice }).
+local function IsChainQuestFound(quest)
+    return IsEntryFound("quest", quest.id)
+end
+
 -- A section of the chain's quests ({ id, choice }), when it has any.
 local function DrawChainPart(part, quests)
+    quests = Layout:Filter(quests, IsChainQuestFound)
     if #quests == 0 then
         return
     end
     Layout:Section(L["interface.encyclopedia.chain." .. part], #quests)
     local listed = #quests
-    if part == "leadsTo" and not leadsExpanded then
+    if part == "leadsTo" and not leadsExpanded and not Layout:IsSearching() then
         listed = math.min(#quests, LEADS_TO_SHOWN)
     end
     for index = 1, listed do
@@ -1078,12 +1214,43 @@ end
 
 -- Pane ------------------------------------------------------------------------------
 
+-- The search box's, below (Search).
+local OnSearchTextChanged
+
+-- The search box shown or not, the page under it or filling the pane.
+local function LayOutSearch(isShown)
+    searchBox:SetShown(isShown)
+    scroll:SetPoint("TOPLEFT", SCROLL_INSET, isShown and -SEARCH_ROOM or -SCROLL_INSET)
+end
+
+-- The page's search is `text` (as typed), drawn with at the next Refresh:
+-- nothing queued.
+local function SetSearch(text)
+    typed = ns:FoldSearchText(text)
+    applied = typed ~= "" and ns:PrepareSearch(typed) or nil
+    if searchBox:GetText() ~= text then
+        -- (its OnTextChanged finds nothing changed)
+        searchBox:SetText(text)
+    end
+end
+
 -- Creates the pane in `parent`. callbacks: { open(kind, id): a link was
 -- clicked; back(): Back was; backName(): the name of the entry Back returns
 -- to, nil for none }.
 function Details:Create(parent, paneCallbacks)
     callbacks = paneCallbacks
     pane = parent
+
+    -- Over the page, shown once it lists enough (LayOutSearch).
+    searchBox = CreateFrame("EditBox", nil, pane, "SearchBoxTemplate")
+    searchBox:SetHeight(SEARCH_HEIGHT)
+    searchBox:SetPoint("TOPLEFT", pane, "TOPLEFT", SEARCH_X, SEARCH_Y)
+    searchBox:SetPoint("RIGHT", pane, "RIGHT", SEARCH_RIGHT, 0)
+    searchBox:SetAutoFocus(false)
+    searchBox.Instructions:SetText(L["interface.encyclopedia.searchPage"])
+    searchBox:HookScript("OnTextChanged", OnSearchTextChanged)
+    searchBox:Hide()
+    Details.SearchBox = searchBox
 
     scroll = CreateFrame("ScrollFrame", nil, pane)
     scroll:SetPoint("TOPLEFT", SCROLL_INSET, -SCROLL_INSET)
@@ -1129,10 +1296,33 @@ function Details:Show(kind, id, ids)
     if kind == "spell" and ids and #ids > 1 then
         id, ids = RankForPlayer(ids), nil
     end
+    -- The same entry shown again (its data loaded) keeps its search.
+    local same = shown ~= nil and shown.kind == kind and shown.id == id
     shown = kind and (Encyclopedia.Sources:GetGroup(kind, ids or { id }) or { kind = kind, id = id, links = {} }) or nil
     leadsExpanded = false
     lootExpanded = {}
+    if searchBox and not same then
+        SetSearch("")
+        wipe(folded)
+        -- The keyboard back to the game: a link followed, not a search going on.
+        searchBox:ClearFocus()
+    end
     self:Refresh()
+end
+
+-- The entry's own lines and facts, by kind.
+local function DrawBody(record)
+    if record.kind == "item" then
+        Encyclopedia.ItemBlock:Draw(Layout, record)
+    elseif record.kind == "spell" then
+        Encyclopedia.SpellBlock:Draw(Layout, record)
+    elseif record.kind == "npc" then
+        DrawNPC(record)
+    elseif record.kind == "object" then
+        DrawObject(record)
+    elseif record.kind == "dungeon" then
+        Encyclopedia.DungeonPage:Draw(Layout, record, callbacks.open)
+    end
 end
 
 function Details:Refresh()
@@ -1149,25 +1339,24 @@ function Details:Refresh()
     emptyText:SetShown(shown == nil)
     content:SetShown(shown ~= nil)
     if not shown then
+        LayOutSearch(false)
         return
     end
     local record = shown
     content:SetWidth(pane:GetWidth() - SCROLL_INSET * 2)
     Layout.top = 0
+    -- The rows the page lists, and those of them its search found (Layout:Filter).
+    Layout.listed, Layout.found = 0, 0
     DrawHeader(record)
-    if record.kind == "item" then
-        Encyclopedia.ItemBlock:Draw(Layout, record)
-    elseif record.kind == "spell" then
-        Encyclopedia.SpellBlock:Draw(Layout, record)
+    -- Searched, the page is its rows: those found, under their sections.
+    local searching = Layout:IsSearching()
+    if not searching then
+        DrawBody(record)
+    end
+    if record.kind == "spell" then
         DrawRanks(record)
-    elseif record.kind == "npc" then
-        DrawNPC(record)
-    elseif record.kind == "object" then
-        DrawObject(record)
     elseif record.kind == "quest" then
         DrawQuest(record)
-    elseif record.kind == "dungeon" then
-        Encyclopedia.DungeonPage:Draw(Layout, record, callbacks.open)
     end
     Encyclopedia.Places:Draw(Layout, record)
     Encyclopedia.Places:DrawFishing(Layout, record)
@@ -1175,7 +1364,12 @@ function Details:Refresh()
     if record.kind == "dungeon" then
         DrawDungeon(record)
     end
+    if searching and Layout.found == 0 then
+        Layout:Gap(FACTS_MARGIN)
+        Layout:Text(L["interface.encyclopedia.noResults"], "GameFontDisable")
+    end
     content:SetHeight(Layout.top + PADDING)
+    LayOutSearch(searching or Layout.listed >= SEARCH_FROM)
     scroll:SetVerticalScroll(0)
 end
 
@@ -1183,6 +1377,63 @@ end
 local function RefreshAt(offset)
     Details:Refresh()
     scroll:SetVerticalScroll(math.min(offset, math.max(0, content:GetHeight() - scroll:GetHeight())))
+end
+
+-- Search ----------------------------------------------------------------------------
+
+-- Reads the linked entries of the entry shown (the search reads their names),
+-- a frame's share of them: one read finds a line in megabytes of text, and a
+-- chest holds hundreds. Returns whether all are read (their records are kept:
+-- at once from then on).
+local function ReadLinked()
+    if not reading or reading.record ~= shown then
+        local links = {}
+        for _, list in pairs(shown.links) do
+            for _, link in ipairs(list) do
+                links[#links + 1] = link
+            end
+        end
+        reading = { record = shown, links = links, position = 1 }
+    end
+    budget:Start()
+    while reading.position <= #reading.links do
+        local link = reading.links[reading.position]
+        reading.position = reading.position + 1
+        Encyclopedia.Sources:Get(link.kind, link.id)
+        if budget:Spent() then
+            return false
+        end
+    end
+    return true
+end
+
+-- The page drawn with what is typed, from its top, once its linked entries
+-- are read: over the next frames until then.
+local function Search()
+    searchQueued = false
+    if not shown or typed == (applied and applied.text or "") then
+        return
+    end
+    if typed ~= "" and not ReadLinked() then
+        searchQueued = true
+        C_Timer.After(0, Search)
+        return
+    end
+    applied = typed ~= "" and ns:PrepareSearch(typed) or nil
+    RefreshAt(0)
+end
+
+-- On the frame after the last keystroke.
+function OnSearchTextChanged(box)
+    local text = ns:FoldSearchText(box:GetText())
+    if text == typed then
+        return
+    end
+    typed = text
+    if not searchQueued then
+        searchQueued = true
+        C_Timer.After(0, Search)
+    end
 end
 
 -- Draws the entry shown again where it was scrolled to: the player's progress
@@ -1194,24 +1445,37 @@ function Details:Redraw()
     RefreshAt(scroll:GetVerticalScroll())
 end
 
--- How the entry shown is seen: where it is scrolled to, and whether the
--- quests it leads to, or a dungeon's rare drops, are listed (their line
--- clicked). Kept by a tab left, put back as it shows again (Restore).
+-- How the entry shown is seen: where it is scrolled to, whether the quests
+-- it leads to, or a dungeon's rare drops, are listed (their line clicked),
+-- and what its page is searched for. Kept by a tab left, put back as it shows
+-- again (Restore).
 function Details:GetView()
     return {
         scroll = scroll and scroll:GetVerticalScroll() or 0,
         leadsExpanded = leadsExpanded,
         lootExpanded = lootExpanded,
+        search = searchBox and searchBox:GetText() or "",
     }
 end
 
--- The entry shown (just shown again) seen as `view` (GetView's) left it.
+-- The entry shown (just shown again) seen as `view` (GetView's) left it;
+-- without one (a tab's first page), as any entry first is: the search of
+-- another tab showing the same entry isn't this one's.
 function Details:Restore(view)
-    if not pane or not shown or not view then
+    if not pane or not shown then
+        return
+    end
+    if not view then
+        if typed ~= "" then
+            SetSearch("")
+            self:Refresh()
+        end
         return
     end
     leadsExpanded = view.leadsExpanded
     lootExpanded = view.lootExpanded or {}
+    -- (its linked entries were read when it was searched: nothing to wait for)
+    SetSearch(view.search or "")
     RefreshAt(view.scroll)
 end
 

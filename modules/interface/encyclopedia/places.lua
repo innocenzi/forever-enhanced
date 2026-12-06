@@ -217,17 +217,31 @@ end
 -- A dungeon's Entrance section: each way in (its spawns: source.lua), the zone it is in
 -- and where on its map; a row opens that map, every entrance pinned.
 local function DrawEntrances(layout, record)
-    layout:Section(L["interface.encyclopedia.entranceTitle"])
+    local entrances = {}
     for _, spawn in ipairs(record.spawns) do
         local info = C_Map.GetMapInfo(spawn.mapID)
         local name = info and info.name or tostring(spawn.mapID)
         for _, point in ipairs(spawn.points) do
-            layout:Record(name)
-            DrawRow(layout, spawn.mapID, name, name, L["interface.encyclopedia.coordinates"]:format(point[1], point[2]))
+            table.insert(entrances, { mapID = spawn.mapID, name = name, point = point })
         end
+    end
+    entrances = layout:Filter(entrances, function(entrance)
+        return layout:Finds(entrance.name)
+    end)
+    if #entrances == 0 then
+        return
+    end
+    layout:Section(L["interface.encyclopedia.entranceTitle"])
+    for _, entrance in ipairs(entrances) do
+        local name, point = entrance.name, entrance.point
+        layout:Record(name)
+        DrawRow(layout, entrance.mapID, name, name, L["interface.encyclopedia.coordinates"]:format(point[1], point[2]))
     end
 end
 
+-- The rows of a page searched (the details pane's search box) are those
+-- naming what is typed: a map, the dungeon whose entrance is there, a zone
+-- fished in (layout:Filter).
 function Places:Draw(layout, record)
     wipe(drawnRows)
     if record.kind == "dungeon" then
@@ -236,15 +250,21 @@ function Places:Draw(layout, record)
         end
         return
     end
+    -- Inside a dungeon, its spawns are its entrance's: the row names the
+    -- dungeon, and where its entrance is.
     local maps = self:GetMaps(record)
+    for _, map in ipairs(maps) do
+        map.dungeonName = map.dungeon and Describe:GetPlaceName({ dungeon = map.dungeon }) or nil
+    end
+    maps = layout:Filter(maps, function(map)
+        return layout:Finds(map.dungeonName, map.name)
+    end)
     if #maps == 0 then
         return
     end
     layout:Section(L["interface.encyclopedia.placesTitle"], #maps)
     for _, map in ipairs(maps) do
-        -- Inside a dungeon, its spawns are its entrance's: the row names the
-        -- dungeon, and where its entrance is.
-        local dungeon = map.dungeon and Describe:GetPlaceName({ dungeon = map.dungeon })
+        local dungeon = map.dungeonName
         local name = dungeon or map.name
         layout:Record(name)
         if map.nearest then
@@ -288,7 +308,12 @@ function Places:DrawFishing(layout, record)
     if not record.fishedIn then
         return
     end
-    local zones = FishingZones(record)
+    local zones = layout:Filter(FishingZones(record), function(zone)
+        return layout:Finds(zone.name)
+    end)
+    if #zones == 0 then
+        return
+    end
     layout:Section(L["interface.encyclopedia.fishedIn"], #zones)
     for _, zone in ipairs(zones) do
         layout:Record(zone.name)

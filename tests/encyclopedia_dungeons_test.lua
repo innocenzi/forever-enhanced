@@ -357,6 +357,43 @@ test("a boss's rare drops are folded into a line, listed once it is clicked", fu
     equal(#Details(world):GetLinkRows(), 7, "folded again once another page was shown")
 end)
 
+test(
+    "a dungeon's page searched lists the bosses found with their loot, and the drops found under theirs",
+    function(world)
+        UseData(world)
+        local encyclopedia = Encyclopedia(world)
+        encyclopedia.Data.NPCS = Lines({
+            NPC(639, "Edwin VanCleef", "Defias Kingpin", 21, 1581, "5191:0.5,5193:30"),
+            NPC(643, "Sneed", "", 20, 1581, "5191"),
+            NPC(644, "Rhahk'Zor", "The Foreman", 19, 1581, "5193:0.2"),
+        })
+        -- (the client names the items it has)
+        world.itemNames[5193] = "Cape of the Brotherhood"
+        encyclopedia.Sources:Changed()
+        encyclopedia:GetCharacterStore().dungeons = { id = DEADMINES }
+        ShowTab(world)
+        -- The rows shown, as q (a quest), n (a boss) or i (an item) and their ID.
+        local function Search(text)
+            Details(world).SearchBox.text = text
+            Details(world).SearchBox:RunScript("OnTextChanged", true)
+            world:NextFrame()
+            local rows = {}
+            for _, row in ipairs(Details(world):GetLinkRows()) do
+                table.insert(rows, row.entry.kind:sub(1, 1) .. row.entry.id)
+            end
+            return table.concat(rows, " ")
+        end
+
+        equal(Search("sneed"), "n643 i5191", "a boss found by its name, with its loot")
+        equal(Search("foreman"), "n644", "one found by its title: its loot as it was")
+        equal(#Details(world):GetLootMoreButtons(), 1, "its rare drop still folded")
+        equal(Search("cape"), "n644 i5193 n639 i5193", "a drop found, under each boss dropping it")
+        equal(#Details(world):GetLootMoreButtons(), 0, "the rare one listed too, nothing folded")
+        equal(Search("defias brotherhood"), "q166", "its quests too")
+        equal(Search(""), "q2040 q166 n644 n643 i5191 n639 i5193", "cleared: the whole page")
+    end
+)
+
 test("a boss's drop says its slot and what it is, its chance in whole percents", function(world)
     UseData(world)
     local encyclopedia = Encyclopedia(world)

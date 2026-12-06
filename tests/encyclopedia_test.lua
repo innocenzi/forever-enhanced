@@ -2801,6 +2801,188 @@ test("opened from elsewhere, the window shows the Encyclopedia tab, its search k
     equal(Window(world):GetSelectedTab(), "quests", "on it")
 end)
 
+-- Searching a page ------------------------------------------------------------
+
+local ORE = 9001
+local ORE_DROPPERS = 20
+
+-- Adds to UseData's an ore dropped by twenty NPCs, a page long enough to
+-- search: five each of the kobolds and Defias of Westfall (map 5), the
+-- murlocs and gnolls of Elwynn Forest (map 1), the likeliest first as listed
+-- here; one of them titled. It is fished in both zones too (as the Tunic of
+-- Westfall).
+local function UseOre(world)
+    UseData(world)
+    local data = Encyclopedia(world).Data
+    local npcs, droppers = { data.NPCS }, {}
+    local id = 9100
+    for kindIndex, kind in ipairs({ "Kobold", "Défias", "Murloc", "Gnoll" }) do
+        for _, role in ipairs({ "Miner", "Digger", "Forager", "Raider", "Oracle" }) do
+            id = id + 1
+            local zone = kindIndex <= 2 and 5 or 1
+            local title = kind == "Défias" and role == "Miner" and "Mining Foreman" or ""
+            table.insert(npcs, ("%d\t%s %s\t%s\t10\t10\t0\t%d\t%d@50,50"):format(id, kind, role, title, zone, zone))
+            table.insert(droppers, ("%d:%d"):format(id, 9200 - id))
+        end
+    end
+    data.NPCS = Lines(npcs)
+    local ore = ("%d\tCopper Ore\t1\t%s\t\t\t\t\t\t40@5:4,12@1:30"):format(ORE, table.concat(droppers, ","))
+    data.ITEMS = Lines({ data.ITEMS, ore })
+    world.itemIcons[ORE] = 130000 + ORE
+    world.unloadedItems[ORE] = true
+    Encyclopedia(world).Sources:Changed()
+end
+
+-- The details pane's search box, over the page.
+local function PageSearchBox(world)
+    return Details(world).SearchBox
+end
+
+-- Types `text` in the page's search box, and lets the page follow.
+local function SearchPage(world, text)
+    PageSearchBox(world).text = text
+    PageSearchBox(world):RunScript("OnTextChanged", true)
+    world:NextFrame()
+end
+
+-- The title of a section of an item's page, counted.
+local function ItemSection(world, section, count)
+    local L = world.L
+    return L["interface.encyclopedia.sectionCount"]:format(L["interface.encyclopedia.sections.item." .. section], count)
+end
+
+test("a page listing many rows has a search box, a short one none", function(world)
+    Open(world, UseOre)
+    Encyclopedia(world):Open("npc", 639)
+    expect(not PageSearchBox(world):IsShown(), "two drops and a place: read at a glance")
+    local top = select(5, Details(world).ScrollFrame:GetPoint(1))
+    Encyclopedia(world):Open("item", ORE)
+    expect(PageSearchBox(world):IsVisible(), "twenty droppers: a search box")
+    equal(
+        PageSearchBox(world).Instructions:GetText(),
+        world.L["interface.encyclopedia.searchPage"],
+        "saying what it searches"
+    )
+    expect(select(5, Details(world).ScrollFrame:GetPoint(1)) < top, "the page under it")
+    equal(#Details(world):GetLinkRows(), ORE_DROPPERS, "every dropper listed")
+    Encyclopedia(world):Open("npc", 639)
+    equal(select(5, Details(world).ScrollFrame:GetPoint(1)), top, "the page fills the pane again")
+end)
+
+test("searching a page keeps the rows naming what is typed, under their sections counted anew", function(world)
+    Open(world, UseOre)
+    Encyclopedia(world):Open("item", ORE)
+    local loading = world.L["interface.encyclopedia.loading"]
+    expect(Details(world):GetText():find(loading, 1, true), "the item's own lines, loading")
+
+    SearchPage(world, "kobold")
+    equal(
+        LinkNames(world),
+        "Kobold Miner, Kobold Digger, Kobold Forager, Kobold Raider, Kobold Oracle",
+        "the kobolds, in their order"
+    )
+    local text = Details(world):GetText()
+    expect(text:find(ItemSection(world, "droppedBy", 5), 1, true), "the section counts those found:\n" .. text)
+    expect(text:find("Copper Ore", 1, true), "the entry still named")
+    expect(not text:find(loading, 1, true), "its own lines left out:\n" .. text)
+    equal(#Encyclopedia(world).Places:GetRows(), 0, "nor the zones it is fished in, not named so")
+    expect(PageSearchBox(world):IsShown(), "the box stays")
+
+    SearchPage(world, "raid kob")
+    equal(LinkNames(world), "Kobold Raider", "words in any order")
+    SearchPage(world, "defias")
+    equal(#Details(world):GetLinkRows(), 5, "accents aside")
+    SearchPage(world, "foreman")
+    equal(LinkNames(world), "Défias Miner", "found by its title")
+    SearchPage(world, C_Map.GetMapInfo(1).name)
+    equal(#Details(world):GetLinkRows(), 10, "found by where they are, as their rows say")
+    expect(
+        LinkNames(world):find("Murloc Miner", 1, true) and LinkNames(world):find("Gnoll Oracle", 1, true),
+        "Elwynn's"
+    )
+    local zones = Encyclopedia(world).Places:GetRows()
+    equal(#zones, 1, "and of the zones it is fished in, the one named")
+    equal(zones[1].mapID, 1, "Elwynn Forest")
+    text = Details(world):GetText()
+    local fishedIn =
+        world.L["interface.encyclopedia.sectionCount"]:format(world.L["interface.encyclopedia.fishedIn"], 1)
+    expect(text:find(fishedIn, 1, true), "counted anew:\n" .. text)
+
+    SearchPage(world, "dragon")
+    equal(#Details(world):GetLinkRows(), 0, "none")
+    text = Details(world):GetText()
+    expect(text:find(world.L["interface.encyclopedia.noResults"], 1, true), "said so:\n" .. text)
+    expect(not text:find(world.L["interface.encyclopedia.sections.item.droppedBy"], 1, true), "no empty section")
+    expect(PageSearchBox(world):IsShown(), "the box stays, to search again")
+
+    world:ClickFrame(PageSearchBox(world).clearButton)
+    world:NextFrame()
+    equal(#Details(world):GetLinkRows(), ORE_DROPPERS, "cleared: the whole page")
+    expect(Details(world):GetText():find(loading, 1, true), "its own lines back")
+end)
+
+test("a page's search ends with the entry shown, and a tab left keeps its own", function(world)
+    AddTab(world)
+    Open(world, UseOre)
+    Encyclopedia(world):Open("item", ORE)
+    PageSearchBox(world):SetFocus()
+    SearchPage(world, "gnoll")
+    ClickLink(world, "Gnoll Raider")
+    equal(Details(world):GetShown().kind, "npc", "a row found opens its page")
+    equal(PageSearchBox(world):GetText(), "", "which isn't searched")
+    expect(not PageSearchBox(world):HasFocus(), "the keyboard back to the game")
+    Details(world).BackButton:RunScript("OnClick", "LeftButton")
+    equal(#Details(world):GetLinkRows(), ORE_DROPPERS, "Back: the whole page")
+
+    SearchPage(world, "murloc")
+    world:ClickSideTab(SideTab(world, "other"))
+    equal(PageSearchBox(world):GetText(), "", "another tab: its own page")
+    Window(world):Pick({ kind = "item", id = ORE })
+    equal(#Details(world):GetLinkRows(), ORE_DROPPERS, "the same entry there, not searched")
+    world:ClickSideTab(SideTab(world, "search"))
+    equal(PageSearchBox(world):GetText(), "murloc", "its search kept")
+    equal(#Details(world):GetLinkRows(), 5, "its page as it was left")
+    world:ClickSideTab(SideTab(world, "other"))
+    equal(PageSearchBox(world):GetText(), "", "the other tab's still its own")
+    equal(#Details(world):GetLinkRows(), ORE_DROPPERS, "whole")
+end)
+
+test("a page of many linked entries is read over frames before it is searched", function(world)
+    Open(world, UseOre)
+    Encyclopedia(world):Open("item", ORE)
+    -- A clock read uses a frame's share: sixteen entries a frame.
+    world.profileTick = 5
+    SearchPage(world, "kobold")
+    equal(#Details(world):GetLinkRows(), ORE_DROPPERS, "the page as it was while its entries are read")
+    world:NextFrame()
+    equal(#Details(world):GetLinkRows(), 5, "then searched")
+    SearchPage(world, "gnoll")
+    equal(#Details(world):GetLinkRows(), 5, "read once: the next search at once")
+end)
+
+test("a quest's page searched lists the quests of its chain found, every one it leads to", function(world)
+    OpenChains(world)
+    Encyclopedia(world):Open("quest", 6001)
+    equal(#Details(world):GetChainRows(), 5, "five until the rest is asked for")
+    SearchPage(world, "camping")
+    equal(#Details(world):GetChainRows(), 8, "all those found, past the five")
+    equal(Details(world).ChainMoreButton, nil, "nothing folded")
+    local text = Details(world):GetText()
+    expect(not text:find(world.L["interface.encyclopedia.facts.status"], 1, true), "its facts left out:\n" .. text)
+    SearchPage(world, "fish")
+    equal(ChainNames(world), "leadsTo: Camping 101: Fishing", "the one found")
+    text = Details(world):GetText()
+    expect(text:find(ChainTitle(world, "leadsTo", 1), 1, true), "counted:\n" .. text)
+end)
+
+test("the window's key closes it from the page's search box", function(world)
+    Open(world, UseOre)
+    Encyclopedia(world):Open("item", ORE)
+    PageSearchBox(world):SetFocus()
+    world:PressKey(KEY)
+    expect(not Window(world):IsShown(), "closed, as from a tab's box")
+end)
+
 test("an entry's actions show under its page in every tab, left of the Wowhead link", function(world)
     local tab = AddTab(world)
     local clicked = {}

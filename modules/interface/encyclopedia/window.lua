@@ -74,7 +74,8 @@
 --   Window:RefreshTabs()              -- a tab's availability changed
 --   Window:Open(kind, id, ids, focus, tabID), Window:Toggle(focus, tabID)
 --   Window:Pick(entry)                -- the selected tab's list's pick: shown, its history started anew
---   Window:HookSearchBox(tab, box)    -- a tab's search box: its keys (below)
+--   Window:HookSearchBox(tab, box)    -- a tab's search box: its keys (below); without a
+--                                     -- tab, the details' own (the tabs' keys only)
 --   Window:FocusSearchBox(box)        -- the keyboard put there, its text selected
 --
 -- Opened from elsewhere (Open without a tab: other features, the palette's
@@ -405,6 +406,7 @@ local function CreateWindow()
     detailsPane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -SIDE, BUTTON_BAR)
     Window.DetailsPane = detailsPane
     Encyclopedia.Details:Create(detailsPane, { open = OpenLink, back = GoBack, backName = BackName })
+    Window:HookSearchBox(nil, Encyclopedia.Details.SearchBox)
 
     -- In the button bar, on the right: shown with an entry only.
     wowheadButton = CreateBarButton()
@@ -632,6 +634,7 @@ end
 -- A tab's search box (SearchBoxTemplate), hooked: Up, Down and Enter go to
 -- the tab's list (MovePick, PickCurrent); a tab's key (the window's key, the
 -- Encyclopedia tab's) shows that tab, or closes the window when it shows it.
+-- Without a tab (the details' own box, searching the page), the tabs' keys only.
 function Window:HookSearchBox(tab, box)
     box:HookScript("OnKeyDown", function(self, key)
         local target = TabOfKey(WithModifiers(key))
@@ -642,12 +645,12 @@ function Window:HookSearchBox(tab, box)
             else
                 Window:Open(nil, nil, nil, true, target.id)
             end
-        elseif (key == "UP" or key == "DOWN") and tab.MovePick then
+        elseif (key == "UP" or key == "DOWN") and tab and tab.MovePick then
             tab:MovePick(key == "UP" and -1 or 1)
         end
     end)
     box:HookScript("OnEnterPressed", function()
-        if tab.PickCurrent then
+        if tab and tab.PickCurrent then
             tab:PickCurrent()
         end
     end)

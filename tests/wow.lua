@@ -1318,8 +1318,11 @@ local templates = {
     -- An edit box with Blizzard's border.
     InputBoxTemplate = NoOp,
     -- Its clear button (SearchBoxTemplateClearButton_OnClick): empties the
-    -- box (OnTextChanged follows) and takes the keyboard from it.
+    -- box (OnTextChanged follows) and takes the keyboard from it. Its
+    -- Instructions: the grey text an empty box says ("Search").
     SearchBoxTemplate = function(frame)
+        frame.Instructions = frame:CreateFontString()
+        frame.Instructions:SetText(SEARCH)
         frame.clearButton = CreateFrame("Button", nil, frame)
         frame.clearButton:SetScript("OnClick", function()
             PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
@@ -6222,6 +6225,7 @@ end
 ERR_NOT_IN_COMBAT = "You can't do that while in combat"
 OBJECTIVES_VIEW_IN_QUESTLOG = "Open Quest Details"
 QUEST_LOG = "Quest Log"
+SEARCH = "Search"
 
 -- A few UI panels: CharacterFrame (left), CinematicFrame (full screen), LootFrame (Edit Mode).
 for name, area in pairs({ CharacterFrame = "left", CinematicFrame = "full", LootFrame = "left" }) do
