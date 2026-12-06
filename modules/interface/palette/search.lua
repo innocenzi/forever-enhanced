@@ -58,8 +58,14 @@ local function SortByScore(results)
     end)
 end
 
+-- A result's key in the list, and on the list of hidden results (hidden.lua).
+local function Key(plugin, result)
+    return plugin.id .. ":" .. tostring(result.id)
+end
+
 -- The plugin's results for folded `query`, by score, or nil while it isn't
--- ready. An error is reported, and finds nothing.
+-- ready: but those the player hid (hidden.lua), left out before any limit,
+-- so the next ones take their place. An error is reported, and finds nothing.
 local function Collect(plugin, query, root)
     local context = {
         root = root,
@@ -70,9 +76,10 @@ local function Collect(plugin, query, root)
     if results == NOT_READY then
         return nil
     end
+    local hides = plugin.hideable and Palette.Hidden:Count() > 0
     local valid = {}
     for _, result in ipairs(type(results) == "table" and results or {}) do
-        if result.id ~= nil and result.title then
+        if result.id ~= nil and result.title and not (hides and Palette.Hidden:Has(Key(plugin, result))) then
             table.insert(valid, result)
         end
     end
@@ -82,7 +89,7 @@ end
 
 -- An entry of the list: { key, plugin, result }.
 local function Entry(plugin, result)
-    return { key = plugin.id .. ":" .. tostring(result.id), plugin = plugin, result = result }
+    return { key = Key(plugin, result), plugin = plugin, result = result }
 end
 
 -- The plugin the player has on whose prefix starts `text`, and the text

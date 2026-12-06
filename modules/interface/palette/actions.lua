@@ -1,10 +1,10 @@
 -- The picked result's actions: the palette key pressed again (or a Right
 -- Click on a result) lists what can be done with it, its own actions then
--- those other features add for what it is (ns:AddPaletteAction), the first
--- picked (or the value chosen, for a dropdown's choices). It opens beside
--- the picked result's row, titled with the result's name. A result with
--- Enter's action alone lists it alone: the palette key does the same on
--- every result.
+-- those other features add for what it is (ns:AddPaletteAction), then Hide
+-- (hidden.lua), the first picked (or the value chosen, for a dropdown's
+-- choices). It opens beside the picked result's row, titled with the
+-- result's name. A result with Enter's action alone lists it too: the
+-- palette key does the same on every result.
 --
 -- Up, Down, the mouse wheel and a click pick (the mouse over an action only
 -- lights it), Enter runs the picked one through the palette's Enter
@@ -29,6 +29,9 @@ Palette.Actions = Actions
 -- Link to chat, which the palette adds to anything with a link: its id,
 -- for a result naming it as Enter's (`primary`).
 Actions.LINK = Palette:GetLocaleKey("actions.link")
+-- Hide, the last action of a result the player can hide (Window:GetActions,
+-- hidden.lua): its id.
+Actions.HIDE = Palette:GetLocaleKey("actions.hide")
 
 local WIDTH = 220
 local ROW_HEIGHT = 22

@@ -38,6 +38,14 @@ ns:RegisterLocale("enUS", {
     ["interface.palette.actions.use"] = "Use",
     ["interface.palette.actions.cast"] = "Cast",
     ["interface.palette.actions.addToBar"] = "Add to action bar",
+    ["interface.palette.actions.hide"] = "Hide",
+    -- The button beside the palette's checkbox in Options, and its window's title.
+    ["interface.palette.hidden"] = "Hidden results",
+    ["interface.palette.hidden.hint"] = 'These results no longer show in the palette. To hide one, press the palette key on it, or Right Click it, and choose "Hide".',
+    ["interface.palette.hidden.empty"] = "No hidden results",
+    ["interface.palette.hidden.restore"] = "Show again",
+    ["interface.palette.hidden.restoreAll"] = "Show all again",
+    ["interface.palette.hidden.restoreAllConfirm"] = "Are you sure you want to show all hidden results again?",
 
     ["interface.palette.plugins.commands"] = "Commands",
     ["interface.palette.plugins.commands.tooltip"] = "Finds windows and interface toggles, the game's and Forever Enhanced's.",
@@ -264,6 +272,13 @@ ns:RegisterLocale("frFR", {
     ["interface.palette.actions.use"] = "Utiliser",
     ["interface.palette.actions.cast"] = "Lancer",
     ["interface.palette.actions.addToBar"] = "Ajouter à la barre d’actions",
+    ["interface.palette.actions.hide"] = "Masquer",
+    ["interface.palette.hidden"] = "Résultats masqués",
+    ["interface.palette.hidden.hint"] = "Ces résultats ne s’affichent plus dans la palette. Pour en masquer un, appuyez sur la touche de la palette ou faites un clic droit dessus, puis choisissez «\194\160Masquer\194\160».",
+    ["interface.palette.hidden.empty"] = "Aucun résultat masqué",
+    ["interface.palette.hidden.restore"] = "Afficher à nouveau",
+    ["interface.palette.hidden.restoreAll"] = "Tout afficher à nouveau",
+    ["interface.palette.hidden.restoreAllConfirm"] = "Voulez-vous vraiment afficher à nouveau tous les résultats masqués\194\160?",
 
     ["interface.palette.plugins.commands"] = "Commandes",
     ["interface.palette.plugins.commands.tooltip"] = "Trouve les fenêtres et les éléments de l’interface, ceux du jeu comme ceux de Forever Enhanced.",

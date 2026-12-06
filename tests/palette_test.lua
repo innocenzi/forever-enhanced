@@ -795,6 +795,11 @@ local function ActionTitles(world)
     return table.concat(titles, ", "), picked
 end
 
+-- Hide, the last action of a result the player can hide.
+local function HideTitle(world)
+    return world.L["interface.palette.actions.hide"]
+end
+
 test("the palette key again lists the picked result's actions, Enter runs the one picked", function(world)
     local ran = {}
     local function Action(id)
@@ -812,7 +817,7 @@ test("the palette key again lists the picked result's actions, Enter runs the on
     world:PressKey(KEY)
     expect(IsOpen(world), "the palette stays")
     local titles, picked = ActionTitles(world)
-    equal(titles, "open, track, share", "its actions")
+    equal(titles, "open, track, share, " .. HideTitle(world), "its actions, then Hide")
     equal(picked, 1, "the first picked")
     world:PressKey("DOWN")
     _, picked = ActionTitles(world)
@@ -843,12 +848,14 @@ test("typing closes the actions and searches on", function(world)
     expect(IsOpen(world), "still searching")
 end)
 
-test("with no action but Enter's, the palette key lists it alone", function(world)
+test("with no action but Enter's, the palette key lists it, then Hide", function(world)
     Open(world)
     world:Type("spellb")
     world:PressKey(KEY)
     expect(IsOpen(world), "still open")
-    equal(ActionTitles(world), world.L["interface.palette.actions.run"], "Enter's action alone")
+    local titles, picked = ActionTitles(world)
+    equal(titles, world.L["interface.palette.actions.run"] .. ", " .. HideTitle(world), "Enter's action, then Hide")
+    equal(picked, 1, "Enter's picked")
     world:PressKey(KEY)
     expect(not Palette(world).Actions:IsShown() and IsOpen(world), "the key again closes the list only")
 end)
@@ -898,9 +905,11 @@ test("other features' actions follow a result's own, by what it is", function(wo
             .. world.L["interface.palette.actions.link"]
             .. ", "
             .. world.L["interface.encyclopedia.open"]
-            .. ", interface.palette.actions.test",
-        "its own, then the others by order: Link in chat, Open in encyclopedia, the test's"
+            .. ", interface.palette.actions.test, "
+            .. HideTitle(world),
+        "its own, then the others by order: Link in chat, Open in encyclopedia, the test's; Hide last"
     )
+    world:PressKey("UP")
     world:PressKey("UP")
     Enter(world)
     equal(opened, "2589 item", "run with its subject")
@@ -1779,7 +1788,7 @@ test("an action a result has of its own leaves out the one another feature adds"
     world:Type("$hog")
     world:PressKey(KEY)
     local titles = Palette(world).Actions:GetTitles()
-    equal(table.concat(titles, ", "), "Mine, Other", "the encyclopedia's own left out")
+    equal(table.concat(titles, ", "), "Mine, Other, " .. HideTitle(world), "the encyclopedia's own left out")
 end)
 
 test("the footer's prefixes follow a plugin's mode changed while the palette is open", function(world)
@@ -1946,7 +1955,7 @@ test("a Right Click lists a result's actions", function(world)
     Open(world)
     world:Type("$hog")
     RowOf(world, "test:hogger"):RunScript("OnClick", "RightButton")
-    equal(ActionTitles(world), "a, b", "its actions")
+    equal(ActionTitles(world), "a, b, " .. HideTitle(world), "its actions")
 end)
 
 test("a quest is found by its text too, just below its title, an objective naming it", function(world)
@@ -2040,4 +2049,174 @@ test("the mouse over a row leaves the pick to the keyboard", function(world)
     world:PressKey("DOWN")
     local _, next = Results(world)
     equal(next, rows[2].entry.key:gsub("^commands:", ""), "the keyboard moves on from it")
+end)
+
+-- Hidden results -----------------------------------------------------------------------
+
+-- A plugin finding three results for "fps" and after its prefix alone, two
+-- of them in every search, remembered when run.
+local function AddThree(world)
+    return AddTestPlugin(world, {
+        rootLimit = 2,
+        remember = true,
+        Search = function(query)
+            if query ~= "fps" and query ~= "" then
+                return {}
+            end
+            local found = {}
+            for index = 1, 3 do
+                table.insert(found, {
+                    id = "r" .. index,
+                    title = "Result " .. index,
+                    subtitle = "Line " .. index,
+                    icon = 100 + index,
+                    score = 10,
+                    actions = { { id = "open", title = "open", run = print } },
+                })
+            end
+            return found
+        end,
+    })
+end
+
+-- Hides the picked result: the palette key, Hide (the last action), Enter.
+local function HidePicked(world)
+    world:PressKey(KEY)
+    world:PressKey("UP")
+    Enter(world)
+end
+
+-- What the account saved as hidden: "test:r1, test:r2", in the order hidden.
+local function SavedHidden(world)
+    local keys = {}
+    for _, saved in ipairs(Palette(world):GetAccountStore().hidden or {}) do
+        table.insert(keys, saved.key)
+    end
+    return table.concat(keys, ", ")
+end
+
+-- Opens the hidden results' window with the button beside the palette's
+-- checkbox in Options.
+local function OpenHidden(world)
+    for _, category in ipairs(world.categories) do
+        for _, item in ipairs(category.items) do
+            if item.data and item.data.buttonText == world.L["interface.palette.hidden"] then
+                item.data.OnButtonClick()
+                return ForeverEnhancedPaletteHiddenEditor
+            end
+        end
+    end
+    error("no Hidden results button")
+end
+
+-- The window's rows shown, by name: "Result 2, Result 1".
+local function HiddenRows(editor)
+    local shown = {}
+    for _, row in ipairs(editor.Rows) do
+        if row:IsShown() then
+            table.insert(shown, row.Entry.Name:GetText())
+        end
+    end
+    return table.concat(shown, ", ")
+end
+
+test("Hide leaves a result out of the list, the next one taking its place and the pick", function(world)
+    AddThree(world)
+    Open(world)
+    world:Type("fps")
+    HidePicked(world)
+    expect(IsOpen(world), "the palette stays")
+    expect(not Palette(world).Actions:IsShown(), "the hidden result's actions close")
+    local test, commands = "interface.palette.plugins.test", world.L["interface.palette.plugins.commands"]
+    local expected = "[" .. test .. "] test:r2 test:r3 [" .. commands .. "] commands:interface.palette.commands.fps"
+    equal(Items(world):sub(1, #expected), expected, "its section filled up to its limit again")
+    local _, picked = Results(world)
+    equal(picked, "test:r2", "the result now in its place is picked")
+    equal(SavedHidden(world), "test:r1", "saved for the account")
+    equal(#(Palette(world):GetCharacterStore().recent or {}), 0, "hiding it isn't running it")
+
+    Reopen(world)
+    world:Type("$")
+    equal(Items(world), "test:r2 test:r3", "left out after the plugin's prefix too")
+    world:PressKey("DOWN")
+    HidePicked(world)
+    equal(Items(world), "test:r2", "the last one hidden")
+    _, picked = Results(world)
+    equal(picked, "test:r2", "the one above it picked")
+end)
+
+test("a hidden result is saved with what the palette drew it with", function(world)
+    AddThree(world)
+    Open(world)
+    world:Type("$")
+    HidePicked(world)
+    local saved = Palette(world):GetAccountStore().hidden[1]
+    equal(saved.title, "Result 1", "its title")
+    equal(saved.subtitle, "Line 1", "its grey line")
+    equal(saved.icon, 101, "its icon")
+    equal(saved.actions, nil, "nothing else")
+end)
+
+test("Hide is never Enter's, and an option can't be hidden", function(world)
+    AddTestPlugin(world, {
+        Search = function()
+            return { { id = "bare", title = "Bare" } }
+        end,
+    })
+    Open(world)
+    world:Type("$")
+    local window = Palette(world).Window
+    equal(#window:GetActions(window:GetItems()[1]), 0, "a result without actions gets none")
+    Enter(world)
+    equal(SavedHidden(world), "", "Enter hides nothing")
+
+    Reopen(world)
+    world:Type("#")
+    world:PressKey(KEY)
+    local titles = Palette(world).Actions:GetTitles()
+    expect(#titles > 0, "an option's actions listed")
+    expect(not tContains(titles, HideTitle(world)), "no Hide among them")
+end)
+
+test("Options lists the hidden results, each shown again from its row, or all at once", function(world)
+    AddThree(world)
+    Open(world)
+    world:Type("$")
+    HidePicked(world)
+    HidePicked(world)
+    world:PressKey("ESCAPE")
+
+    local editor = OpenHidden(world)
+    expect(editor:IsShown(), "the window opens")
+    equal(HiddenRows(editor), "Result 2, Result 1", "the last hidden first")
+    equal(editor.Rows[1].Entry.Subtitle:GetText(), "Line 2", "drawn as the palette drew it")
+    equal(editor.Rows[1].Entry.Value:GetText(), "interface.palette.plugins.test", "with the plugin it came from")
+    expect(editor.RestoreAll:IsEnabled() and not editor.Empty:IsShown(), "Show all again offered")
+
+    editor.Rows[1].Remove:RunScript("OnClick")
+    equal(HiddenRows(editor), "Result 1", "a row's button takes it off the list")
+    equal(SavedHidden(world), "test:r1", "and off the account's")
+    world:PressKey(KEY)
+    world:Type("$")
+    equal(Items(world), "test:r2 test:r3", "the palette lists it again")
+    HidePicked(world)
+    equal(HiddenRows(editor), "Result 2, Result 1", "the window follows what the palette hides")
+    world:PressKey("ESCAPE")
+
+    editor.RestoreAll:RunScript("OnClick")
+    local popup = world.popups[#world.popups]
+    equal(popup.text, world.L["interface.palette.hidden.restoreAllConfirm"], "asks first")
+    equal(SavedHidden(world), "test:r1, test:r2", "nothing shown again yet")
+    popup.callback()
+    equal(SavedHidden(world), "", "all shown again")
+    expect(editor.Empty:IsShown() and not editor.RestoreAll:IsEnabled(), "the window says nothing is hidden")
+    world:PressKey(KEY)
+    world:Type("$")
+    equal(Items(world), "test:r1 test:r2 test:r3", "the palette lists them all again")
+end)
+
+test("the hidden results' window closes with the feature", function(world)
+    local editor = OpenHidden(world)
+    world:Setting("interface.palette.enabled"):SetValue(false)
+    expect(not editor:IsShown(), "closed")
 end)

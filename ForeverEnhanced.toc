@@ -225,10 +225,12 @@ modules\interface\palette\data.lua
 modules\interface\palette\services.lua
 modules\interface\palette\blizzard.lua
 modules\interface\palette\store.lua
+modules\interface\palette\hidden.lua
 modules\interface\palette\search.lua
 modules\interface\palette\footer.lua
 modules\interface\palette\window.lua
 modules\interface\palette\actions.lua
+modules\interface\palette\editor.lua
 modules\interface\palette\clicks.lua
 modules\interface\palette\plugins\commands.lua
 modules\interface\palette\plugins\quests.lua

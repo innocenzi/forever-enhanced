@@ -166,7 +166,8 @@ end
 -- palette is open: a quest tracked, the tracker's header shown): its
 -- result's own (a malformed one left out), then those other features add
 -- for its subject (ns:GetPaletteActions), unless one of its own already
--- stands for them (the same id).
+-- stands for them (the same id); then Hide (hidden.lua), for a plugin whose
+-- results can be hidden: last, and only after another, so it's never Enter's.
 function Window:GetActions(entry)
     local result = entry.result
     local found, ids = {}, {}
@@ -192,6 +193,16 @@ function Window:GetActions(entry)
             table.insert(found, 1, table.remove(found, index))
             break
         end
+    end
+    if entry.plugin.hideable and #found > 0 and not result.listsActions then
+        table.insert(found, {
+            id = Palette.Actions.HIDE,
+            title = L["interface.palette.actions.hide"],
+            keepOpen = true,
+            run = function()
+                Palette.Hidden:Add(entry)
+            end,
+        })
     end
     return found
 end
@@ -552,14 +563,16 @@ end
 -- The list for the typed text, its best result picked. `keepPicked`: the
 -- entry the player picked stays picked if still listed (what a plugin finds
 -- changed, or an action kept the palette open), and the list stays where it
--- was; a pick the player didn't make goes to the best result again (a plugin
--- answering late, its section above the others).
+-- was; no longer listed (the player hid it), the result now in its place is
+-- picked, the last one after the last. A pick the player didn't make goes to
+-- the best result again (a plugin answering late, its section above the
+-- others).
 local function Update(keepPicked)
     if not keepPicked then
         pickedByPlayer = false
     end
     local picked = keepPicked and pickedByPlayer and GetSelected()
-    local keptOffset = offset
+    local keptIndex, keptOffset = selected, offset
     -- An action keeping the palette open leaves its list open, on it.
     local _, keptAction = Palette.Actions:GetSelected()
     keptAction = keepPicked and keptAction
@@ -571,10 +584,17 @@ local function Update(keepPicked)
     local right = searchedPlugin and scope:GetStringWidth() + SCOPE_GAP or 0
     input:SetTextInsets(TEXT_INSET, TEXT_INSET + right, 0, 0)
     selected, offset = NextEntry(1, 1), 0
+    local kept
     for index, item in ipairs(picked and items or {}) do
         if item.key == picked.key then
-            selected, offset = index, math.min(keptOffset, index - 1)
+            kept = index
         end
+    end
+    if picked and not kept then
+        kept = NextEntry(keptIndex, 1) or NextEntry(#items, -1)
+    end
+    if kept then
+        selected, offset = kept, math.min(keptOffset, kept - 1)
     end
     if selected then
         ScrollTo(selected)
@@ -655,7 +675,10 @@ end
 -- Runs our own code (a `run` action), from a key press or a click: the
 -- palette closes first, or redraws for an action keeping it open.
 local function RunOwn(entry, action)
-    Remember(entry)
+    -- Hiding a result isn't running it.
+    if action.id ~= Palette.Actions.HIDE then
+        Remember(entry)
+    end
     if action.keepOpen then
         pickedByPlayer = true
         -- An error is reported, and the palette stays.

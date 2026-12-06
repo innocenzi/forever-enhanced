@@ -1651,6 +1651,34 @@ test("the palette finds entries after ?, commands only without it, and Enter ope
     equal(Details(world):GetShown().id, 2042, "on the staff")
 end)
 
+test("an entry hidden from the palette is still found in the encyclopedia", function(world)
+    UseData(world)
+    world:Bind("CTRL-K", "FOREVERENHANCED_PALETTE")
+    world:PressKey("CTRL-K")
+    local palette = world.ns:GetFeature("interface", "palette")
+    world:Type("?staff of")
+    for _ = 1, 20 do
+        world:NextFrame()
+    end
+    -- Hide, the last of its actions.
+    world:PressKey("CTRL-K")
+    world:PressKey("UP")
+    world:PressKey("ENTER")
+    world:NextFrame()
+    equal(#palette.Window:GetResults(), 0, "gone from the palette")
+    local saved = palette:GetAccountStore().hidden[1]
+    equal(saved.key, "encyclopedia:item.2042", "the staff, hidden")
+    equal(
+        saved.subtitle,
+        world.L["interface.encyclopedia.kinds.item"],
+        "saved as an item, for the hidden results' list"
+    )
+    world:PressKey("ESCAPE")
+
+    Open(world)
+    expect(Search(world, "staff of"):find("item:2042", 1, true), "the encyclopedia still lists it")
+end)
+
 test("the palette finds a spell, its ranks in one entry, and opens the rank of the player's level", function(world)
     UseData(world)
     world:Bind("CTRL-K", "FOREVERENHANCED_PALETTE")

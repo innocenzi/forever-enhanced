@@ -298,6 +298,8 @@ ns:AddPalettePlugin(Palette, {
     -- Every feature's own checkbox is named like the feature: in every
     -- search, it would come before the feature's commands.
     root = false,
+    -- A setting's actions are its values: Hide has no place among them.
+    hideable = false,
     Search = function(query)
         return Options:Search(query)
     end,

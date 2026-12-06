@@ -13,6 +13,12 @@
 -- its own settings nested under it, greyed while it's off. They are built
 -- from the plugins registered (`settings` as a function, core/addon.lua).
 --
+-- The player hides a result they never want with Hide, the last of its
+-- actions: it's left out of every search, on every character, until it's
+-- shown again from the window the button beside the palette's checkbox opens
+-- (the feature's action), one result at a time or all at once. Only the
+-- palette leaves it out: the encyclopedia still lists its entry.
+--
 -- Our code never opens Blizzard's windows (they would run tainted): while the
 -- palette is open, an override binding maps Enter to the picked action's key
 -- binding, and the palette lets Enter through to the bindings, so the game
@@ -30,13 +36,16 @@
 --                 masters, services' NPCs and mailboxes are
 --   blizzard.lua  Blizzard's commands (ns:AddCommand)
 --   store.lua     recently run results (plugins that remember)
+--   hidden.lua    the results the player hid, for the whole account
 --   search.lua    what the typed text lists: a plugin's alone after its
---                 prefix, else every search's sections
+--                 prefix, else every search's sections, but the hidden ones
 --   footer.lua    the bar under the list: the prefixes, what Enter and the
 --                 palette key do
 --   window.lua    the palette: text, results, keys, the Enter override
 --   actions.lua   the picked result's actions (the palette key again), and
 --                 Link to chat for anything with a link
+--   editor.lua    the hidden results' window, over the settings panel: each
+--                 shown again, or all of them
 --   clicks.lua    mouse clicks: Left runs what Enter would (a secure button
 --                 over the row for spells, items, frames), Right lists actions
 --   plugins/      the palette's own plugins:
@@ -117,6 +126,8 @@ Palette = ns:RegisterFeature("interface", "palette", {
     page = "palette",
     order = 1,
     settings = BuildSettings,
+    -- Hidden results: the window listing them (editor.lua).
+    action = "hidden",
 })
 
 Palette.BINDING = BINDING
@@ -176,8 +187,15 @@ function Palette:OnBinding()
     self.Window:Toggle()
 end
 
+function Palette:OnAction(key)
+    if key == "hidden" then
+        self.Editor:Toggle()
+    end
+end
+
 function Palette:OnDisable()
     self.Window:Close()
+    self.Editor:Hide()
     self.Bags:Disable()
     self.Spells:Disable()
     ns:RefreshItemButtons()

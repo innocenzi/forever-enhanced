@@ -31,10 +31,16 @@ local function OpenAction(kind, id, ids)
     }
 end
 
+-- It draws itself (Draw): its subtitle, icon and portrait are only what the
+-- palette's list of hidden results shows it with (what kind of entry it is,
+-- its kind's icon when it has none of its own, an NPC's face).
 local function Result(entry, record)
     return {
         id = entry.kind .. "." .. entry.id,
         title = record.name,
+        subtitle = Encyclopedia.Kinds:GetName(entry.kind),
+        icon = record.icon or Encyclopedia.Kinds:Get(entry.kind).icon,
+        portrait = record.displayID,
         score = entry.score,
         subject = { kind = entry.kind, id = entry.id },
         actions = { OpenAction(entry.kind, entry.id, entry.ids) },

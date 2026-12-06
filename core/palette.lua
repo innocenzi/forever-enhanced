@@ -8,7 +8,7 @@
 -- can change its prefix.
 --
 -- A plugin is { id, order, part, prefix, root, rootLimit, listsWithoutText,
--- remember, settings, Prepare, Search }:
+-- remember, hideable, settings, Prepare, Search }:
 --   id            unique among plugins, the same from one session to the
 --                 next: its options' keys in the palette's settings.
 --   order         its place on the options page, and among the sections
@@ -23,6 +23,10 @@
 --                 (Commands: every command); else only after its prefix.
 --   remember      the palette remembers the results the player runs, for
 --                 context.lastRun (Commands: the recently run first).
+--   hideable      the player can hide its results, Hide the last of their
+--                 actions (true when nil; false for Options: a setting's
+--                 actions are its values). The palette leaves the hidden
+--                 ones out of what Search finds, by their id.
 --   settings      more schema entries, nested under it on the options page
 --                 (Bags: what Enter does); their values in context.settings.
 --   Prepare()     readies what Search needs, the first time it searches after
@@ -127,6 +131,7 @@ function ns:AddPalettePlugin(feature, plugin)
         rootLimit = plugin.rootLimit or 4,
         listsWithoutText = plugin.listsWithoutText == true,
         remember = plugin.remember == true,
+        hideable = plugin.hideable ~= false,
         settings = plugin.settings or {},
         Prepare = plugin.Prepare,
         Search = plugin.Search,
