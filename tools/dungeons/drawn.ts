@@ -1,8 +1,8 @@
 // A dungeon's map drawn by hand: Santiago Reyes' maps of Forever's own dungeons ("Atlas de
 // Azeroth: Forever", https://sreyesmaps.com), which no game file holds. He lets addons
 // use them, with credit and his watermark left as it is (his terms, on his site's
-// project page): the addon ships them reduced, never cropped or retouched, names him
-// under each (a floor's `credit`), and they stay his (modules/map/dungeons/media/CREDITS.txt).
+// project page): the addon ships them reduced, never cropped or retouched, so each still
+// bears his name, and they stay his (modules/map/dungeons/media/CREDITS.txt).
 //
 // Each level is one picture of 3000 by 2000 pixels on his site, addressed by its
 // content's hash: downloaded once into tools/.cache, reduced to WIDTH pixels wide and
@@ -15,7 +15,6 @@ import type { Floor } from "../dungeons";
 import { blank, type Image } from "../seamless/images";
 import { cached } from "../wago";
 
-const ARTIST = "Santiago Reyes";
 const SOURCE = "https://cdn.sanity.io/images/uomo7a9a/production";
 const SOURCE_SIZE = "3000x2000";
 /** A level's size in the addon, and its texture's side. */
@@ -78,7 +77,6 @@ export function drawnFloor(level: Level): Floor {
         name: level.name,
         area: level.area,
         label: level.label,
-        credit: ARTIST,
         width: WIDTH,
         height: HEIGHT,
         tile: SIDE,

@@ -145,8 +145,6 @@ export type Floor = {
     // A drawn floor without one: the area naming it, else a string of ours.
     area?: number;
     label?: string;
-    // Who drew it, when it isn't the game's.
-    credit?: string;
     width: number;
     height: number;
     tile: number;
@@ -388,13 +386,13 @@ export function renderLua(instances: Instance[], names: Map<number, [string, str
         "-- for, when it lists it), area (the one naming it), areas (every",
         "-- area of it: what the encyclopedia's records call their dungeon), floors (each a map:",
         "-- name, the global string naming it, when the game has one, else area, the area naming",
-        "-- it, or label, a string of ours, map.dungeons.levels.<label>; credit, who drew it, when",
-        "-- it isn't the game's; its size in pixels, its tiles' side and their file IDs, row by",
-        "-- row, 0 for none, or the names of the addon's own textures, media/<name>.blp; left and",
-        "-- top, for a floor cut out of the minimap: how far into its first tile it starts, in",
-        "-- pixels), bosses in order (their NPCs; the encounter's name, and in French when it",
-        "-- differs; display, the first NPC's face, a creature display ID, when known; floor, x",
-        "-- and y, 0 to 1 from the floor's top left, when known) and quests (by level).",
+        "-- it, or label, a string of ours, map.dungeons.levels.<label>; its size in pixels, its",
+        "-- tiles' side and their file IDs, row by row, 0 for none, or the names of the addon's",
+        "-- own textures, media/<name>.blp; left and top, for a floor cut out of the minimap: how",
+        "-- far into its first tile it starts, in pixels), bosses in order (their NPCs; the",
+        "-- encounter's name, and in French when it differs; display, the first NPC's face, a",
+        "-- creature display ID, when known; floor, x and y, 0 to 1 from the floor's top left,",
+        "-- when known) and quests (by level).",
         "",
         "local _, ns = ...",
         "",
@@ -416,7 +414,6 @@ export function renderLua(instances: Instance[], names: Map<number, [string, str
                 floor.name && `name = "${floor.name}"`,
                 floor.area && `area = ${floor.area}`,
                 floor.label && `label = "${floor.label}"`,
-                floor.credit && `credit = ${quote(floor.credit)}`,
                 `width = ${floor.width}`,
                 `height = ${floor.height}`,
                 `tile = ${floor.tile}`,

@@ -198,10 +198,10 @@ test("draws a floor cut out of the minimap from inside its first tile", function
     expect(view.tiles[2]:IsShown(), "and all its tiles are shown")
 end)
 
-test("draws a drawn map from the addon's own texture, its levels named and its artist credited", function(world)
+test("draws a drawn map from the addon's own texture, its levels named", function(world)
     world.areaNames[17310] = "Festering Grotto"
     _G.DUNGEON_FLOOR_TEST2 = "The Underbelly"
-    local drawn = { credit = "An Artist", width = 1024, height = 683, tile = 1024 }
+    local drawn = { width = 1024, height = 683, tile = 1024 }
     local function Level(fields, texture)
         local level = { tiles = { texture } }
         for key, value in pairs(drawn) do
@@ -223,7 +223,6 @@ test("draws a drawn map from the addon's own texture, its levels named and its a
     local _, view = Frame()
     local media = "Interface\\AddOns\\ForeverEnhanced\\modules\\map\\dungeons\\media\\"
     equal(view.tiles[1].texture, media .. "hold", "the level's texture")
-    equal(view.credit:GetText(), world.L["map.dungeons.mapBy"]:format("An Artist"), "who drew it")
     local menu = world:DropdownMenu(view.dropdown)
     equal(menu[1].text, "Festering Grotto", "a level named by its area")
     equal(menu[2].text, "The Underbelly", "by the game's string")
@@ -231,11 +230,6 @@ test("draws a drawn map from the addon's own texture, its levels named and its a
     equal(menu[4].text, world.L["map.dungeons.floor"]:format(4), "else by its number")
     world:PickDropdownEntry(view.dropdown, menu[3])
     equal(view.tiles[1].texture, media .. "hold-burrow", "the level picked")
-    -- The game's own maps name no one.
-    WorldMapFrame:Hide()
-    EnterInstance(world, DEADMINES)
-    world:OpenMap()
-    equal(view.credit:GetText() or "", "", "no credit on the game's own map")
     _G.DUNGEON_FLOOR_TEST2 = nil
 end)
 
@@ -284,7 +278,6 @@ register("every drawn level of the data has its texture and a name", function(wo
                         equal(file:read(4), "BLP2", tile .. " is a texture the game reads")
                         file:close()
                     end
-                    expect(floor.credit ~= nil, tile .. " names who drew it")
                 end
             end
             if floor.label then

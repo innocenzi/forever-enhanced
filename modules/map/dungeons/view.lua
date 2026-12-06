@@ -34,7 +34,6 @@ local PIN_ICON_SIZE = 22
 local SKULL = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"
 local DROPDOWN_WIDTH = 190
 local DROPDOWN_OFFSET = 8
-local CREDIT_OFFSET = 8
 local MEDIA = "Interface\\AddOns\\ForeverEnhanced\\modules\\map\\dungeons\\media\\"
 
 local Methods = {}
@@ -118,7 +117,6 @@ local function Draw(view)
     view.clip:SetShown(floor ~= nil)
     view.pinFrame:SetShown(floor ~= nil)
     view.dropdown:SetShown(instance ~= nil and #instance.floors > 1)
-    view.credit:SetText(floor and floor.credit and ns.L["map.dungeons.mapBy"]:format(floor.credit) or "")
     for _, pin in ipairs(view.pins) do
         pin:Hide()
     end
@@ -233,8 +231,6 @@ function View:Create(parent, callbacks)
     view.pinFrame:SetAllPoints()
     view.pinFrame:SetFrameLevel(view.clip:GetFrameLevel() + 5)
     view.pinFrame:Hide()
-    view.credit = view.pinFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    view.credit:SetPoint("BOTTOMLEFT", view.clip, "BOTTOMLEFT", CREDIT_OFFSET, CREDIT_OFFSET)
     view.dropdown = CreateFrame("DropdownButton", nil, frame, "WowStyle1DropdownTemplate")
     view.dropdown:SetWidth(DROPDOWN_WIDTH)
     view.dropdown:SetPoint("TOPLEFT", DROPDOWN_OFFSET, -DROPDOWN_OFFSET)
