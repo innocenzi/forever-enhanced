@@ -583,33 +583,31 @@ test("hands back to the map Blizzard changes to, and closes on one it can't draw
     expect(not View(), "closed at once on a dungeon")
 end)
 
-test("opens again with the wheel as it fades out after handing back", function(world)
+test("opens again with the wheel or a drag as it fades out after handing back", function(world)
     Setup(world)
     Open(world, 1)
-    PointAt(world, 0.75, 0.6)
-    world:MapWheel(1)
-    world:RunFrames(0.45)
-    world:PointMouseAt(0.75, 0.6)
+    -- Zooms in on Elwynn Forest: Blizzard's map handed back, the view fading out.
+    local function HandBack()
+        PointAt(world, 0.75, 0.6)
+        world:MapWheel(1)
+        world:RunFrames(0.45)
+        world:PointMouseAt(0.75, 0.6)
+    end
+
+    HandBack()
     world:MapWheel(-1)
     world:RunFrames(1)
     local _, _, shown = View()
-    expect(shown, "open again")
+    expect(shown, "the wheel: open again")
     Near(shown, 0.125, "one notch out from Elwynn Forest whole")
-end)
 
-test("opens again with a drag as it fades out after handing back", function(world)
-    Setup(world)
-    Open(world, 1)
-    PointAt(world, 0.75, 0.6)
-    world:MapWheel(1)
-    world:RunFrames(0.45)
-    world:PointMouseAt(0.75, 0.6)
+    HandBack()
     world:MouseDown("LeftButton")
     world:MoveMouse(world.mouse.x - 100, world.mouse.y)
     world:MouseUp("LeftButton")
     world:RunFrames(1)
-    local _, _, shown = View()
-    expect(shown, "open again")
+    _, _, shown = View()
+    expect(shown, "a drag: open again")
     Near(shown, 0.1, "on Elwynn Forest whole")
 end)
 
@@ -1153,7 +1151,7 @@ test("shows the quest followed where the game sends the player next, when it isn
     Near(my, -(0.6 - cv) / shown * 700, "where it's sent next")
 end)
 
-test("draws the quest followed over the others, and icons slide out under the view's edge", function(world)
+test("draws the quest followed over the others", function(world)
     WestfallQuest(world)
     table.insert(world.questLog, { questID = 2, title = "Crime and Punishment", onMap = world.questLog[1].onMap })
     world.superTracked = 2
@@ -1165,6 +1163,12 @@ test("draws the quest followed over the others, and icons slide out under the vi
     local followed = Marker(world, "UI-QuestPoi-QuestNumber-SuperTracked")
     local other = Marker(world, "UI-QuestPoi-QuestNumber")
     expect(followed:GetFrameLevel() > other:GetFrameLevel(), "drawn over the other")
+end)
+
+test("quest icons slide out under the view's edge", function(world)
+    WestfallQuest(world)
+    Setup(world)
+    Open(world, 10)
     local cu, cv, shown = View()
     local function At(pixels)
         local px, py = Seamless().Geometry:FromWorld(10, cu + shown / 2 + pixels * shown / 1000, cv)
@@ -1581,7 +1585,7 @@ test("drops a continent's quests on a map change in combat", function(world)
     expect(QuestPins(OUR_QUESTS)[1], "back once it ends")
 end)
 
-test("continents' quests: Blizzard's tooltip and filter, Shift Click linking, lit from the quest log", function(world)
+test("a continent's quest shows Blizzard's tooltip on hover", function(world)
     SetupQuests(world)
     world.questLog[1].objectives = { world:Objective("Gnoll Paw", 8, 3) }
     world:OpenMap(10)
@@ -1590,6 +1594,12 @@ test("continents' quests: Blizzard's tooltip and filter, Shift Click linking, li
     equal(world.tooltipLines[1], QUEST_DASH .. world.questLog[1].objectives[1].text, "the objective left")
     pin:OnMouseLeave()
     expect(not world.tooltipShown, "hidden on leaving")
+end)
+
+test("Shift Click on a continent's quest links it in chat, the map left where it is", function(world)
+    SetupQuests(world)
+    world:OpenMap(10)
+    local pin = QuestPin(OUR_QUESTS, 1)
     world.modifiedClick = "CHATLINK"
     world.shift = true
     world.chatBoxOpen = true
@@ -1597,9 +1607,21 @@ test("continents' quests: Blizzard's tooltip and filter, Shift Click linking, li
     world.modifiedClick, world.shift, world.chatBoxOpen = nil, nil, nil
     equal(world.chatLinks[1], "quest:1", "linked in chat")
     equal(WorldMapFrame:GetMapID(), 10, "not followed onto its zone")
+end)
+
+test("a continent's quest is lit while the quest log points at it", function(world)
+    SetupQuests(world)
+    world:OpenMap(10)
+    expect(not QuestPin(OUR_QUESTS, 1).Highlight:IsShown(), "not lit by itself")
     world.logHighlight = 1
     world:RunFrames(0.2)
     expect(QuestPin(OUR_QUESTS, 1).Highlight:IsShown(), "lit from the quest log")
+end)
+
+test("continents' quests follow the map's quest filter", function(world)
+    SetupQuests(world)
+    world:OpenMap(10)
+    expect(QuestPins(OUR_QUESTS)[1], "shown with the filter on")
     C_CVar.SetCVar("questPOI", "0")
     expect(next(QuestPins(OUR_QUESTS)) == nil, "none with the map's filter off")
     C_CVar.SetCVar("questPOI", "1")

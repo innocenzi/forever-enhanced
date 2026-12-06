@@ -327,8 +327,21 @@ test("an item marked for auction house, bank and mail shows its next stop", func
     expect(world:BankMark(1) and not world:MailMark(1), "the bank icon once closed")
 
     world:OpenAuctionHouse()
-    expect(world:AuctionMark(1) and not world:MailMark(1), "auction house open: its icon")
+    expect(world:AuctionMark(1) and not world:BankMark(1), "auction house open: its icon")
+    expect(not world:MailMark(1), "alone")
+    expect(world:Glow(1), "and its glow")
     world:CloseAuctionHouse()
+    expect(world:BankMark(1) and not world:AuctionMark(1), "the bank icon once closed")
+
+    world:OpenBank()
+    expect(world:BankMark(1) and world:Glow(1), "bank open: its icon and glow")
+    world:CloseBank()
+    world:OpenBags() -- closing the bank closes the bags
+
+    world:Setting("inventory.marks.bank"):SetValue(false)
+    expect(world:MailMark(1) and not world:BankMark(1), "bank mark off: the next stop, mail")
+    world:Setting("inventory.marks.mail"):SetValue(false)
+    expect(world:AuctionMark(1) and not world:MailMark(1), "mail mark off too: the auction house icon")
 end)
 
 test("junk excludes the other marks, auction house and bank combine", function(world)
@@ -357,27 +370,6 @@ test("junk excludes the other marks, auction house and bank combine", function(w
     Toggle(world, 1, "auction")
     equal(Marked(world, 1), "", "unmarking leaves none")
     equal(world.env.ForeverEnhancedCharacterDB.inventory.marks.destinations.G1, nil, "nothing saved")
-end)
-
-test("an item marked for auction house and bank shows its next stop", function(world)
-    Toggle(world, 1, "auction")
-    Toggle(world, 1, "bank")
-    expect(world:BankMark(1) and not world:AuctionMark(1), "bags: the bank icon")
-
-    world:OpenAuctionHouse()
-    expect(world:AuctionMark(1) and not world:BankMark(1), "auction house open: its icon")
-    expect(world:Glow(1), "and its glow")
-
-    world:CloseAuctionHouse()
-    expect(world:BankMark(1) and not world:AuctionMark(1), "the bank icon once closed")
-
-    world:OpenBank()
-    expect(world:BankMark(1) and world:Glow(1), "bank open: its icon and glow")
-    world:CloseBank()
-    world:OpenBags() -- closing the bank closes the bags
-
-    world:Setting("inventory.marks.bank"):SetValue(false)
-    expect(world:AuctionMark(1) and not world:BankMark(1), "bank mark off: the auction house icon")
 end)
 
 test("older saves holding one destination still read", function(world)

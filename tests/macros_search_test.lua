@@ -104,8 +104,17 @@ test("puts the full list back when disabled", function(world)
 end)
 
 test("reads every icon name of the data", function(world)
-    local names = world.ns:GetFeature("interface", "macros").NAMES
-    local _, lines = names:gsub("\n", "")
-    local _, decoded = names:gsub("[%l%d]+%u[^\n]*", "")
-    equal(decoded, lines, "every line decodes")
+    local macros = world.ns:GetFeature("interface", "macros")
+    -- No word to look for: every name the reader decodes matches.
+    macros.Names:Search({})
+    local lines, missed = 0, {}
+    for line in macros.NAMES:gmatch("[^\n]+") do
+        lines = lines + 1
+        local fileID = tonumber(line:match("^[%l%d]+") or "", 36)
+        if not (fileID and macros.Names:Matches(fileID)) then
+            table.insert(missed, line)
+        end
+    end
+    expect(lines > 1000, "the game's icons")
+    equal(#missed, 0, "lines the reader skipped, the first: " .. tostring(missed[1]))
 end)

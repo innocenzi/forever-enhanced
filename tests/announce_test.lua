@@ -106,17 +106,6 @@ test("objectives already done are not announced", function(world)
     equal(Sent(world), "", "nothing sent")
 end)
 
-test("waits for the quest data before recording a quest", function(world)
-    world.party = true
-    world:SetQuests({ { questID = 1, title = "Loading" } })
-    world:Fire("QUEST_LOG_UPDATE")
-
-    -- The data arrives with the objective already done: recorded, not announced.
-    world.questLog[1].objectives = { world:Objective("Wolf Pelt", 1, 1) }
-    world:Fire("QUEST_LOG_UPDATE")
-    equal(Sent(world), "", "nothing sent")
-end)
-
 test("fills the variables of a custom message and keeps raid target icons", function(world)
     Set(world, "template", "{rt1} {objective}: {current}/{total} - {quest} {unknown}")
     WithQuest(world)
@@ -194,13 +183,15 @@ test("progress reads only the quest that progressed", function(world)
     equal(#world.sentChat, 1, "announced")
 end)
 
-test("announces objectives of a quest whose data loaded late", function(world)
+test("waits for a quest's data before recording it, then announces its objectives", function(world)
     world.party = true
-    world:SetQuests({ { questID = 1, title = "Loading" } })
+    world:SetQuests({ { questID = 1, title = "Loading" }, { questID = 2, title = "Loading too" } })
     world:Fire("QUEST_LOG_UPDATE")
+    -- Their data arrives, an objective of the second already done: recorded, not announced.
     world.questLog[1].objectives = { world:Objective("Wolf Pelt", 1) }
+    world.questLog[2].objectives = { world:Objective("Bear Pelt", 1, 1) }
     world:Fire("QUEST_LOG_UPDATE")
-    equal(Sent(world), "", "recorded silently")
+    equal(Sent(world), "", "recorded silently, the objective already done too")
     world:Progress(1, 1, 1)
-    equal(#world.sentChat, 1, "announced")
+    equal(#world.sentChat, 1, "announced from then on")
 end)

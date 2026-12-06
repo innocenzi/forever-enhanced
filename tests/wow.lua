@@ -9023,8 +9023,9 @@ function Region:SetButtonState(state)
 end
 
 -- self.tint: "white" or "blue" for Blizzard's usable and short of power icon
--- colors, else { r, g, b }.
-function Region:SetVertexColor(r, g, b)
+-- colors, else { r, g, b }. self.tintAlpha: the color's alpha, when given.
+function Region:SetVertexColor(r, g, b, a)
+    self.tintAlpha = a
     if r == 1 and g == 1 and b == 1 then
         self.tint = "white"
     elseif r == 0.5 and g == 0.5 and b == 1 then

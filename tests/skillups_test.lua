@@ -143,14 +143,10 @@ test("adds nothing to corpses without Skinning, of unknown level or not skinnabl
     equal(lines[2], "Level 22", "a living unit")
 end)
 
-test("adds nothing to corpses whose Skinnable line is secret", function(world)
+test("adds nothing to corpses whose Skinnable line or tooltip unit is secret", function(world)
     world.professions = { { skillLine = SKINNING, rank = 160 } }
     local secret = world:Secret(UNIT_SKINNABLE_LEATHER)
     equal(world:UnitTooltip(22, { "Stag", "Corpse", secret })[3], secret, "secret line")
-end)
-
-test("adds nothing to corpses whose tooltip unit is secret", function(world)
-    world.professions = { { skillLine = SKINNING, rank = 160 } }
     world.secretTooltipUnit = true
     equal(HoverCorpse(world, 22)[4], UNIT_SKINNABLE_LEATHER, "secret unit")
 end)

@@ -39,6 +39,21 @@ local function SoftPlate()
     return C_NamePlate.GetNamePlateForUnit("softinteract")
 end
 
+-- What is drawn of the glow a frame later: its glints' color, and how opaque
+-- the brightest is. Each twinkles between nothing and the glow's own opacity,
+-- one of the six always past 0.85 of it.
+local function Drawn(world)
+    world:NextFrame(0.01)
+    local color, brightest = nil, 0
+    for _, texture in ipairs(world.textures) do
+        if texture.texture == [[Interface\Cooldown\star4]] and world:IsRegionDrawn(texture) then
+            color = type(texture.tint) == "table" and table.concat(texture.tint, " ") or texture.tint
+            brightest = math.max(brightest, texture.tintAlpha)
+        end
+    end
+    return color, brightest
+end
+
 local function Herb(fields)
     local object = { cursor = "GatherHerbs", inRange = true }
     for key, value in pairs(fields or {}) do
@@ -73,16 +88,24 @@ test("dims out of reach and turns grey when it can't be used, once steady", func
     local herb = Herb({ inRange = false })
     Approach(world, herb)
     equal(select(3, Glow(world)), "far", "out of reach")
+    local farColor, far = Drawn(world)
 
     herb.inRange = true
     world:Elapse(TICK_SECONDS)
     equal(select(3, Glow(world)), "far", "not steady yet")
     world:Elapse(TICK_SECONDS)
     equal(select(3, Glow(world)), "ready", "in reach")
+    local color, ready = Drawn(world)
+    expect(color, "glints drawn")
+    equal(farColor, color, "out of reach: the same color")
+    expect(far < 0.5 and ready > 0.85, ("dimmer out of reach: %s, then %s"):format(far, ready))
 
     herb.unable = true
     world:Elapse(TICK_SECONDS * 2)
     equal(select(3, Glow(world)), "locked", "can't be used")
+    local lockedColor, locked = Drawn(world)
+    equal(lockedColor, "0.6 0.6 0.6", "grey")
+    expect(locked < 0.55, "and dim: " .. locked)
 end)
 
 test("glows only on the categories turned on", function(world)

@@ -51,7 +51,9 @@ test("shows a Garrote's damage over the health left", function(world)
     equal(overlay.range, 800, "out of the health left")
     expect(overlay.fromLeft, "from the left end of the bar")
     expect(overlay.overFill, "over the fill")
+    expect(overlay.underText, "under the health text")
     equal(Shown(world, world:NamePlateHealthBar(plate)), GARROTE_DAMAGE, "and on the nameplate")
+    expect(world:HealthBarOverlay(world:NamePlateHealthBar(plate)).underText, "under its text too")
 end)
 
 test("takes each tick off as it lands, then hides", function(world)
@@ -681,6 +683,12 @@ test("every followed spell has its attack power measured", function()
     end
 end)
 
+test("the generated data's talents are passive ones, a cooldown raising damage left out", function()
+    local DoTs = ForeverEnhanced:GetFeature("combat", "dots")
+    expect(DoTs.Data.talents[14057] and DoTs.Data.talents[14057].garrote, "a passive talent raising Garrote")
+    equal(DoTs.Data.talents[12042], nil, "Arcane Power")
+end)
+
 local REND = 772 -- 15 over 9 sec, a tick every 3 sec
 local REND_RANK_2 = 6546 -- 28 over 12 sec
 
@@ -704,16 +712,6 @@ test("follows a warrior's Rend, each rank's damage from the data", function(worl
     Near(Shown(world, world:TargetHealthBar()), 28 * 3 / 4, "after its first tick")
     world:RunFrames(9)
     equal(world:HealthBarOverlay(world:TargetHealthBar()), nil, "ended after 12 sec")
-end)
-
-test("draws under the health text", function(world)
-    local plate = Rogue(world)
-    world:Cast(GARROTE)
-    expect(world:HealthBarOverlay(world:TargetHealthBar()).underText, "target frame: above the fill, under the text")
-    expect(
-        world:HealthBarOverlay(world:NamePlateHealthBar(plate)).underText,
-        "nameplate: above the fill, under the text"
-    )
 end)
 
 test("measures no nameplate in combat and keeps the attack power read before it", function(world)
@@ -774,11 +772,6 @@ test("a spell with a cast time lands on the unit it was cast on", function(world
     world:EndCast(cast)
     equal(world:HealthBarOverlay(world:TargetHealthBar()), nil, "not on the new target")
     equal(Shown(world, world:NamePlateHealthBar(plate)), 40, "on the unit it was cast on")
-end)
-
-test("only passive talents count, not cooldowns", function()
-    local DoTs = ForeverEnhanced:GetFeature("combat", "dots")
-    equal(DoTs.Data.talents[12042], nil, "Arcane Power")
 end)
 
 test("a miss on the nameplate of the unit cast on drops the cast", function(world)

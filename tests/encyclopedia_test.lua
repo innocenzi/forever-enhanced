@@ -425,10 +425,15 @@ test("the generated database holds the Deadmines' last quest, in the client's la
     expect(barb.name and barb.quality == 3, "a rare, named in every language")
     equal(barb.links.droppedBy[1].id, 639, "Cruel Barb drops from VanCleef")
     expect(barb.links.droppedBy[1].chance, "with its chance")
-    expect(sources:Get("item", 7909).worldDrop, "Aquamarine is a world drop")
+    expect(vanCleef.creatureType == 7 and vanCleef.displayID, "a humanoid with a model")
     local warning = assert(sources:Get("quest", 7621), "A Warning")
     equal(warning.zone, 1423, "where Eris Havenfire is: the Eastern Plaguelands")
     equal(warning.category, TEST_LOCALE == "frFR" and "Prêtre" or "Priest", "a priest quest")
+end)
+
+test("the generated database says where items drop and are fished, and which objects matter", function(world)
+    local sources = Encyclopedia(world).Sources
+    expect(sources:Get("item", 7909).worldDrop, "Aquamarine is a world drop")
     local fished = sources:Get("item", 6291).fishedIn
     expect(fished and #fished > 10 and fished[1].mapID, "Raw Brilliant Smallfish is fished in many zones")
     -- Forever's own recipe: where it's fished from Wowhead's Forever counts (CMaNGOS has none).
@@ -437,13 +442,14 @@ test("the generated database holds the Deadmines' last quest, in the client's la
     -- A coin QuestieDB saw fished, Wowhead lists nowhere: fished, where unknown.
     local coin = sources:Get("item", 286264)
     expect(coin.fished and not coin.fishedIn, "a coin fished, where unknown")
-    expect(vanCleef.creatureType == 7 and vanCleef.displayID, "a humanoid with a model")
     equal(sources:Get("object", 58606), nil, "decorations left out")
     equal(sources:Get("object", 187370), nil, "objects with no place and no quest or loot left out")
     local fire = assert(sources:Get("object", 1915), "a cooking fire")
     expect(fire.focusName and fire.focusProfessions, "a crafting spot, with its professions")
     expect(tContains(fire.focusProfessions, 2550), "used by Cooking")
+end)
 
+test("the generated database's index is built, then searched, over many frames", function(world)
     local index = Encyclopedia(world).Index
     index:Build()
     local frames = 0
@@ -668,7 +674,7 @@ test("the palette opens it too", function(world)
     expect(SearchBox(world):HasFocus(), "ready to search")
 end)
 
-test("an item's own lines are laid out, where it comes from listed, links lead on, Back returns", function(world)
+test("an item's own lines are laid out, where it comes from listed, a link leads on, Back returns", function(world)
     Open(world)
     world.itemTooltipLines[5191] = {
         { type = Enum.TooltipDataLineType.ItemName, leftText = "Cruel Barb" },
@@ -705,16 +711,20 @@ test("an item's own lines are laid out, where it comes from listed, links lead o
     equal(#links[1].Icon.masks, 1, "round")
     expect(not Details(world).BackButton:IsShown(), "nothing to go back to")
 
-    Search(world, "defias")
-    local pillager = SearchTab(world):GetRows()[1]
-    equal(pillager.Icon.portraitDisplayID, nil, "the Pillager has no display ID")
-    expect(pillager.Icon.texture:find("QuestionMark", 1, true), "a neutral icon, not someone's face")
-    equal(pillager.Value:GetText(), "14-15", "his level on the right")
-
     ClickLink(world, "Edwin VanCleef")
     equal(Details(world):GetShown().id, 639, "VanCleef")
+    expect(Details(world).BackButton:IsShown(), "Back, above him")
+    equal(Details(world).BackButton.Text:GetText(), "Cruel Barb", "naming where it returns")
+    Details(world).BackButton:RunScript("OnClick", "LeftButton")
+    equal(Details(world):GetShown().id, 5191, "back on the item")
+    expect(not Details(world).BackButton:IsShown(), "nothing more to go back to")
+end)
+
+test("an NPC's page says what it is, its health, its drops and where it is, beside its model", function(world)
+    Open(world)
+    Encyclopedia(world):Open("npc", 639)
     equal(LinkNames(world), "Head of VanCleef, Cruel Barb", "his drops, the most likely first")
-    text = Details(world):GetText()
+    local text = Details(world):GetText()
     for _, key in ipairs({ "creatureType.7", "reaction.hostile", "roles.vendor", "facts.health" }) do
         expect(text:find(world.L["interface.encyclopedia." .. key], 1, true), key .. " in:\n" .. text)
     end
@@ -727,12 +737,15 @@ test("an item's own lines are laid out, where it comes from listed, links lead o
         "The Deadmines",
         "in his dungeon, not at its entrance"
     )
+end)
 
-    expect(Details(world).BackButton:IsShown(), "Back, above him")
-    equal(Details(world).BackButton.Text:GetText(), "Cruel Barb", "naming where it returns")
-    Details(world).BackButton:RunScript("OnClick", "LeftButton")
-    equal(Details(world):GetShown().id, 5191, "back on the item")
-    expect(not Details(world).BackButton:IsShown(), "nothing more to go back to")
+test("an NPC without a display ID is listed with a neutral icon, its level on the right", function(world)
+    Open(world)
+    Search(world, "defias")
+    local pillager = SearchTab(world):GetRows()[1]
+    equal(pillager.Icon.portraitDisplayID, nil, "the Pillager has no display ID")
+    expect(pillager.Icon.texture:find("QuestionMark", 1, true), "a neutral icon, not someone's face")
+    equal(pillager.Value:GetText(), "14-15", "his level on the right")
 end)
 
 test("an item's auction price is among its facts while auction prices are on", function(world)
@@ -1211,6 +1224,14 @@ test("Wowhead link shows the entry's address, whatever its kind", function(world
         "the NPC's page"
     )
     expect(dialog:GetEditBox():GetText():find("wowhead.com/forever/", 1, true), "Forever's pages")
+
+    Encyclopedia(world):Open("spell", 116)
+    Window(world).WowheadButton:RunScript("OnClick", "LeftButton")
+    equal(
+        world:Dialog():GetEditBox():GetText(),
+        world.L["interface.encyclopedia.wowhead.url"]:format("spell", 116),
+        "a spell's page, the same way"
+    )
 end)
 
 test("the Wowhead address can't be edited, Enter closes it, and turning the feature off too", function(world)
@@ -1525,18 +1546,6 @@ test("a spell whose data hasn't loaded says so, and is laid out once it has, or 
     equal(#world.spellDataRequests, requests, "not asked for again")
 end)
 
-test("Wowhead link shows a spell's page", function(world)
-    Open(world)
-    Encyclopedia(world):Open("spell", 116)
-    Window(world).WowheadButton:RunScript("OnClick", "LeftButton")
-    local dialog = assert(world:Dialog(), "dialog shown")
-    equal(
-        dialog:GetEditBox():GetText(),
-        world.L["interface.encyclopedia.wowhead.url"]:format("spell", 116),
-        "the spell's page"
-    )
-end)
-
 test("the generated database's spells: Frostbolt from mage trainers, Linen Bandage's recipe", function(world)
     local database = Encyclopedia(world).Database
     expect(database:HasSpells(), "the data lists spells")
@@ -1623,7 +1632,7 @@ test("the palette finds entries after ?, commands only without it, and Enter ope
     equal(Details(world):GetShown().id, 2042, "on the staff")
 end)
 
-test("the palette finds spells, named with their kind", function(world)
+test("the palette finds a spell, its ranks in one entry, and opens the rank of the player's level", function(world)
     UseData(world)
     world:Bind("CTRL-K", "FOREVERENHANCED_PALETTE")
     world:PressKey("CTRL-K")
@@ -1863,12 +1872,20 @@ test("an item's page says how many the player has, bank included", function(worl
 end)
 
 test("turned off, the encyclopedia stops following the player's progress", function(world)
+    local progress = Encyclopedia(world).Progress
     Open(world)
     Encyclopedia(world):Open("quest", 7621)
+    world:AcceptQuest({ questID = 7621, title = "A Warning" })
+    world:TurnInQuest(7621)
+    equal(#progress:GetJustTurnedIn(), 1, "a quest turned in is followed")
+
     local redraws = CountRedraws(world)
     world:Setting("interface.encyclopedia.enabled"):SetValue(false)
-    world:AcceptQuest({ questID = 7621, title = "A Warning" })
+    equal(#progress:GetJustTurnedIn(), 0, "forgotten once off")
+    world:AcceptQuest({ questID = 7622, title = "Another Warning" })
+    world:TurnInQuest(7622)
     world:NextFrame()
+    equal(#progress:GetJustTurnedIn(), 0, "one turned in meanwhile isn't followed")
     equal(redraws.count, 0, "nothing drawn")
 end)
 
@@ -2319,7 +2336,7 @@ test("our database reads what a quest opens and the classes it is for", function
     equal(sources:Get("quest", 1004).classMask, nil, "every class's")
 end)
 
-test("a quest's page shows the quests before and after it, and where it sits", function(world)
+test("a quest's page shows the quests before and after it, where it sits, and opens them", function(world)
     OpenChains(world)
     Encyclopedia(world):Open("quest", 1004)
     equal(
@@ -2337,6 +2354,11 @@ test("a quest's page shows the quests before and after it, and where it sits", f
     )
     equal(Details(world):GetChainRows()[4].Value:GetText(), "1", "each the level it requires")
 
+    Details(world):GetChainRows()[1]:RunScript("OnClick", "LeftButton")
+    equal(Details(world):GetShown().id, 1001, "a quest of the chain opens it")
+    Details(world).BackButton:RunScript("OnClick", "LeftButton")
+    equal(Details(world):GetShown().id, 1004, "Back returning")
+
     -- From its first quest, the chain goes on through what each opens (no next).
     Encyclopedia(world):Open("quest", 1001)
     equal(
@@ -2345,15 +2367,6 @@ test("a quest's page shows the quests before and after it, and where it sits", f
         "nothing before it"
     )
     expect(Details(world):GetText():find(ChainPart(world, 1, 5), 1, true), "1 of 5")
-end)
-
-test("a quest of the chain opens it, Back returning", function(world)
-    OpenChains(world)
-    Encyclopedia(world):Open("quest", 1004)
-    Details(world):GetChainRows()[1]:RunScript("OnClick", "LeftButton")
-    equal(Details(world):GetShown().id, 1001, "the first quest")
-    Details(world).BackButton:RunScript("OnClick", "LeftButton")
-    equal(Details(world):GetShown().id, 1004, "back")
 end)
 
 test("quests of which one is enough say so; the chain goes on past them", function(world)

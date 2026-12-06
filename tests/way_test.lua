@@ -242,9 +242,10 @@ end)
 
 test("Alt Click on the map pin stays Blizzard's alone, with sharing off or out of a group", function(world)
     HoverPin(world)
+    local tracked = C_SuperTrack.IsSuperTrackingUserWaypoint()
     AltClick(world)
     equal(#SharedPins(world), 0, "not in a group")
-    expect(C_SuperTrack.IsSuperTrackingUserWaypoint() ~= nil, "Blizzard's click")
+    equal(C_SuperTrack.IsSuperTrackingUserWaypoint(), not tracked, "Blizzard's click: tracking toggled")
 
     world.party = true
     world:Setting("map.pin.share"):SetValue(false)

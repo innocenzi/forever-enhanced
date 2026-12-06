@@ -244,7 +244,7 @@ test("a dungeon's page leaves out the other faction's quests", function(world)
     equal(rows[3].entry.kind, "npc", "not the Alliance's")
 end)
 
-test("a dungeon's page shows its levels, its map, its bosses and its quests", function(world)
+test("a dungeon's page shows its levels, its bosses and its quests", function(world)
     UseData(world)
     world.player.level = 20
     Encyclopedia(world):GetCharacterStore().dungeons = { id = DEADMINES }
@@ -266,6 +266,13 @@ test("a dungeon's page shows its levels, its map, its bosses and its quests", fu
     local bosses = L["interface.encyclopedia.sections.dungeon.bosses"]
     expect(not text:find(bosses .. " (", 1, true), "no section over the bosses: each is one")
     expect(not Window(world).WowheadButton:IsShown(), "no Wowhead page for a dungeon")
+end)
+
+test("a dungeon's page shows its map, a pin or a row opening its boss, Back returning", function(world)
+    UseData(world)
+    world.player.level = 20
+    Encyclopedia(world):GetCharacterStore().dungeons = { id = DEADMINES }
+    ShowTab(world)
 
     local view = Encyclopedia(world).DungeonPage.View
     equal(view:GetInstance(), DEADMINES, "its map")
@@ -579,7 +586,7 @@ test("a dungeon without a map has a page without one; a raid says so", function(
     expect(text:find(world.L["interface.encyclopedia.kinds.raid"], 1, true), "a raid, under its name")
 end)
 
-test("the search box narrows the dungeons by name, in English too", function(world)
+test("the search box narrows the dungeons by name, in English too, and by what players call them", function(world)
     UseData(world)
     ShowTab(world)
     Search(world, "stock")
@@ -588,6 +595,12 @@ test("the search box narrows the dungeons by name, in English too", function(wor
     equal(Listed(world), "[dungeon 1] d36", "by its English name in every language")
     Search(world, "molten")
     equal(Listed(world), "[raid 1] d409", "a raid")
+    Search(world, "vc")
+    equal(Listed(world), "[dungeon 1] d36", "what players call it: its short form")
+    Search(world, "morte mines")
+    equal(Listed(world), "[dungeon 1] d36", "its French name's word, however it is typed")
+    Search(world, "pris")
+    equal(Listed(world), "[dungeon 1] d34", "an alias's first letters")
     Search(world, "sneed")
     equal(Listed(world), "", "not by its bosses")
     equal(Tab(world):GetListStatus(), world.L["interface.encyclopedia.dungeonsTab.noMatch"], "said so")
@@ -778,15 +791,4 @@ test("what players call a dungeon puts it first in the encyclopedia's search", f
     expect(not Found(world, "v"):find("dungeon36", 1, true), "nothing of the dungeon's name holds a v")
     equal(Found(world, "vc"), "dungeon36", "found by its short form all the same")
     equal(encyclopedia.Index:Search("vc")[1].score, world.ns.SEARCH_MATCH.keyword, "above every other match")
-end)
-
-test("the Dungeons tab's search finds a dungeon by what players call it", function(world)
-    UseData(world)
-    ShowTab(world)
-    Search(world, "vc")
-    equal(Listed(world), "[dungeon 1] d36", "its short form")
-    Search(world, "morte mines")
-    equal(Listed(world), "[dungeon 1] d36", "its French name's word, however it is typed")
-    Search(world, "sto")
-    equal(Listed(world), "[dungeon 1] d34", "an alias's first letters")
 end)

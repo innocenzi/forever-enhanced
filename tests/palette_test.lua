@@ -760,14 +760,20 @@ end, {
 
 test("each plugin's options are on the palette's own page, labeled with its title", function(world)
     equal(Palette(world).page.id, "palette", "its own page")
-    equal(world:Setting("interface.palette.encyclopedia"):GetValue(), "prefix", "after its prefix only")
-    equal(world:Setting("interface.palette.encyclopediaPrefix"):GetValue(), "?", "its prefix")
     equal(world:Setting("interface.palette.commands"):GetValue(), "root", "commands in every search")
-    equal(
-        world:Setting("interface.palette.encyclopedia").name,
-        world.L["interface.encyclopedia.plugins.encyclopedia"],
-        "its title"
-    )
+    -- Where each is searched by default, its prefix, and its title's string.
+    local plugins = {
+        encyclopedia = { "prefix", "?", "interface.encyclopedia.plugins.encyclopedia" },
+        maps = { "root", "*", "interface.palette.plugins.maps" },
+        nearby = { "root", "&", "interface.palette.plugins.nearby" },
+    }
+    for id, expected in pairs(plugins) do
+        local setting = world:Setting("interface.palette." .. id)
+        local searched, prefix, title = expected[1], expected[2], expected[3]
+        equal(setting:GetValue(), searched, id .. ": where it is searched")
+        equal(world:Setting("interface.palette." .. id .. "Prefix"):GetValue(), prefix, id .. ": its prefix")
+        equal(setting.name, world.L[title], id .. ": its title")
+    end
 end)
 
 -- Actions -----------------------------------------------------------------------------
@@ -1013,12 +1019,6 @@ test("a map is found by its English name too, which then says why it's listed", 
     equal(Palette(world).Window:GetRows()[1].Subtitle:GetText(), "Eastern Kingdoms", "its continent")
 end)
 
-test("the world map plugin's options: in every search, after an asterisk", function(world)
-    equal(world:Setting("interface.palette.maps"):GetValue(), "root", "in every search")
-    equal(world:Setting("interface.palette.mapsPrefix"):GetValue(), "*", "its prefix")
-    equal(world:Setting("interface.palette.maps").name, world.L["interface.palette.plugins.maps"], "its title")
-end)
-
 test("the generated English names cover the world map's zones", function(world)
     local names = Palette(world).MapNames
     equal(names[1436], "Westfall", "Westfall")
@@ -1211,12 +1211,6 @@ test("a weapon master is listed for each weapon skill the player could learn", f
     Reopen(world)
     world:Type("&daggers")
     equal(#Results(world), 0, "nothing once the skill is known")
-end)
-
-test("the nearby plugin's options: in every search, after an ampersand", function(world)
-    equal(world:Setting("interface.palette.nearby"):GetValue(), "root", "in every search")
-    equal(world:Setting("interface.palette.nearbyPrefix"):GetValue(), "&", "its prefix")
-    equal(world:Setting("interface.palette.nearby").name, world.L["interface.palette.plugins.nearby"], "its title")
 end)
 
 test("the generated services are named in both languages", function(world)
@@ -1839,22 +1833,23 @@ test("the footer says what Enter does, and that the palette key lists more actio
     expect(enter == nil and more == nil, "nothing picked: no keys")
 end)
 
+-- The visible text reading `text` whose parent is `parent` (any parent by default).
+local function VisibleText(world, text, parent)
+    for _, fontString in ipairs(world.fontStrings) do
+        if fontString:IsVisible() and fontString.text == text and (not parent or fontString:GetParent() == parent) then
+            return fontString
+        end
+    end
+end
+
 test("the actions are titled with their result's name", function(world)
-    AddHogger(world, { { id = "a", title = "a", run = print }, { id = "b", title = "b", run = print } })
+    AddHogger(world, { { id = "wave", title = "Wave", run = print }, { id = "roar", title = "Roar", run = print } })
     Open(world)
     world:Type("$hog")
     world:PressKey(KEY)
-    local title
-    for _, fontString in ipairs(world.fontStrings) do
-        if
-            fontString:IsVisible()
-            and fontString.text == "Hogger"
-            and fontString:GetParent() ~= Palette(world).Window.frame
-        then
-            title = fontString
-        end
-    end
-    expect(title, "Hogger above its actions")
+    -- The list of actions: what holds their rows (the picked one, Wave, is named on the palette too).
+    local list = assert(VisibleText(world, "Roar"), "the actions listed"):GetParent():GetParent()
+    expect(VisibleText(world, "Hogger", list), "Hogger above its actions")
 end)
 
 test("a prefix names the plugin searched at the right of the typed text", function(world)

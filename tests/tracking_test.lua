@@ -119,12 +119,13 @@ test("follows the tracking the player changes right after coming back", function
 end)
 
 test("leaves the menu's filters alone", function(world)
-    C_Minimap.SetTracking(FLIGHT_MASTER, false)
+    expect(IsOn(FLIGHT_MASTER), "a filter on, which death leaves on")
     world:Die()
     world:Elapse(5)
+    C_Minimap.SetTracking(FLIGHT_MASTER, false)
     Resurrect(world)
     world:Elapse(10)
-    equal(IsOn(FLIGHT_MASTER), false)
+    equal(IsOn(FLIGHT_MASTER), false, "turned off while dead: not turned back on like a spell")
 end)
 
 test("remembers the tracking on when the feature is turned on", function(world)

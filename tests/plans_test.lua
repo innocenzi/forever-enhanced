@@ -129,8 +129,13 @@ test("tracking from elsewhere doesn't ask", function(world)
     world.mouseFoci = {}
     C_TradeSkillUI.SetRecipeTracked(ELIXIR.recipeID, true, false)
     expect(not world:CountPicker(), "not under the mouse")
+end)
 
+test("the count asked for closes with the professions window", function(world)
+    Stock(world, {}, {}, {})
+    world:SelectRecipe(POTION)
     world:ShiftClickRecipe(POTION)
+    expect(world:CountPicker(), "asked")
     ProfessionsFrame:Hide()
     world:NextFrame()
     expect(not world:CountPicker(), "closed with the window")

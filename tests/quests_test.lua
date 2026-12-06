@@ -368,7 +368,7 @@ test("untracks far quests the player tracked, by default", function(world)
     equal(world:Watched(), "1 4", "watched")
 end)
 
-test("keeps quests the player tracked when asked to, across sessions", function(world)
+test("keeps quests the player tracked when asked to", function(world)
     Enable(world)
     WithQuests(world)
     Set(world, "keepManual", true)
@@ -386,6 +386,25 @@ test("keeps quests the player tracked when asked to, across sessions", function(
     world:NextFrame()
     equal(Pins(world)[2], nil, "pin dropped when untracked")
 end)
+
+test("a quest the player tracked in an earlier session stays tracked in the next", function(world)
+    WithQuests(world)
+    world:NextFrame()
+    world:Elapse(TICK_SECONDS)
+    equal(world:Watched(), "1 4 5", "quest 5, the farthest, kept beside the two closest")
+    equal(Pins(world)[5], true, "still pinned")
+end, {
+    savedVariables = function()
+        return {
+            modules = {
+                quests = { features = { tracking = { enabled = true, keepManual = true, count = 2 } } },
+            },
+        }
+    end,
+    characterSavedVariables = function()
+        return { quests = { tracking = { pins = { [5] = true } } } }
+    end,
+})
 
 test("a quest Blizzard watches on accept isn't kept as a manual track", function(world)
     Enable(world)
