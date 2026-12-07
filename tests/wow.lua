@@ -208,6 +208,9 @@ local FILES = {
     "taint", -- taint: secure hooks, issecurevariable, secure boundaries (whose code is running)
     "regions", -- frames', textures' and font strings' methods: layout, focus, mouse, model scenes, animations
     "frames", -- CreateFrame, Blizzard's templates, status bars, pools, item button helpers
+    "menus", -- menus: descriptions, context menus, dropdowns
+    "panels", -- UI panels: the panel manager, Blizzard's panels, dragging windows
+    "ui", -- tooltips, errors, sounds, dialogs, the game's strings and colors
 }
 do
     -- tests/run.lua's: loads a file into this client's environment.
@@ -220,180 +223,13 @@ end
 local secureHookOriginals = client.secureHookOriginals
 local Region = client.Region
 local NoOp = client.NoOp
-local NewRegion = client.NewRegion
 local templates = client.templates
 local StatusBar = client.StatusBar
 local AddonCodeAboveBoundary = client.AddonCodeAboveBoundary
 local RunSecurely = client.RunSecurely
 local StripColors = client.StripColors
 local FindFrame = client.FindFrame
-
--- Menu descriptions record their entries: { kind = "radio" | "button" | "checkbox" |
--- "title" | "divider", text, color, isSelected(), select(), callback(), enabled, children,
--- releasedCallbacks }.
-local function NewMenuDescription()
-    local description = { children = {}, enabled = true, releasedCallbacks = {} }
-    function description:CreateRadio(text, isSelected, setSelected)
-        local entry = NewMenuDescription()
-        entry.kind, entry.text, entry.isSelected, entry.select = "radio", text, isSelected, setSelected
-        table.insert(self.children, entry)
-        return entry
-    end
-    function description:CreateButton(text, callback)
-        local entry = NewMenuDescription()
-        entry.kind, entry.text, entry.callback = "button", text, callback
-        table.insert(self.children, entry)
-        return entry
-    end
-    function description:CreateCheckbox(text, isSelected, setSelected)
-        local entry = NewMenuDescription()
-        entry.kind, entry.text, entry.isSelected, entry.select = "checkbox", text, isSelected, setSelected
-        table.insert(self.children, entry)
-        return entry
-    end
-    function description:CreateTitle(text, color)
-        table.insert(self.children, { kind = "title", text = text, color = color })
-    end
-    function description:CreateDivider()
-        table.insert(self.children, { kind = "divider" })
-    end
-    function description:SetEnabled(enabled)
-        self.enabled = enabled
-    end
-    function description:AddMenuReleasedCallback(callback)
-        table.insert(self.releasedCallbacks, callback)
-    end
-    description.SetScrollMode = NoOp
-    function description:SetTag(tag)
-        self.tag = tag
-    end
-    return description
-end
-
--- Context menus, like Blizzard_Menu: opening one closes the last (running its
--- released callbacks), and a menu closes once its owner isn't visible (checked
--- every frame in game, when asked here).
--- world.contextMenu = { owner, generator, root }.
-local function CloseContextMenu()
-    local menu = world.contextMenu
-    world.contextMenu = nil
-    if menu then
-        for _, callback in ipairs(menu.root.releasedCallbacks) do
-            callback()
-        end
-    end
-end
-
-MenuUtil = {
-    CreateContextMenu = function(owner, generator)
-        CloseContextMenu()
-        local root = NewMenuDescription()
-        generator(owner, root)
-        -- Like Menu.PopulateDescription: the tag's modifiers run after the generator.
-        for _, callback in ipairs(root.tag and world.menuModifiers[root.tag] or {}) do
-            callback(owner, root, {})
-        end
-        world.contextMenu = { owner = owner, generator = generator, root = root }
-    end,
-}
-
-function world:CloseContextMenu()
-    CloseContextMenu()
-end
-
-function world:IsContextMenuOpen()
-    if self.contextMenu and not self.contextMenu.owner:IsVisible() then
-        CloseContextMenu()
-    end
-    return self.contextMenu ~= nil
-end
-
-world.menuModifiers = {}
-
--- Blizzard_Menu's menu modifiers: world:OpenUnitMenu(tag, contextData) runs
--- them on a new menu (contextData: what the unit menu knows of who it's
--- about, e.g. { name, chatType } for a name clicked in chat) and returns its
--- entries; world:ClickMenuEntry clicks one.
-Menu = {
-    ModifyMenu = function(tag, callback)
-        world.menuModifiers[tag] = world.menuModifiers[tag] or {}
-        table.insert(world.menuModifiers[tag], callback)
-    end,
-}
-
-function world:OpenUnitMenu(tag, contextData)
-    local root = NewMenuDescription()
-    for _, callback in ipairs(self.menuModifiers[tag] or {}) do
-        callback(nil, root, contextData or {})
-    end
-    return root.children
-end
-
-function world:ClickMenuEntry(entry)
-    self.hardware = self.hardware + 1
-    entry.callback()
-    self.hardware = self.hardware - 1
-end
-
--- UI panels. The panel manager does nothing in combat (CheckProtectedFunctionsAllowed).
--- Every re-layout re-anchors each open panel (ignoring where the player put it),
--- the one being shown included, before it is shown.
-UIPanelWindows = {}
-UISpecialFrames = {}
-world.PANEL_ANCHOR = { "TOPLEFT", "TOPLEFT", 16, -116 }
-
-function RegisterUIPanel(frame, attributes)
-    UIPanelWindows[assert(frame.name, "UI panels need a name")] = attributes
-end
-
-function UpdateUIPanelPositions(shownFrame)
-    local point, relativePoint, x, y = unpack(world.PANEL_ANCHOR)
-    for name, attributes in pairs(UIPanelWindows) do
-        local frame = _G[name]
-        local laidOut = frame and attributes.area ~= "full" and frame ~= world.maximizedPanel
-        if laidOut and (frame:IsShown() or frame == shownFrame) then
-            frame:ClearAllPoints()
-            frame:SetPoint(point, UIParent, relativePoint, x, y)
-        end
-    end
-end
-
--- Shows "Interface action failed because of an AddOn" in chat, once per session
--- (ChatFrameUtilOverrides.lua); not modelled beyond the call.
-function DisplayInterfaceActionBlockedMessage() end
-
--- In combat the panel manager refuses addon code and shows the blocked message
--- (CheckProtectedFunctionsAllowed in UIParentPanelManager.lua).
-function ShowUIPanel(frame)
-    if world.inCombat then
-        DisplayInterfaceActionBlockedMessage()
-        return
-    end
-    UpdateUIPanelPositions(frame)
-    frame:Show()
-end
-
-function HideUIPanel(frame)
-    if world.inCombat then
-        DisplayInterfaceActionBlockedMessage()
-        return
-    end
-    frame:Hide()
-    UpdateUIPanelPositions()
-end
-
--- The World Map's one-off flow: maximized, it leaves the panel layout for its
--- maximizePoint; restored, it is a panel of its area again.
-function MaximizeUIPanel(frame)
-    world.maximizedPanel = frame
-    frame:ClearAllPoints()
-    frame:SetPoint(UIPanelWindows[frame:GetName()].maximizePoint)
-end
-
-function RestoreUIPanelArea(frame)
-    world.maximizedPanel = nil
-    UpdateUIPanelPositions(frame)
-end
+local RunMenuGenerator = client.RunMenuGenerator
 
 -- Console variables ------------------------------------------------------------
 -- world.cvars holds string values by lower-case name: like the client, names
@@ -3702,10 +3538,6 @@ function IsModifierKeyDown()
     return IsShiftKeyDown() or IsControlKeyDown() or IsAltKeyDown() == true
 end
 
-RED_FONT_COLOR = CreateColor(1, 0.1, 0.1)
-ORANGE_FONT_COLOR = CreateColor(1, 0.5, 0.25)
-YELLOW_FONT_COLOR = CreateColor(1, 1, 0)
-
 -- The quest log beside the map. DetailsFrame.questMapID: the map of the quest whose
 -- details are open (world:OpenQuestDetails); like the client, they close when the map
 -- shown becomes another. Like the client's, it handles the quest watch and super
@@ -4060,132 +3892,6 @@ C_MapExplorationInfo = {
     end,
 }
 
--- UI globals ---------------------------------------------------------------------------
-
--- world.tooltipOwner: the frame owning it (SetOwner, or a test hovering one: world:HoverZoneText);
--- world.tooltipShown: whether it shows.
-GameTooltip = {
-    SetOwner = function(_, owner)
-        world.tooltipOwner = owner
-    end,
-    SetBagItem = NoOp,
-    SetItemByID = function(_, itemID)
-        world.tooltip = itemID
-    end,
-    SetHyperlink = function(_, link)
-        world.tooltip = link
-    end,
-    -- world.tooltipColors[n]: line n's colour, { r, g, b } (the title's: world.tooltipColor).
-    SetText = function(_, text, r, g, b)
-        world.tooltip = text
-        world.tooltipColor = { r, g, b }
-        world.tooltipLines = {}
-        world.tooltipColors = {}
-    end,
-    AddLine = function(_, text, r, g, b)
-        table.insert(world.tooltipLines, text)
-        world.tooltipColors = world.tooltipColors or {}
-        world.tooltipColors[#world.tooltipLines] = { r, g, b }
-    end,
-    -- One line: "left: right", in the left side's colour.
-    AddDoubleLine = function(_, left, right, r, g, b)
-        table.insert(world.tooltipLines, left .. ": " .. right)
-        world.tooltipColors = world.tooltipColors or {}
-        world.tooltipColors[#world.tooltipLines] = { r, g, b }
-    end,
-    NumLines = function()
-        return #world.tooltipLines
-    end,
-    GetName = function()
-        return "GameTooltip"
-    end,
-    Show = function()
-        world.tooltipShown = true
-    end,
-    Hide = function()
-        world.tooltipShown = false
-        world.tooltipOwner = nil
-    end,
-    IsOwned = function(_, owner)
-        return world.tooltipOwner ~= nil and world.tooltipOwner == owner
-    end,
-    -- name, unit token: the unit under the mouse while a unit tooltip shows,
-    -- both secret at times (world.secretTooltipUnit).
-    GetUnit = function()
-        if world.mouseoverLevel and world.secretTooltipUnit then
-            return world:Secret("Unit"), world:Secret("mouseover")
-        elseif world.mouseoverLevel then
-            return "Unit", "mouseover"
-        end
-        return nil
-    end,
-}
-GameTooltip_Hide = NoOp
-
--- The font strings of its lines (SharedTooltipTemplates' $parentTextLeft<n>).
-for index = 1, 30 do
-    _G["GameTooltipTextLeft" .. index] = {
-        GetText = function()
-            return world.tooltipLines[index]
-        end,
-        SetText = function(_, text)
-            world.tooltipLines[index] = text
-        end,
-    }
-end
-
-function GameTooltip_AddNormalLine(tooltip, text)
-    tooltip:AddLine(text)
-end
-
--- In red, as Blizzard's (GameTooltip_AddColoredLine with RED_FONT_COLOR).
-function GameTooltip_AddErrorLine(tooltip, text)
-    tooltip:AddLine(text, RED_FONT_COLOR:GetRGB())
-end
-
-function GameTooltip_AddInstructionLine(tooltip, text)
-    tooltip:AddLine(text)
-end
-
-function GameTooltip_AddHighlightLine(tooltip, text)
-    tooltip:AddLine(text)
-end
-
--- Plain copper amounts are enough to compare tooltip lines.
-GameTooltipMoneyFormat = {}
-MoneyFormatterUtil = {
-    FormatMoney = function(copper, config)
-        assert(config == GameTooltipMoneyFormat, "tooltip money format")
-        return tostring(copper) .. "c"
-    end,
-}
-
-UIErrorsFrame = {
-    AddMessage = function(_, message)
-        table.insert(world.errors, message)
-    end,
-    AddExternalErrorMessage = function(_, message)
-        table.insert(world.errors, message)
-    end,
-    AddExternalWarningMessage = function(_, message)
-        table.insert(world.warnings, message)
-    end,
-}
-
-NAVIGATION_DESTINATION_REACHED_MESSAGE = "You have reached your destination."
-
-SOUNDKIT = setmetatable({}, {
-    __index = function(_, name)
-        return name
-    end,
-})
-
--- world.sounds: the sounds played, by SOUNDKIT name.
-world.sounds = {}
-PlaySound = function(sound)
-    table.insert(world.sounds, sound)
-end
-
 -- The world map's own: its quest objectives filter (questPOI), its map pin rule, its
 -- cursor (world.mapCursor), the corpse (world.corpse: mapID -> { x, y }), a map's level
 -- range (world.mapLevels: mapID -> { low, high }), the area named at a zone's point
@@ -4436,119 +4142,6 @@ function ChatFrameUtil.ForEachChatFrame(func)
     end
 end
 
-ACCEPT = "Accept"
-DECLINE = "Decline"
-OKAY = "Okay"
-NONE = "None"
-CANCEL = "Cancel"
-CLOSE = "Close"
-
-function strtrim(text)
-    return (text:gsub("^%s+", ""):gsub("%s+$", ""))
-end
-
--- Name completion for edit boxes (Blizzard_AutoComplete): dialogs only declare it.
-C_AutoComplete = {
-    GetAutoCompleteResults = function()
-        return {}
-    end,
-}
-AUTOCOMPLETE_LIST = { MAIL = { include = 1, exclude = 0 } }
-
--- Named dialogs (StaticPopupDialogs): the last one shown is world.dialog. Its
--- edit box, when it has one, is a child EditBox; OnShow runs once shown, like the client.
-StaticPopupDialogs = {
-    PARTY_INVITE = { text = "%s" },
-}
-
-function StaticPopup_Show(which, textArg1, textArg2, data)
-    local info = assert(StaticPopupDialogs[which], "Dialog " .. which .. " does not exist.")
-    local dialog = NewRegion({ frameType = "Frame", which = which, info = info, data = data })
-    dialog.text = info.text:format(textArg1, textArg2)
-    if info.hasEditBox then
-        local editBox = NewRegion({ frameType = "EditBox", parent = dialog })
-        function dialog.GetEditBox()
-            return editBox
-        end
-    end
-    world.dialog = dialog
-    if info.OnShow then
-        info.OnShow(dialog, data)
-    end
-    return dialog
-end
-
-function StaticPopup_StandardEditBoxOnEscapePressed(editBox)
-    editBox:GetParent():Hide()
-end
-
-function StaticPopup_Hide(which)
-    table.insert(world.hiddenPopups, which)
-    -- The invite dialog declines an invite still pending when hidden (its OnHide).
-    if which == "PARTY_INVITE" and world.pendingInvite then
-        DeclineGroup()
-    end
-    if world.dialog and world.dialog.which == which then
-        world.dialog:Hide()
-    end
-end
-
--- Records the popup data ({ text, text_arg1, text_arg2, callback }); tests accept it by calling callback.
-function StaticPopup_ShowCustomGenericConfirmation(data)
-    table.insert(world.popups, data)
-end
-
-function ReloadUI()
-    world.reloaded = true
-end
-
--- Item and world object tooltip post-calls, in registration order.
-world.tooltipPostCalls = {}
-world.objectTooltipPostCalls = {}
-world.unitTooltipPostCalls = {}
-world.sellPriceLinePostCalls = {}
-TooltipDataProcessor = {
-    AddTooltipPostCall = function(dataType, callback)
-        if dataType == Enum.TooltipDataType.Object then
-            table.insert(world.objectTooltipPostCalls, callback)
-            return
-        end
-        if dataType == Enum.TooltipDataType.Unit then
-            table.insert(world.unitTooltipPostCalls, callback)
-            return
-        end
-        assert(dataType == Enum.TooltipDataType.Item, "only item, unit and object tooltips are modelled")
-        table.insert(world.tooltipPostCalls, callback)
-    end,
-    AddLinePostCall = function(lineType, callback)
-        assert(lineType == Enum.TooltipDataLineType.SellPrice, "only the sell price line is modelled")
-        table.insert(world.sellPriceLinePostCalls, callback)
-    end,
-}
-
-NORMAL_FONT_COLOR = CreateColor(1, 0.82, 0)
-GRAY_FONT_COLOR = CreateColor(0.5, 0.5, 0.5)
-HIGHLIGHT_FONT_COLOR = CreateColor(1, 1, 1)
-DISABLED_FONT_COLOR = CreateColor(0.498, 0.498, 0.498)
-UNKNOWN = "Unknown"
-PARENS_TEMPLATE = "(%s)"
-KEY_ENTER = "Enter"
-KEY_ESCAPE = "Escape"
-BACK = "Back"
-QUESTS_LABEL = "Quests"
-DUNGEONS = "Dungeons"
-RAIDS = "Raids"
-FILTER = "Filter"
-CATEGORIES = "Categories"
-OTHER = ({ enUS = "Other", frFR = "Autre" })[TEST_LOCALE]
-CHECK_ALL = "Check All"
-UNCHECK_ALL = "Uncheck All"
-RAID_FRAME_SORT_LABEL = "Sort By"
-STATUS = "Status"
-LEVEL = "Level"
--- Blizzard_Menu's responses a menu entry's callback returns.
-MenuResponse = { Open = 1, Refresh = 2, Close = 3, CloseAll = 4 }
-
 -- Blizzard frames ------------------------------------------------------------------------
 
 ContainerFrameCombinedBags = CreateFrame("Frame", "ContainerFrameCombinedBags")
@@ -4656,19 +4249,6 @@ function UpdateContainerFrameAnchors()
     end
 end
 
-ERR_NOT_IN_COMBAT = "You can't do that while in combat"
-OBJECTIVES_VIEW_IN_QUESTLOG = "Open Quest Details"
-QUEST_LOG = "Quest Log"
-SEARCH = "Search"
-
--- A few UI panels: CharacterFrame (left), CinematicFrame (full screen), LootFrame (Edit Mode).
-for _, panel in ipairs({ { "CharacterFrame", "left" }, { "CinematicFrame", "full" }, { "LootFrame", "left" } }) do
-    local name, area = panel[1], panel[2]
-    local frame = CreateFrame("Frame", name, UIParent, "PortraitFrameTemplate")
-    frame.shown = false
-    RegisterUIPanel(frame, { area = area })
-end
-
 -- BagSearch_OnTextChanged
 BagItemSearchBox = CreateFrame("EditBox")
 BagItemSearchBox:SetScript("OnTextChanged", function(box)
@@ -4716,11 +4296,6 @@ function GetSendMailItem(index)
     if itemID then
         return itemID, itemID, nil, 1, 1
     end
-end
-
-for _, name in ipairs({ "MerchantFrame", "MailFrame", "TradeFrame" }) do
-    _G[name] = CreateFrame("Frame")
-    _G[name].shown = false
 end
 
 -- The merchant's Sell All Junk button: `enabled`, and its icon desaturated while disabled.
@@ -4881,46 +4456,6 @@ function world:AltRightClick(slot)
     self:ClickShield(slot, "RightButton")
     self:SetAlt(false)
     return self.contextMenu and self:ContextMenu()
-end
-
--- The entry of `menu` (a list of entries) with this text.
-function world:MenuEntry(menu, text)
-    for _, entry in ipairs(menu) do
-        if entry.text == text then
-            return entry
-        end
-    end
-end
-
--- The shown dialog (StaticPopup_Show), or nil.
-function world:Dialog()
-    local dialog = self.dialog
-    return dialog and dialog.shown and dialog or nil
-end
-
-local function ShownDialog()
-    return assert(world:Dialog(), "no dialog shown")
-end
-
--- Replaces the text of the dialog's edit box, as the player typing.
-function world:TypeInDialog(text)
-    ShownDialog():GetEditBox().text = text
-end
-
--- Enter in the dialog's edit box.
-function world:PressEnterInDialog()
-    local dialog = ShownDialog()
-    dialog.info.EditBoxOnEnterPressed(dialog:GetEditBox(), dialog.data)
-end
-
--- Clicks the dialog's first (accept) or second (cancel) button; both hide it.
-function world:ClickDialogButton(index)
-    local dialog = ShownDialog()
-    local handler = index == 1 and dialog.info.OnAccept or dialog.info.OnCancel
-    if handler then
-        handler(dialog, dialog.data)
-    end
-    dialog:Hide()
 end
 
 -- Our frame laid over a bag button holding a texture with one of `atlases`, if any.
@@ -5604,43 +5139,6 @@ local function ProfessionOfSpell(spellID)
     end
 end
 
--- The player points at a world object (a herb or ore node) named `name`: the
--- lines of its tooltip. Like the client, its data lines are the name, then the
--- profession it needs (`profession`, optional), in GameTooltip; the post-calls
--- add theirs.
-function world:ObjectTooltip(name, profession)
-    local data = { type = Enum.TooltipDataType.Object, lines = { { leftText = name } } }
-    if profession then
-        table.insert(data.lines, { leftText = profession })
-    end
-    self.tooltipLines = {}
-    for _, line in ipairs(data.lines) do
-        GameTooltip:AddLine(line.leftText)
-    end
-    for _, callback in ipairs(self.objectTooltipPostCalls) do
-        callback(GameTooltip, data)
-    end
-    return self.tooltipLines
-end
-
--- The player points at a unit of that level (-1 for "??") whose tooltip has
--- these lines (name, level, "Corpse", UNIT_SKINNABLE_LEATHER, ...), in
--- GameTooltip; the unit post-calls add theirs.
-function world:UnitTooltip(level, lines)
-    local data = { type = Enum.TooltipDataType.Unit, lines = {} }
-    self.tooltipLines = {}
-    for _, text in ipairs(lines) do
-        table.insert(data.lines, { leftText = text })
-        GameTooltip:AddLine(text)
-    end
-    self.mouseoverLevel = level
-    for _, callback in ipairs(self.unitTooltipPostCalls) do
-        callback(GameTooltip, data)
-    end
-    self.mouseoverLevel = nil
-    return self.tooltipLines
-end
-
 C_TradeSkillUI = {
     CanTradeSkillShowCraftingUI = function(spellID)
         local profession = ProfessionOfSpell(spellID)
@@ -5949,38 +5447,6 @@ function world:SetShift(down)
     self:Fire("MODIFIER_STATE_CHANGED", "LSHIFT", down and 1 or 0)
 end
 
--- Item tooltips as shown frames (GameTooltip, ItemRefTooltip): what they show,
--- their owner, and how many times something rebuilt them (RefreshData).
-local function ModelItemTooltip(tooltip)
-    tooltip.refreshes = 0
-    tooltip.IsShown = function(self)
-        return self.shownData ~= nil
-    end
-    tooltip.IsTooltipType = function(self, tooltipType)
-        return self.shownData ~= nil and tooltipType == Enum.TooltipDataType.Item
-    end
-    tooltip.GetOwner = function(self)
-        return self.owner
-    end
-    tooltip.GetPrimaryTooltipData = function(self)
-        return self.shownData
-    end
-    tooltip.RefreshData = function(self)
-        self.refreshes = self.refreshes + 1
-    end
-end
-
-ModelItemTooltip(GameTooltip)
-ItemRefTooltip = {}
-ModelItemTooltip(ItemRefTooltip)
-
--- `tooltip` shows item `data` ({ id }) for `owner` (a table; give it an
--- UpdateTooltip function for owners that rebuild their tooltip themselves).
-function world:ShowItemOn(tooltip, data, owner)
-    tooltip.shownData = data
-    tooltip.owner = owner
-end
-
 -- Professions: the player opens the professions window for the first time,
 -- which loads Blizzard_ProfessionsTemplates and its reagent slot mixin.
 function world:LoadProfessions()
@@ -6207,61 +5673,6 @@ function world:ReagentMark(slot)
     return "none"
 end
 
--- Shows an item tooltip ({ guid, id, lines }): the lines it shows, those of its
--- data first (lines = { { leftText }, { type = SellPrice, price }, ... }; none
--- by default), then those the post-calls added. Like the client, Blizzard's
--- line post-call draws the sell price ("Sell Price: 5c"), then the addons' run.
--- Without their color codes, unless `colored`.
-function world:ItemTooltip(data, colored)
-    data.type = Enum.TooltipDataType.Item
-    local lines = {}
-    local tooltip = {
-        AddLine = function(_, text)
-            table.insert(lines, text)
-        end,
-        GetProcessingTooltipInfo = function()
-            return { tooltipData = data }
-        end,
-        GetName = function()
-            return "TestItemTooltip"
-        end,
-        NumLines = function()
-            return #lines
-        end,
-    }
-    -- Its lines' font strings (TestItemTooltipTextLeft<n>), for post-calls rewriting a line.
-    for index = 1, 30 do
-        _G["TestItemTooltipTextLeft" .. index] = {
-            GetText = function()
-                return lines[index]
-            end,
-            SetText = function(_, text)
-                lines[index] = text
-            end,
-        }
-    end
-    for _, line in ipairs(data.lines or {}) do
-        if line.leftText then
-            tooltip:AddLine(line.leftText)
-        end
-        if line.type == Enum.TooltipDataLineType.SellPrice then
-            tooltip:AddLine("Sell Price: " .. line.price .. "c")
-            for _, callback in ipairs(self.sellPriceLinePostCalls) do
-                callback(tooltip, line)
-            end
-        end
-    end
-    for _, callback in ipairs(self.tooltipPostCalls) do
-        callback(tooltip, data)
-    end
-    if not colored then
-        for index, text in ipairs(lines) do
-            lines[index] = StripColors(text)
-        end
-    end
-    return lines
-end
-
 -- Bags: the combined bags frame fires Blizzard's OpenBag / CloseBag callbacks.
 -- Like the client: ContainerFrame_GenerateFrame shows the frame, then updates its items.
 function world:OpenBags()
@@ -6444,35 +5855,6 @@ function world:SavedBankBags()
     return table.concat(slots, " ")
 end
 
--- Runs a menu generator: the list of its top-level entries.
-local function RunMenuGenerator(owner, generator)
-    local root = NewMenuDescription()
-    generator(owner, root)
-    return root.children
-end
-
--- The top-level entries of a dropdown's menu.
-function world:DropdownMenu(dropdown)
-    return RunMenuGenerator(dropdown, dropdown.menuGenerator)
-end
-
--- Picks an entry of a dropdown's menu (a radio, a checkbox or a button), a
--- click: then, like DropdownButtonMixin's OnMenuResponse, a filter
--- dropdown checks whether its reset button shows.
-function world:PickDropdownEntry(dropdown, entry)
-    self.hardware = self.hardware + 1
-    if entry.kind == "button" then
-        entry.callback()
-    else
-        assert(entry.enabled, "a greyed entry can't be picked")
-        entry.select()
-    end
-    self.hardware = self.hardware - 1
-    if dropdown.ValidateResetState then
-        dropdown:ValidateResetState()
-    end
-end
-
 -- The saved bank's character dropdown menu.
 function world:SavedBankMenu()
     local dropdown = FindFrame(function(frame)
@@ -6487,11 +5869,6 @@ function world:SavedBankMenu()
         return parent ~= nil
     end)
     return RunMenuGenerator(dropdown, dropdown.menuGenerator)
-end
-
--- The entries of the last context menu opened.
-function world:ContextMenu()
-    return RunMenuGenerator(self.contextMenu.owner, self.contextMenu.generator)
 end
 
 -- Deposit and Withdraw buttons: the Deposit or Withdraw button on the bank frame.
@@ -6543,44 +5920,6 @@ end
 -- Holds or releases "shift", "ctrl" or "alt".
 function world:SetModifier(key, down)
     self[key] = down
-end
-
--- Our drag handle on the frame's title bar, if one was ever created.
-function world:TitleHandle(frame)
-    return FindFrame(function(candidate)
-        return candidate.parent == frame and candidate.scripts.OnDragStart ~= nil
-    end)
-end
-
--- Whether the player sees a drag handle on the frame's title bar.
-function world:HasTitleHandle(frame)
-    local handle = self:TitleHandle(frame)
-    return handle ~= nil and handle.shown and frame:IsShown()
-end
-
--- The player drags the frame's title bar and drops the frame at (x, y) from
--- UIParent's bottom left. Nothing happens without a visible handle.
-function world:DragTitle(frame, x, y)
-    if not self:HasTitleHandle(frame) then
-        return
-    end
-    local handle = self:TitleHandle(frame)
-    self.dropAt = { x = x, y = y }
-    handle:RunScript("OnDragStart", "LeftButton")
-    handle:RunScript("OnDragStop")
-end
-
-function world:ShiftRightClickTitle(frame)
-    local handle = assert(self:TitleHandle(frame), "no title handle")
-    self.shift = true
-    handle:RunScript("OnClick", "RightButton")
-    self.shift = false
-end
-
--- Where the frame stands on screen: "left,bottom".
-function world:Position(frame)
-    local left, bottom = frame:GetBottomLeftCorner()
-    return ("%s,%s"):format(left, bottom)
 end
 
 -- The bags' contents changed (edit world.bags first): BAG_UPDATE for each bag,
@@ -8805,15 +8144,6 @@ end
 -- Another addon's page of Options, named `name` (color codes and all).
 function world:InstallAddOnPage(name)
     Settings.RegisterAddOnCategory(Settings.RegisterVerticalLayoutCategory(name))
-end
-
--- Blizzard_AddOnList, loaded with the UI: the game menu's AddOns button shows it.
-AddonList = CreateFrame("Frame", "AddonList")
-AddonList:Hide()
-
-function GameTooltip:SetSpellByID(spellID)
-    world.tooltip = spellID
-    world.tooltipLines = {}
 end
 
 -- Equipped items: world.equipped[inventory slot] = item GUID.
