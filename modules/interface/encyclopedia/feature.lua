@@ -91,6 +91,12 @@
 --     source.lua    what a tameable beast's page and a pet ability's page gain: what
 --                   the beast teaches, its family's abilities and diet, the beasts
 --                   to tame for a rank, the families learning it
+--     catalog.lua   every tameable beast in short, by zone, built over frames as
+--                   the Pets tab first shows
+--     state.lua     the tab's scope and filters, saved per character
+--     filters.lua   the filter dropdown's menu
+--     tab.lua       the Pets tab (part "pets"), on hunters only: a zone's beasts
+--                   by family, what each teaches on its row
 
 local _, ns = ...
 
@@ -99,6 +105,8 @@ local BINDING = "FOREVERENHANCED_ENCYCLOPEDIA"
 local QUESTS_BINDING = "FOREVERENHANCED_ENCYCLOPEDIA_QUESTS"
 -- Opens the window on the Dungeons tab.
 local DUNGEONS_BINDING = "FOREVERENHANCED_ENCYCLOPEDIA_DUNGEONS"
+-- Opens the window on the Pets tab.
+local PETS_BINDING = "FOREVERENHANCED_ENCYCLOPEDIA_PETS"
 
 local Encyclopedia = ns:RegisterFeature("interface", "encyclopedia", {
     page = "interface",
@@ -109,6 +117,8 @@ local Encyclopedia = ns:RegisterFeature("interface", "encyclopedia", {
         { key = "questsKey", type = "binding", binding = QUESTS_BINDING, requires = { quests = true } },
         { key = "dungeons", type = "toggle", default = true },
         { key = "dungeonsKey", type = "binding", binding = DUNGEONS_BINDING, requires = { dungeons = true } },
+        { key = "pets", type = "toggle", default = true },
+        { key = "petsKey", type = "binding", binding = PETS_BINDING, requires = { pets = true } },
         { key = "itemMenu", type = "toggle", default = true },
         { key = "questMenu", type = "toggle", default = true },
     },
@@ -117,6 +127,7 @@ local Encyclopedia = ns:RegisterFeature("interface", "encyclopedia", {
 Encyclopedia.BINDING = BINDING
 Encyclopedia.QUESTS_BINDING = QUESTS_BINDING
 Encyclopedia.DUNGEONS_BINDING = DUNGEONS_BINDING
+Encyclopedia.PETS_BINDING = PETS_BINDING
 -- Our database's strings, set by the ForeverEnhancedEncyclopedia addon
 -- (encyclopedia/*.lua), read by database.lua.
 Encyclopedia.Data = {}
@@ -126,6 +137,7 @@ local function SyncParts(feature)
     feature:SyncPart("questMenu", feature.QuestMenu)
     feature:SyncPart("quests", feature.QuestsTab)
     feature:SyncPart("dungeons", feature.DungeonsTab)
+    feature:SyncPart("pets", feature.PetsTab)
 end
 
 function Encyclopedia:OnEnable()
@@ -177,6 +189,14 @@ function Encyclopedia:OnDungeonsBinding()
     end
 end
 
+-- The Pets tab's key (Bindings.xml), as the Quests tab's: on a hunter, who alone has
+-- the tab.
+function Encyclopedia:OnPetsBinding()
+    if self:IsPartActive("pets") and self.PetsTab:IsAvailable() then
+        self.Window:Toggle(false, self.PetsTab.id)
+    end
+end
+
 -- Opens the window on the Encyclopedia tab, on the entry `id` of `kind`
 -- ("item", "npc", "quest", "object", "spell"), its history started anew (the
 -- tab's search kept), or as it was left without one. For other features.
@@ -200,5 +220,6 @@ ns:CreateEventListener({
         _G["BINDING_NAME_" .. BINDING] = ns.L["interface.encyclopedia.binding"]
         _G["BINDING_NAME_" .. QUESTS_BINDING] = ns.L["interface.encyclopedia.questsBinding"]
         _G["BINDING_NAME_" .. DUNGEONS_BINDING] = ns.L["interface.encyclopedia.dungeonsBinding"]
+        _G["BINDING_NAME_" .. PETS_BINDING] = ns.L["interface.encyclopedia.petsBinding"]
     end,
 }):Start()

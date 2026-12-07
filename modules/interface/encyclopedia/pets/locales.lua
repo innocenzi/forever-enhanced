@@ -1,6 +1,19 @@
 local _, ns = ...
 
 ns:RegisterLocale("enUS", {
+    ["interface.encyclopedia.pets"] = "Pets tab",
+    ["interface.encyclopedia.pets.tooltip"] = "On a hunter, adds a tab listing the beasts you can tame in a zone, with the pet abilities each one teaches.",
+    ["interface.encyclopedia.petsKey"] = "Pets tab key",
+    ["interface.encyclopedia.petsKey.tooltip"] = "Sets the key that opens the encyclopedia on its Pets tab, also found in Key Bindings. Right Click to clear it.",
+    ["interface.encyclopedia.petsBinding"] = "Hunter pets",
+    ["interface.encyclopedia.commands.pets"] = "Hunter pets",
+    ["interface.encyclopedia.commands.pets.keywords"] = "encyclopedia tame beast tameable abilities family",
+    ["interface.encyclopedia.petsTab.pick"] = "Choose a beast.",
+    ["interface.encyclopedia.petsTab.noBeasts"] = "No tameable beast found.",
+    ["interface.encyclopedia.petsTab.families"] = "Families",
+    ["interface.encyclopedia.petsTab.filters.level"] = "Tameable at my level",
+    ["interface.encyclopedia.petsTab.filters.teaches"] = "Teaches an ability",
+    ["interface.encyclopedia.petsTab.filters.rare"] = "Rare",
     ["interface.encyclopedia.facts.diet"] = "Diet",
     ["interface.encyclopedia.facts.petFamilies"] = "Pet families",
     ["interface.encyclopedia.pets.food.meat"] = "Meat",
@@ -17,6 +30,19 @@ ns:RegisterLocale("enUS", {
 })
 
 ns:RegisterLocale("frFR", {
+    ["interface.encyclopedia.pets"] = "Onglet Familiers",
+    ["interface.encyclopedia.pets.tooltip"] = "Sur un chasseur, ajoute un onglet qui liste les bêtes à apprivoiser dans une zone, avec les techniques de familier que chacune enseigne.",
+    ["interface.encyclopedia.petsKey"] = "Touche de l’onglet Familiers",
+    ["interface.encyclopedia.petsKey.tooltip"] = "Définit la touche qui ouvre l’encyclopédie sur son onglet Familiers, aussi présente dans les Raccourcis. Clic droit pour l’effacer.",
+    ["interface.encyclopedia.petsBinding"] = "Familiers de chasseur",
+    ["interface.encyclopedia.commands.pets"] = "Familiers de chasseur",
+    ["interface.encyclopedia.commands.pets.keywords"] = "encyclopédie apprivoiser bête techniques famille",
+    ["interface.encyclopedia.petsTab.pick"] = "Choisissez une bête.",
+    ["interface.encyclopedia.petsTab.noBeasts"] = "Aucune bête à apprivoiser trouvée.",
+    ["interface.encyclopedia.petsTab.families"] = "Familles",
+    ["interface.encyclopedia.petsTab.filters.level"] = "Apprivoisable à mon niveau",
+    ["interface.encyclopedia.petsTab.filters.teaches"] = "Enseigne une technique",
+    ["interface.encyclopedia.petsTab.filters.rare"] = "Rare",
     ["interface.encyclopedia.facts.diet"] = "Régime",
     ["interface.encyclopedia.facts.petFamilies"] = "Familles de familiers",
     ["interface.encyclopedia.pets.food.meat"] = "Viande",

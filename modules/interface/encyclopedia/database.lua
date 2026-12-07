@@ -568,6 +568,26 @@ function Database:Get(kind, id)
     return fields and READERS[kind](fields, id)
 end
 
+-- The entries of `kind` (not spells) whose IDs `wanted` holds ({ [id] = true }), read in
+-- one pass over its table instead of a search each: { [id] = record }. `step`, if given,
+-- is called after each line read (a French client's names first, once): a build paced
+-- over frames.
+function Database:GetMany(kind, wanted, step)
+    step = step or function() end
+    ReadTranslations(step)
+    local text = Encyclopedia.Data[TABLES[kind]] or ""
+    local records = {}
+    -- Each match takes its whole line: the next one starts at the next line's ID.
+    for start, id in text:gmatch("()(%d+)\t[^\n]*") do
+        id = tonumber(id)
+        if wanted[id] then
+            records[id] = READERS[kind](LineFields(text, start), id)
+        end
+        step()
+    end
+    return records
+end
+
 -- Every entry's name; NPCs are also found by their subname ("Defias Kingpin").
 -- On a French client, the French texts are read first (once, for every kind).
 -- Spells have none: the client names them (client.lua).

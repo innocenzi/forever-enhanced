@@ -1,7 +1,7 @@
 -- The encyclopedia's hunter pets: a tameable beast's page says what it eats, what it
 -- teaches once tamed and what its family learns; a pet ability's page, the beasts to tame
 -- for that rank and the families learning it; from our database's PETS, PETSPELLS and
--- FAMILIES.
+-- FAMILIES. The Pets tab, a hunter's: a zone's beasts by family, searched and filtered.
 
 local KEY = "CTRL-J"
 local BINDING = "FOREVERENHANCED_ENCYCLOPEDIA"
@@ -35,10 +35,12 @@ local function Line(fields, size)
     return table.concat(line, "\t")
 end
 
--- An NPCS line (database.lua): its levels, where it is (Elwynn Forest), its creature
--- type and family.
-local function NPC(id, name, level, creatureType, family)
-    local fields = { tostring(id), name, "", tostring(level), tostring(level + 1), "0", "1", "1@45,43" }
+-- An NPCS line (database.lua): its levels, its creature type and family, where it is
+-- (Elwynn Forest, the fake client's map 1, unless `mapID`) and its rank (4: rare).
+local function NPC(id, name, level, creatureType, family, mapID, rank)
+    mapID = tostring(mapID or 1)
+    local fields = { tostring(id), name, "", tostring(level), tostring(level + 1), tostring(rank or 0), mapID }
+    fields[8] = mapID .. "@45,43"
     fields[16], fields[17] = tostring(creatureType), family and tostring(family)
     return Line(fields, 17)
 end
@@ -279,4 +281,301 @@ test("the generated database's pets: a wolf teaching Bite, the families' diets, 
             expect(database:Get("spell", spellID), "ability " .. spellID .. " of family " .. familyID)
         end
     end
+end)
+
+-- The Pets tab ------------------------------------------------------------------
+
+local TIGER = 3121
+local PETS_KEY = "CTRL-P"
+
+local function Tab(world)
+    return Encyclopedia(world).PetsTab
+end
+
+local function Window(world)
+    return Encyclopedia(world).Window
+end
+
+-- The data above and a rare tiger in Durotar (the fake client's map 2, on another
+-- continent), teaching Claw; the fox family named.
+local function UseTabData(world)
+    UseData(world)
+    local data = Encyclopedia(world).Data
+    data.NPCS = data.NPCS .. "\n" .. NPC(TIGER, "Durotar Tiger", 20, 1, CAT, 2, 4)
+    data.PETS = data.PETS .. "\n" .. TIGER .. "\t" .. CAT .. "\t" .. CLAW
+    data.PETSPELLS = data.PETSPELLS .. "\n" .. CLAW .. "\t2980\t" .. TIGER
+    world.creatureFamilies[FOX_FAMILY] = "Fox"
+    Encyclopedia(world).Sources:Changed()
+end
+
+-- A hunter, the window opened on the Pets tab, its catalog built.
+local function ShowTab(world)
+    UseTabData(world)
+    world.player.class = "HUNTER"
+    Window(world):Open(nil, nil, nil, false, "pets")
+    for _ = 1, 5 do
+        world:NextFrame()
+    end
+end
+
+-- The list: labels as [family count], beasts by their ID.
+local function Listed(world)
+    local items = {}
+    for _, item in ipairs(Tab(world):GetItems()) do
+        if item.label then
+            table.insert(items, ("[%s %d]"):format(item.text, item.count))
+        else
+            table.insert(items, tostring(item.id))
+        end
+    end
+    return table.concat(items, " ")
+end
+
+-- The list's row of the beast `npcID`.
+local function Row(world, npcID)
+    for _, row in ipairs(Tab(world):GetRows()) do
+        if row.entry and row.entry.id == npcID then
+            return row
+        end
+    end
+    error("no row for " .. npcID)
+end
+
+local function Search(world, text)
+    Tab(world).SearchBox:SetText(text)
+    world:NextFrame()
+end
+
+local function Entry(world, menu, text)
+    return assert(world:MenuEntry(menu, text), "no entry " .. tostring(text))
+end
+
+-- Clicks an entry of the filter dropdown (`submenu`: the submenu it's in).
+local function ClickFilter(world, text, submenu)
+    local dropdown = Tab(world).FilterDropdown
+    local menu = world:DropdownMenu(dropdown)
+    if submenu then
+        menu = Entry(world, menu, submenu).children
+    end
+    world:PickDropdownEntry(dropdown, Entry(world, menu, text))
+end
+
+local function Scope(world, text, count)
+    return text .. " " .. PARENS_TEMPLATE:format(count)
+end
+
+local ELWYNN = "[Fox 1] 250868 [Wolf 2] 1138 1131"
+
+test("the Pets tab is a hunter's, with its setting on", function(world)
+    UseTabData(world)
+    equal(Tab(world):IsAvailable(), false, "not a mage's")
+    Window(world):Open(nil, nil, nil, false, "pets")
+    expect(not Window(world):IsTabShown("pets"), "another tab shown")
+    Window(world):Close()
+
+    world.player.class = "HUNTER"
+    equal(Tab(world):IsAvailable(), true, "a hunter's")
+    equal(Tab(world):title(), PETS, "named as the game names pets")
+    Window(world):Open(nil, nil, nil, false, "pets")
+    expect(Window(world):IsTabShown("pets"), "shown")
+
+    world:Setting("interface.encyclopedia.pets"):SetValue(false)
+    equal(Tab(world):IsAvailable(), false, "gone with its setting")
+    expect(not Window(world):IsTabShown("pets"), "another tab shown")
+    equal(Encyclopedia(world):GetCharacterStore().pets.scope, "zone", "its state kept")
+end)
+
+test("the tab lists the current zone's beasts by family, by level, what each teaches on its row", function(world)
+    UseTabData(world)
+    world.player.class = "HUNTER"
+    Window(world):Open(nil, nil, nil, false, "pets")
+    equal(Tab(world):GetListStatus(), Text(world, "loading"), "loading as it first shows")
+    equal(Tab(world).ScopeDropdown:GetText(), "Elwynn Forest", "the zone named meanwhile")
+    for _ = 1, 5 do
+        world:NextFrame()
+    end
+    equal(Tab(world):GetListStatus(), nil, "listed")
+    equal(Listed(world), ELWYNN, "families by name, their beasts by level")
+    equal(Tab(world).ScopeDropdown:GetText(), Scope(world, "Elwynn Forest", 3), "the zone and its count")
+    local tracker = Row(world, TRACKER_WOLF)
+    equal(tracker.Name:GetText(), "Snow Tracker Wolf", "its name")
+    equal(tracker.Value:GetText(), "6-7", "its levels")
+    equal(tracker.Subtitle:GetText(), "Bite (Rank 1), Bite (Rank 2)", "the ranks it teaches")
+    expect(Row(world, FOX).Subtitle:GetText() ~= "", "a beast teaching nothing known: where it is")
+    equal(Window(world):GetPicked(), nil, "none picked at first")
+
+    tracker:RunScript("OnEnter")
+    equal(world.tooltip, "Snow Tracker Wolf", "a row's tooltip: the beast")
+    equal(world.tooltipLines[1], "Bite (Rank 1), Bite (Rank 2)", "and what it teaches, whole")
+end)
+
+test("picking a beast shows its page, shown again the next time", function(world)
+    ShowTab(world)
+    Row(world, WINTER_WOLF):RunScript("OnClick", "LeftButton")
+    equal(Details(world):GetShown().id, WINTER_WOLF, "its page")
+    expect(Shows(world, Text(world, "sections.npc.tamedAbilities")), "what it teaches")
+    equal(Encyclopedia(world):GetCharacterStore().pets.picked, WINTER_WOLF, "saved")
+end)
+
+test("the tab opens on the beast picked last", function(world)
+    UseTabData(world)
+    Encyclopedia(world):GetCharacterStore().pets = { picked = TRACKER_WOLF }
+    world.player.class = "HUNTER"
+    Window(world):Open(nil, nil, nil, false, "pets")
+    equal(Details(world):GetShown().id, TRACKER_WOLF, "the beast shown last")
+end)
+
+test("the scope: the current zone following the player, everywhere, a zone picked", function(world)
+    ShowTab(world)
+    local dropdown = Tab(world).ScopeDropdown
+    local menu = world:DropdownMenu(dropdown)
+    equal(menu[1].text, Scope(world, Text(world, "scope.zone"), 3), "the current zone first")
+    expect(menu[1].isSelected(), "picked")
+    equal(menu[2].text, Scope(world, Text(world, "scope.everywhere"), 4), "then everywhere")
+    equal(menu[3].kind, "divider", "then the continents")
+    equal(menu[4].text, "Eastern Kingdoms", "a continent")
+    equal(menu[4].children[1].text, Scope(world, "Elwynn Forest", 3), "its zones with beasts")
+    equal(menu[5].children[1].text, Scope(world, "Durotar", 1), "another continent's")
+
+    world:PickDropdownEntry(dropdown, menu[2])
+    equal(Listed(world), "[Cat 1] 3121 " .. ELWYNN, "everywhere: every beast")
+    equal(dropdown:GetText(), Scope(world, Text(world, "scope.everywhere"), 4), "named")
+    equal(Row(world, TIGER).Note:GetText(), Text(world, "rank.4"), "a rare beast says so")
+
+    world:PickDropdownEntry(dropdown, world:DropdownMenu(dropdown)[5].children[1])
+    equal(Listed(world), "[Cat 1] 3121", "a zone picked")
+    world:StandAt(500, 500, 1)
+    world:Fire("ZONE_CHANGED_NEW_AREA")
+    world:StandAt(0, 0, 0)
+    world:Fire("ZONE_CHANGED_NEW_AREA")
+    equal(Listed(world), "[Cat 1] 3121", "kept wherever the player goes")
+    equal(Encyclopedia(world):GetCharacterStore().pets.id, 2, "saved")
+
+    world:PickDropdownEntry(dropdown, world:DropdownMenu(dropdown)[1])
+    equal(Listed(world), ELWYNN, "the current zone again")
+    world:StandAt(500, 500, 1)
+    world:Fire("ZONE_CHANGED_NEW_AREA")
+    equal(Listed(world), "[Cat 1] 3121", "Durotar's at once")
+    equal(dropdown:GetText(), Scope(world, "Durotar", 1), "named")
+end)
+
+test("the search finds beasts by name, family and the abilities they teach", function(world)
+    ShowTab(world)
+    Search(world, "tracker")
+    equal(Listed(world), "[Wolf 1] 1138", "by name")
+    equal(Tab(world).ScopeDropdown:GetText(), Scope(world, "Elwynn Forest", 1), "the count following")
+    Search(world, "fox")
+    equal(Listed(world), "[Fox 1] 250868", "by family")
+    Search(world, "bite")
+    equal(Listed(world), "[Wolf 2] 1138 1131", "by an ability taught")
+    Search(world, "claw")
+    equal(Listed(world), "", "not in this zone")
+    equal(Tab(world):GetListStatus(), Text(world, "petsTab.noBeasts"), "said so")
+    equal(world:DropdownMenu(Tab(world).ScopeDropdown)[2].text, Scope(world, Text(world, "scope.everywhere"), 1), "")
+    Search(world, "")
+    equal(Listed(world), ELWYNN, "all of them again")
+end)
+
+test("the filters: tameable at my level, teaching an ability, rare, families", function(world)
+    ShowTab(world)
+    local dropdown = Tab(world).ScopeDropdown
+    world:PickDropdownEntry(dropdown, world:DropdownMenu(dropdown)[2])
+    local ALL = "[Cat 1] 3121 " .. ELWYNN
+
+    -- (a hunter of level 12: the tiger is 20)
+    ClickFilter(world, Text(world, "petsTab.filters.level"))
+    equal(Listed(world), ELWYNN, "those of my level")
+    world:LevelUp(20)
+    world:NextFrame()
+    equal(Listed(world), ALL, "the tiger at its level")
+    ClickFilter(world, Text(world, "petsTab.filters.level"))
+
+    ClickFilter(world, Text(world, "petsTab.filters.teaches"))
+    equal(Listed(world), "[Cat 1] 3121 [Wolf 2] 1138 1131", "those teaching an ability")
+    ClickFilter(world, Text(world, "petsTab.filters.rare"))
+    equal(Listed(world), "[Cat 1] 3121", "the rare ones among them")
+    expect(Tab(world).FilterDropdown.ResetButton:IsShown(), "the reset button shown")
+    Tab(world).FilterDropdown.ResetButton:RunScript("OnClick", "LeftButton")
+    equal(Listed(world), ALL, "reset")
+
+    local families = Text(world, "petsTab.families")
+    ClickFilter(world, "Wolf", families)
+    equal(Listed(world), "[Cat 1] 3121 [Fox 1] 250868", "a family left out")
+    equal(world:DropdownMenu(dropdown)[2].text, Scope(world, Text(world, "scope.everywhere"), 2), "the counts too")
+    ClickFilter(world, UNCHECK_ALL, families)
+    equal(Listed(world), "", "none")
+    ClickFilter(world, "Cat", families)
+    equal(Listed(world), "[Cat 1] 3121", "one family alone")
+    ClickFilter(world, CHECK_ALL, families)
+    equal(Listed(world), ALL, "all again")
+    equal(Encyclopedia(world).PetsTab.State:IsDefault(), true, "the defaults")
+end)
+
+test("a family folds, saved; a search looks into it", function(world)
+    ShowTab(world)
+    -- (the rows: the foxes' label, the fox, the wolves' label)
+    Tab(world):GetRows()[3]:RunScript("OnClick", "LeftButton")
+    equal(Listed(world), "[Fox 1] 250868 [Wolf 2]", "folded, its count kept")
+    equal(Encyclopedia(world):GetCharacterStore().pets.folded[WOLF], true, "saved")
+    Search(world, "winter")
+    equal(Listed(world), "[Wolf 1] 1131", "searched all the same")
+end)
+
+test("the Pets tab's key and the palette's Hunter pets open it, on a hunter", function(world)
+    UseTabData(world)
+    local binding = Encyclopedia(world).PETS_BINDING
+    equal(world.env["BINDING_NAME_" .. binding], Text(world, "petsBinding"), "binding name")
+    world:Bind(PETS_KEY, binding)
+    world:PressKey(PETS_KEY)
+    expect(not Window(world):IsShown(), "nothing on a mage")
+
+    local palette = world.ns:GetFeature("interface", "palette")
+    local COMMAND = "interface.encyclopedia.commands.pets"
+    world:Bind("CTRL-K", "FOREVERENHANCED_PALETTE")
+    world:PressKey("CTRL-K")
+    world:Type(world.L[COMMAND])
+    for _, key in ipairs((palette.Window:GetResults())) do
+        expect(key ~= "commands:" .. COMMAND, "no command on a mage")
+    end
+    world:PressKey("ESCAPE")
+
+    world.player.class = "HUNTER"
+    world:PressKey(PETS_KEY)
+    expect(Window(world):IsTabShown("pets"), "opened on the tab")
+    expect(world.focus == nil, "the keyboard left to the game")
+    world:PressKey(PETS_KEY)
+    expect(not Window(world):IsShown(), "closed from the tab")
+
+    world:PressKey("CTRL-K")
+    world:Type(world.L[COMMAND])
+    local _, picked = palette.Window:GetResults()
+    equal(picked, "commands:" .. COMMAND, "the command found")
+    world:PressKey("ENTER")
+    world:NextFrame()
+    expect(Window(world):IsTabShown("pets"), "opened by the palette")
+
+    Window(world):Close()
+    world:Setting("interface.encyclopedia.pets"):SetValue(false)
+    world:PressKey(PETS_KEY)
+    expect(not Window(world):IsShown(), "nothing while the tab is off")
+end)
+
+test("the generated database's beasts are listed by zone over frames", function(world)
+    world.player.class = "HUNTER"
+    Window(world):Open(nil, nil, nil, false, "pets")
+    local frames = 0
+    while Tab(world):GetListStatus() == Text(world, "loading") and frames < 500 do
+        world:NextFrame()
+        frames = frames + 1
+    end
+    expect(frames < 500, "built")
+    local dropdown = Tab(world).ScopeDropdown
+    world:PickDropdownEntry(dropdown, world:DropdownMenu(dropdown)[2])
+    local beasts = 0
+    for _, item in ipairs(Tab(world):GetItems()) do
+        beasts = beasts + (item.label and 0 or 1)
+    end
+    equal(beasts, #PetData(world):GetBeasts(), "every beast listed everywhere")
+    Search(world, Encyclopedia(world).Sources:Get("npc", WINTER_WOLF).name:lower())
+    expect(Listed(world):find(tostring(WINTER_WOLF), 1, true), "the Winter Wolf found, in the client's language")
 end)
