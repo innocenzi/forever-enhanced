@@ -5,7 +5,7 @@ local world, client = ...
 local BAG_SIZE = client.BAG_SIZE
 local SERVER_CONFIRM_SECONDS = client.SERVER_CONFIRM_SECONDS
 
--- Items, bags and cursor ------------------------------------------------------------
+-- Items -----------------------------------------------------------------------------
 
 NUM_TOTAL_EQUIPPED_BAG_SLOTS = 5
 

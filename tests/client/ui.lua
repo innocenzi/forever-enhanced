@@ -10,7 +10,7 @@ RED_FONT_COLOR = CreateColor(1, 0.1, 0.1)
 ORANGE_FONT_COLOR = CreateColor(1, 0.5, 0.25)
 YELLOW_FONT_COLOR = CreateColor(1, 1, 0)
 
--- UI globals ---------------------------------------------------------------------------
+-- Tooltips -----------------------------------------------------------------------------
 
 -- world.tooltipOwner: the frame owning it (SetOwner, or a test hovering one: world:HoverZoneText);
 -- world.tooltipShown: whether it shows.

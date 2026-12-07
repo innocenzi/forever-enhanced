@@ -1,5 +1,7 @@
 -- The fake client's console variables and the settings panel (Options).
 -- Loaded by tests/wow.lua (see its header), in the environment of the test's client.
+--
+-- Console variables live in world.cvars.
 
 local world, client = ...
 

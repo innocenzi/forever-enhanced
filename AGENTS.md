@@ -107,10 +107,10 @@ Handlers are registered at file load; core only calls those of active features (
 
 ## Tests
 
-`bun run test` runs `tests/run.lua` (Lua 5.2+ CLI; addon code stays 5.1). Each test boots a fresh fake client (`tests/wow.lua`), loads the addon in TOC order, logs in, and runs once per locale.
+`bun run test` runs `tests/run.lua` (Lua 5.2+ CLI; addon code stays 5.1). Each test boots a fresh fake client (`tests/wow.lua`, which loads `tests/client/`), loads the addon in TOC order, logs in, and runs once per locale.
 
 - Add tests to the matching `tests/<area>_test.lua` (a new file goes in `TEST_FILES` in `run.lua`) with `test(name, function(world) ... end)`, `expect` and `equal`. Test files see the fake client's globals (`C_Container`, `MerchantFrame`, ...).
-- Drive and inspect the client through `world` (`world:AltClick(slot)`, `world:Fire(event)`, `world:Elapse(seconds)`, `world:Bag()`, ...). Extend `tests/wow.lua` when a feature uses an API it lacks. Its header says what it models: chat windows and their filters (`world:ReceiveChat`), the clicks and key presses some calls only run from (`world:PressKey`, `world:ClickMenuEntry`), `Bindings.xml`, the clock paced work reads (a test waiting for such work steps frames, `world:NextFrame()`).
+- Drive and inspect the client through `world` (`world:AltClick(slot)`, `world:Fire(event)`, `world:Elapse(seconds)`, `world:Bag()`, ...). Extend the fake client when a feature uses an API it lacks, in the `tests/client/<area>.lua` of that area: `tests/wow.lua`'s header lists the files and the rules they share helpers by. Each file's header says what it models: chat windows and their filters (`chat.lua`, `world:ReceiveChat`), the clicks and key presses some calls only run from (`input.lua`, `world:PressKey`, `world:ClickMenuEntry`), `Bindings.xml` (`input.lua`), the clock paced work reads (`core.lua`: a test waiting for such work steps frames, `world:NextFrame()`).
 - Compare player-facing text through `world.L[...]`, never literal strings.
 - The fake client models behaviors measured in game (e.g. a sort lands in one `BAG_UPDATE_DELAYED`, slots unlock before positions update). Keep it faithful, and tell the user what to check in game when a change depends on client behavior.
 

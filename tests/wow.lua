@@ -2,56 +2,24 @@
 -- outside the game. Loaded fresh, in its own environment, for every test.
 -- Returns `world`: the test's handle to drive and inspect the fake client.
 --
--- The world has one bag (ID 0) of BAG_SIZE slots holding item GUID strings
--- (bags 1 to 5, 5 being the reagent bag, have no slots until a test gives them
--- a world.bags entry and a world.bagSizes size), a cursor, a fake clock, and a
--- server that applies sorts on demand and confirms item swaps after
--- SERVER_CONFIRM_SECONDS. It also has a quest log (entries
--- with a distance to the player and objectives), a quest watch list and a
--- combat flag, plus a player position (world.position) and the map pin
--- (world.waypoint). The player can be in a party and/or an instance group
--- (world.party, world.instanceGroup); group chat goes to world.sentChat and
--- incoming chat fires its event, shows a chat bubble and runs through the
--- registered chat filters (world:ReceiveChat(event, message, author, info):
--- the message gets the next line ID, and the filters run once per chat window
--- showing it, like the client; ChatFrame1 and ChatFrame3 show what players
--- say. Windows that don't agree on a message are an error. It returns
--- whether the message was hidden). Like the client, bubbles are reused once
--- hidden, and forbidden to addons while world.bubblesForbidden (in dungeons
--- and raids).
--- At a merchant, the player has world.money and gear to repair for
--- world.repairCost; sold items are credited after SERVER_CONFIRM_SECONDS.
+-- This file holds `world` (the state tests set up and read) and loads the fake
+-- client's files (tests/client/, FILES below: what each models) in order, into the
+-- test's environment: the globals they define are the client's API, which the addon
+-- and the test files see. Each file's header says what it models.
 --
--- The character bank is two purchased tabs (containers 6 and 7, of
--- world.bagSizes slots) out of world.maxBankTabs, with a bag in tab 2's bank bag
--- slot. Like the client, bank contents only exist while the bank is open.
+-- Each file receives `world` and `client`: what the files share among themselves
+-- (their helpers and constants), which neither the addon nor the tests see. A file
+-- declares its helpers as locals, exports at its end those other files use
+-- (`client.Name = Name`), and imports at its top what it uses from files loaded
+-- before it (`local Name = client.Name`): reading what no file exported yet is an
+-- error. Helpers for the tests are `world` methods instead, never globals.
 --
--- The player can target a unit (world.target, a GUID) that may have a
--- nameplate (world.namePlates). Like Forever, combo points are held per unit
--- (world.comboPoints, by GUID): a unit keeps its points when the player
--- targets another or builds points on another. Units have health
--- (world.health, by GUID), shown on the target frame and their nameplates.
---
--- Console variables live in world.cvars. The soft interact target (what the
--- Interact Key would act on) is world.softInteract, picked from
--- world.nearbyObject while the soft target CVars allow it.
---
--- Slash commands are registered like in the client (SlashCmdList, SLASH_<KEY>n)
--- and run from world:Chat, which first imports them into hash_SlashCmdList.
---
--- Clicks and key presses: the fake client counts those running
--- (world.hardware: world:ClickFrame and the other click helpers,
--- world:ClickMenuEntry, key presses such as world:PressKey), and the calls
--- the client only runs from one (C_FriendList.SendWho) assert it.
--- tests/run.lua loads Bindings.xml: a key bound to one of its bindings
--- (world:Bind, world:PressKey) runs its body (world.bindingCommands).
---
--- Work paced by time (ns:CreateFrameBudget, core/pacing.lua: the
--- encyclopedia index's build and searches, the Quests tab's catalog) reads
--- debugprofilestop, the fake client's clock: it moves world.profileTick ms
--- per read (about what as many index entries cost in game), so pacing is the
--- same on every machine. A test waiting for such work steps frames
--- (world:NextFrame()).
+-- Extending the fake client: model what the client does, measured in game or read
+-- in Blizzard's code, in the file of its area (a new area: a new file in FILES,
+-- after the files it uses), and keep how it was learned ("like the client",
+-- "measured") next to the code modeling it. Frames are created in FILES order,
+-- and world:Fire and world:NextFrame run them in that order: two files' frames
+-- handling the same event keep their order.
 
 local BAG_SIZE = 4
 local SERVER_CONFIRM_SECONDS = 0.05

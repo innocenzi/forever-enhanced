@@ -1,5 +1,8 @@
 -- The fake client's quests: the quest log, watches, the quest window, quest tooltips.
 -- Loaded by tests/wow.lua (see its header), in the environment of the test's client.
+--
+-- The quest log (world.questLog: entries with a distance to the player and
+-- objectives) and the quest watch list (world.watches).
 
 local world, client = ...
 local NoOp = client.NoOp

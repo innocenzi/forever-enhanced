@@ -1,5 +1,14 @@
 -- The fake client's input: modifier keys, the mouse, key bindings, clicks and key presses.
 -- Loaded by tests/wow.lua (see its header), in the environment of the test's client.
+--
+-- Clicks and key presses: the fake client counts those running
+-- (world.hardware: world:ClickFrame and the other click helpers,
+-- world:ClickMenuEntry, key presses such as world:PressKey), and the calls
+-- the client only runs from one (C_FriendList.SendWho) assert it.
+-- tests/run.lua loads Bindings.xml: a key bound to one of its bindings
+-- (world:Bind, world:PressKey) runs its body (world.bindingCommands).
+-- world.bindings maps keys to binding commands; override bindings
+-- (world.overrides) take precedence, priority ones first.
 
 local world, client = ...
 local Region = client.Region
@@ -48,8 +57,6 @@ function world:SetShift(down)
     self.shift = down
     self:Fire("MODIFIER_STATE_CHANGED", "LSHIFT", down and 1 or 0)
 end
-
--- Windows ------------------------------------------------------------------------------
 
 -- Holds or releases "shift", "ctrl" or "alt".
 function world:SetModifier(key, down)

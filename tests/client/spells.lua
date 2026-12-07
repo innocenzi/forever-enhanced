@@ -1,5 +1,14 @@
 -- The fake client's spells: casting, cooldowns, the spellbook, refused casts, minimap tracking.
 -- Loaded by tests/wow.lua (see its header), in the environment of the test's client.
+--
+-- Spells (world.spells, by ID, ranks pointing to their `base`) are cast by name
+-- (the client casts the highest rank). A cast fails with UI_ERROR_MESSAGE when
+-- the spell isn't usable (world.unusableSpells, world.noPowerSpells, by base
+-- ID; world.noPowerRanks, by rank) or during the global cooldown
+-- (GLOBAL_COOLDOWN seconds after a cast); spells marked `offGlobalCooldown`
+-- neither wait for it nor start it.
+-- Like the client, a refused cast reports its error at once. world.casts lists
+-- the names cast; world.uiErrors the errors UIErrorsFrame showed.
 
 local world, client = ...
 local SERVER_CONFIRM_SECONDS = client.SERVER_CONFIRM_SECONDS
@@ -149,7 +158,7 @@ local function BaseSpell(identifier)
     return spell and (spell.base or spellID)
 end
 
--- Spells and action slots ------------------------------------------------------------
+-- Spells ------------------------------------------------------------------------------
 
 C_Spell = {
     GetSpellDescription = function(spellID)
@@ -644,7 +653,7 @@ do
     UIErrorsFrame = errorsFrame
 end
 
--- Spell cooldowns, the cursor and the settings panel -----------------------------------
+-- Spell cooldowns and the cursor ------------------------------------------------------
 
 -- Puts the spell on its own cooldown for `seconds`. Like the client,
 -- SPELL_UPDATE_COOLDOWN fires when it starts and when it ends.

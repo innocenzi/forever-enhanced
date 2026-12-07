@@ -1,6 +1,6 @@
 -- Dungeon maps: the dungeon's map over Blizzard's world map inside an instance, its
 -- floors and boss pins, and Blizzard's map never written into.
--- The fake world (tests/wow.lua): inside an instance, the player's map is a dungeon map
+-- The fake world (tests/client/maps.lua): inside an instance, the player's map is a dungeon map
 -- without art (3), so the world map opens on its zone (1); instance 34 has no map at
 -- all, and the world map opens on Azeroth (947) there.
 

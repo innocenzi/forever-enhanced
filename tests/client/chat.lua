@@ -1,9 +1,21 @@
 -- The fake client's chat: chat windows, filters, bubbles, slash commands.
 -- Loaded by tests/wow.lua (see its header), in the environment of the test's client.
+--
+-- Group chat goes to world.sentChat and incoming chat fires its event, shows a
+-- chat bubble and runs through the registered chat filters
+-- (world:ReceiveChat(event, message, author, info): the message gets the next
+-- line ID, and the filters run once per chat window showing it, like the client;
+-- ChatFrame1 and ChatFrame3 show what players say. Windows that don't agree on a
+-- message are an error. It returns whether the message was hidden). Like the
+-- client, bubbles are reused once hidden, and forbidden to addons while
+-- world.bubblesForbidden (in dungeons and raids).
+--
+-- Slash commands are registered like in the client (SlashCmdList, SLASH_<KEY>n)
+-- and run from world:Chat, which first imports them into hash_SlashCmdList.
 
 local world, client = ...
 
--- Group and chat ----------------------------------------------------------------------------
+-- Chat ----------------------------------------------------------------------------------
 
 LE_PARTY_CATEGORY_HOME = 1
 LE_PARTY_CATEGORY_INSTANCE = 2

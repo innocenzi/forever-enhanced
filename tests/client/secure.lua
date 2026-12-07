@@ -6,27 +6,14 @@ local Region = client.Region
 local templates = client.templates
 local RunSecurely = client.RunSecurely
 
--- Secure frames, action bars and casting ---------------------------------------------------
+-- Secure frames ----------------------------------------------------------------------------
 -- Frames made from secure templates are protected: in combat, insecure code
 -- can't show, hide or set attributes on them, nor change bindings or state
 -- drivers (the client blocks the action). Restricted snippets (secure
 -- handlers) can, and run in a small environment through frame handles.
 --
--- The action bar is world.actionBar: { page (1-6), bonus (0, or the stance's
--- bonus bar, 1 for Stealth), vehicle }. Blizzard's main bar buttons
--- (ActionButton1-12) show slot (page - 1) * 12 + i, or the bonus bar's on page
--- 1; MultiBarBottomLeft shows slots 61-72. world.actions[slot] is the spell ID
--- in a slot. world.bindings maps keys to binding commands; override bindings
--- (world.overrides) take precedence, priority ones first.
---
--- Spells (world.spells, by ID, ranks pointing to their `base`) are cast by name
--- (the client casts the highest rank). A cast fails with UI_ERROR_MESSAGE when
--- the spell isn't usable (world.unusableSpells, world.noPowerSpells, by base
--- ID; world.noPowerRanks, by rank) or during the global cooldown
--- (GLOBAL_COOLDOWN seconds after a cast); spells marked `offGlobalCooldown`
--- neither wait for it nor start it.
--- Like the client, a refused cast reports its error at once. world.casts lists
--- the names cast; world.uiErrors the errors UIErrorsFrame showed.
+-- The state of the action bar, the key bindings and casting starts here, where
+-- protected actions read it: actionbars.lua, input.lua and spells.lua model them.
 
 local GLOBAL_COOLDOWN = 1.5
 local NUM_ACTION_BUTTONS = 12

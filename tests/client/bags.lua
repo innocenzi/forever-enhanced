@@ -1,5 +1,10 @@
 -- The fake client's bags, the cursor and C_Container, Blizzard's bag frames.
 -- Loaded by tests/wow.lua (see its header), in the environment of the test's client.
+--
+-- The world has one bag (ID 0) of BAG_SIZE slots holding item GUID strings
+-- (bags 1 to 5, 5 being the reagent bag, have no slots until a test gives them
+-- a world.bags entry and a world.bagSizes size), a cursor, and a server that
+-- applies sorts on demand and confirms item swaps after SERVER_CONFIRM_SECONDS.
 
 local world, client = ...
 local BAG_SIZE = client.BAG_SIZE
@@ -220,7 +225,7 @@ C_Container = {
     SortAccountBankBags = NoOp,
 }
 
--- Blizzard frames ------------------------------------------------------------------------
+-- Blizzard's bag frames -----------------------------------------------------------------
 
 ContainerFrameCombinedBags = CreateFrame("Frame", "ContainerFrameCombinedBags")
 ContainerFrameCombinedBags:SetSize(400, 300)

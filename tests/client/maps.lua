@@ -1,5 +1,7 @@
 -- The fake client's maps and positions: the map tree, instances, C_Map, super tracking.
 -- Loaded by tests/wow.lua (see its header), in the environment of the test's client.
+--
+-- The player has a position (world.position) and the map pin (world.waypoint).
 
 local world, client = ...
 local RunSecurely = client.RunSecurely

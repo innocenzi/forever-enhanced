@@ -5,7 +5,7 @@ description: Find out what the real game client does. Use when a bug reported in
 
 # Debugging in game
 
-The fake client (`tests/wow.lua`) only models what was measured. When a bug or a design depends on what the real client does: read what the debug addon caught, instrument the addon or probe the game if needed, let the player reproduce it, and read the log from disk once they `/reload`.
+The fake client (`tests/wow.lua` and the files it loads, `tests/client/`) only models what was measured. When a bug or a design depends on what the real client does: read what the debug addon caught, instrument the addon or probe the game if needed, let the player reproduce it, and read the log from disk once they `/reload`.
 
 ## The round trip
 
@@ -115,7 +115,7 @@ What the sample doesn't say:
 - `blocked.other` / `blocked.macro`: another addon's or a macro's blocked action (the game shows the same red message). `blocked.message`: the red message itself, with the stack that showed it (only the first of a burst; `blocked.message.again (xN)` counts the rest).
 - In the `/fedebug` window (not `bun run debug-log`), pipes are doubled (`||cff…`, `||Hitem:…`) so color codes and links stay text: read `||` as `|`.
 
-If the log doesn't settle it, change the logs and probes and hand off again (the same three steps). Once the cause is known, fix it and, when the fake client can express it, add a test that fails without the fix (extend `tests/wow.lua` with the behavior the log showed, faithful to it). Tell the player what to check in game to confirm the fix, if useful.
+If the log doesn't settle it, change the logs and probes and hand off again (the same three steps). Once the cause is known, fix it and, when the fake client can express it, add a test that fails without the fix (extend the fake client's file of that area, `tests/client/<area>.lua`, with the behavior the log showed, faithful to it). Tell the player what to check in game to confirm the fix, if useful.
 
 When measuring rather than fixing: write what was measured, with the build (the log's header), where the code relying on it is documented (its comment, or the `AGENTS.md` that covers it), and leave what wasn't measured marked unmeasured.
 

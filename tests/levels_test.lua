@@ -1,6 +1,6 @@
 -- Zone level ranges: on Blizzard's area label, pointing at zones on a continent, leaving the
 -- client's ranges and other labels alone, and turning it off.
--- The fake world (tests/wow.lua): Eastern Kingdoms (10) with Elwynn Forest (1, rect
+-- The fake world (tests/client/maps.lua): Eastern Kingdoms (10) with Elwynn Forest (1, rect
 -- 0.70-0.80 x 0.55-0.65 on Azeroth's map) and Westfall (5, 0.60-0.70 x 0.55-0.65).
 
 local function Levels()

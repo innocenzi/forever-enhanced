@@ -1,5 +1,14 @@
 -- The fake client's Lua and core helpers, Enum, Constants, the clock, timers, events, secret values.
 -- Loaded by tests/wow.lua (see its header), in the environment of the test's client.
+--
+-- The world has a fake clock (world.now): world:Elapse moves it, running the
+-- timers due, world:RunFrames runs frames as it moves. Work paced by time
+-- (ns:CreateFrameBudget, core/pacing.lua: the encyclopedia index's build and
+-- searches, the Quests tab's catalog) reads debugprofilestop, the fake client's
+-- clock: it moves world.profileTick ms per read (about what as many index entries
+-- cost in game), so pacing is the same on every machine. A test waiting for such
+-- work steps frames (world:NextFrame()). The player is in combat while
+-- world.inCombat (world:EnterCombat, world:LeaveCombat).
 
 local world, client = ...
 
@@ -373,7 +382,7 @@ EventRegistry = {
     end,
 }
 
--- World API for tests ------------------------------------------------------------------------
+-- Events, frames and combat --------------------------------------------------------------
 
 function world:Fire(event, ...)
     if event == "PLAYER_LOGIN" then

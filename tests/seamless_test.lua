@@ -3,7 +3,7 @@
 -- and panning across the world, clicks and map pins, handing Blizzard's map back on a
 -- zone, combat, the icons and the player's arrow on it, the continents' quests on
 -- Blizzard's map, and turning it off.
--- The fake world (tests/wow.lua): Azeroth (947), Eastern Kingdoms (10) with
+-- The fake world (tests/client/maps.lua): Azeroth (947), Eastern Kingdoms (10) with
 -- Westfall (5) west of Elwynn Forest (1) and Stormwind City (6) in it, Kalimdor
 -- (11) with Durotar (2), a dungeon (3). The view and Blizzard's map are as big as
 -- the world's art (1000 x 700): zoom 1 shows it all. Each zone fits the view at zoom

@@ -1,5 +1,11 @@
--- The fake client's Blizzard's action bars and buttons.
+-- The fake client's model of Blizzard's action bars and buttons.
 -- Loaded by tests/wow.lua (see its header), in the environment of the test's client.
+--
+-- The action bar is world.actionBar: { page (1-6), bonus (0, or the stance's
+-- bonus bar, 1 for Stealth), vehicle }. Blizzard's main bar buttons
+-- (ActionButton1-12) show slot (page - 1) * 12 + i, or the bonus bar's on page
+-- 1; MultiBarBottomLeft shows slots 61-72. world.actions[slot] is the spell ID
+-- in a slot.
 
 local world, client = ...
 local NUM_ACTION_BUTTONS = client.NUM_ACTION_BUTTONS

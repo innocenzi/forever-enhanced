@@ -1,5 +1,14 @@
 -- The fake client's units: the target, combo points, health, auras, nameplates, soft interact, layers.
 -- Loaded by tests/wow.lua (see its header), in the environment of the test's client.
+--
+-- The player can target a unit (world.target, a GUID) that may have a
+-- nameplate (world.namePlates). Like Forever, combo points are held per unit
+-- (world.comboPoints, by GUID): a unit keeps its points when the player
+-- targets another or builds points on another. Units have health
+-- (world.health, by GUID), shown on the target frame and their nameplates.
+-- The soft interact target (what the Interact Key would act on) is
+-- world.softInteract, picked from world.nearbyObject while the soft target
+-- CVars allow it.
 
 local world, client = ...
 local StatusBar = client.StatusBar

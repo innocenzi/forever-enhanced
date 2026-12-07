@@ -3,7 +3,7 @@
 -- (Interact With Target on the bobber, Interact With Mouseover otherwise),
 -- and the weapons go back on after the delay or as combat starts. The server
 -- starts the channel and lands equipment changes a moment later (see
--- Equipping and Fishing in tests/wow.lua).
+-- equipping in tests/client/items.lua, fishing in tests/client/spells.lua).
 
 local BINDING = "CLICK ForeverEnhancedFishingButton:LeftButton"
 local MAIN_HAND, OFF_HAND = 16, 17

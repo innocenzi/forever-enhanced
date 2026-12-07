@@ -1,7 +1,7 @@
 -- Ability Swaps: our secure button over Backstab casts Ambush on key down and
 -- Backstab on key up, takes the button's keys only on pages holding a swap,
 -- mutes the cast meant to fail, shows Ambush while it can be cast, and is set
--- up out of combat only (see Secure frames in tests/wow.lua).
+-- up out of combat only (see tests/client/secure.lua).
 
 local BACKSTAB, BACKSTAB_RANK_2, AMBUSH, SINISTER_STRIKE, GARROTE = 53, 2589, 8676, 1752, 703
 local GARROTE_RANK_2 = 8632

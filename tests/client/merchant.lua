@@ -1,5 +1,8 @@
 -- The fake client's the merchant (selling, repairs, junk) and the auction house.
 -- Loaded by tests/wow.lua (see its header), in the environment of the test's client.
+--
+-- At a merchant, the player has world.money and gear to repair for
+-- world.repairCost; sold items are credited after SERVER_CONFIRM_SECONDS.
 
 local world, client = ...
 local BAG_SIZE = client.BAG_SIZE

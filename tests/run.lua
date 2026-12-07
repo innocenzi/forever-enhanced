@@ -1,7 +1,7 @@
 -- Test runner: `bun run test` (or `lua tests/run.lua` from the repo root).
 -- Needs a Lua 5.2+ CLI for per-test environments; the addon code itself stays Lua 5.1.
 --
--- Every test runs on a fresh fake client (tests/wow.lua) with the addon loaded
+-- Every test runs on a fresh fake client (tests/wow.lua, loading tests/client/) with the addon loaded
 -- in TOC order and the player logged in, once per supported locale.
 
 -- The game's table.insert refuses a nil value where this Lua accepts it.

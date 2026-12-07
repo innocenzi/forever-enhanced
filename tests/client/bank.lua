@@ -1,5 +1,9 @@
 -- The fake client's the bank (C_Bank, the bank frames, the saved bank), mail and trade.
 -- Loaded by tests/wow.lua (see its header), in the environment of the test's client.
+--
+-- The character bank is two purchased tabs (containers 6 and 7, of
+-- world.bagSizes slots) out of world.maxBankTabs, with a bag in tab 2's bank bag
+-- slot. Like the client, bank contents only exist while the bank is open.
 
 local world, client = ...
 local BAG_SIZE = client.BAG_SIZE

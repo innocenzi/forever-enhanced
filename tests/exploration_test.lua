@@ -1,6 +1,6 @@
 -- Exploration: the button over the world map, on zones, continents and the world, as the
 -- player explores, on the seamless view's map, and turning it off.
--- The fake world (tests/wow.lua): Azeroth (947), Eastern Kingdoms (10) with Elwynn Forest
+-- The fake world (tests/client/maps.lua): Azeroth (947), Eastern Kingdoms (10) with Elwynn Forest
 -- (1), Westfall (5) and Stormwind City (6, nothing to explore), Kalimdor (11) with
 -- Durotar (2), a dungeon (3). Each map's art is uiMapID * 10.
 

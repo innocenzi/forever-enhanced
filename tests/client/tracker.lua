@@ -1,4 +1,4 @@
--- The fake client's Blizzard's objective tracker: the quest log beside the map, the quest and recipe trackers.
+-- The fake client's model of Blizzard's objective tracker: the quest log beside the map, the quest and recipe trackers.
 -- Loaded by tests/wow.lua (see its header), in the environment of the test's client.
 
 local world, client = ...

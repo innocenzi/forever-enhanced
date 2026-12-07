@@ -2,7 +2,7 @@
 -- nameplate on glowing objects only, categories, reach and usable states,
 -- following the soft target, and combat. The game picks the soft target again
 -- on the next frame after a CVar change, and shows its nameplate the frame
--- after our nameplate CVar opens (see Soft interact in tests/wow.lua).
+-- after our nameplate CVar opens (see Soft interact in tests/client/units.lua).
 
 local TICK_SECONDS = 0.15
 

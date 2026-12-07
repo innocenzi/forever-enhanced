@@ -1,5 +1,8 @@
 -- The fake client's the group, invites, friends, addon messages, who.
 -- Loaded by tests/wow.lua (see its header), in the environment of the test's client.
+--
+-- The player can be in a party and/or an instance group (world.party,
+-- world.instanceGroup).
 
 local world, client = ...
 local SERVER_CONFIRM_SECONDS = client.SERVER_CONFIRM_SECONDS
