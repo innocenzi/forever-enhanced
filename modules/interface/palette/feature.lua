@@ -19,6 +19,9 @@
 -- (the feature's action), one result at a time or all at once. Only the
 -- palette leaves it out: the encyclopedia still lists its entry.
 --
+-- Other features open the palette on one plugin's results with
+-- Palette:OpenPlugin (combat.targeting: Choose mobs, its key with no mob).
+--
 -- Our code never opens Blizzard's windows (they would run tainted): while the
 -- palette is open, an override binding maps Enter to the picked action's key
 -- binding, and the palette lets Enter through to the bindings, so the game
@@ -173,6 +176,17 @@ function Palette:GetPluginPrefix(plugin)
         return plugin.prefix
     end
     return strtrim(prefix)
+end
+
+-- For other features: opens the palette on `plugin`'s results alone (its
+-- prefix typed, the player's, typing going on after it), out of combat, while
+-- the palette and the plugin are on. Returns whether it opened.
+function Palette:OpenPlugin(plugin)
+    if not self:IsActive() or not self:IsPluginOn(plugin) or InCombatLockdown() then
+        return false
+    end
+    self.Window:Open(self:GetPluginPrefix(plugin))
+    return self.Window:IsShown()
 end
 
 -- The key binding's action (Bindings.xml).

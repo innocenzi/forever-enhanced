@@ -295,7 +295,7 @@ local function Result(category, place, distance, score)
         value = ns.L[STRINGS .. "yards"]:format(BreakUpLargeNumbers(math.floor(distance + 0.5))),
         valueColor = ns.EntryRows.SUBTITLE_COLOR,
         score = score,
-        subject = { kind = category.kind, id = place.entry[1] },
+        subject = { kind = category.kind, id = place.entry[1], name = name },
         actions = {
             {
                 id = "pin",

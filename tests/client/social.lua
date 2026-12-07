@@ -19,8 +19,23 @@ world.invites = {}
 world.leftGroups = 0
 world.lfgListed = false
 
+-- world.inRaid: the party is a raid; world.raidAssistant: the player is one
+-- of its assistants (world:SetRaid).
 function IsInRaid()
-    return false
+    return world.inRaid == true
+end
+
+function UnitIsGroupAssistant(unit)
+    return unit == "player" and world.inRaid == true and world.raidAssistant == true
+end
+
+-- The player in a raid (or out of it: `inRaid` false), leading or assisting it or not.
+function world:SetRaid(inRaid, leader, assistant)
+    self.party = inRaid or self.party
+    self.inRaid = inRaid
+    self.groupLeader = leader and "player" or nil
+    self.raidAssistant = assistant
+    self:Fire("GROUP_ROSTER_UPDATE")
 end
 
 function UnitIsGroupLeader(unit)

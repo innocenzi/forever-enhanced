@@ -1,4 +1,4 @@
--- The Bags plugin ("@" by default): the items in the player's bags, one
+-- The Bags plugin ("%" by default): the items in the player's bags, one
 -- result per item (its stacks counted together), found by name, item type,
 -- subtype or equipment slot (ns:MatchesItemSearch), the name's matches
 -- first; each with its icon in its quality's border, its name in its
@@ -205,7 +205,7 @@ end
 ns:AddPalettePlugin(Palette, {
     id = "bags",
     order = 50,
-    prefix = "@",
+    prefix = "%",
     settings = {
         { key = "enter", type = "dropdown", default = "show", options = { "show", "use", "link" } },
     },

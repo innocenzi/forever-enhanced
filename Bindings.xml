@@ -33,4 +33,6 @@
     </Binding>
     <!-- Clicks the secure button of professions.fishing, which casts Fishing. -->
     <Binding name="CLICK ForeverEnhancedFishingButton:LeftButton" category="ADDONS" />
+    <!-- Clicks the secure button of combat.targeting, which targets the mobs looked for. -->
+    <Binding name="CLICK ForeverEnhancedTargetButton:LeftButton" category="ADDONS" />
 </Bindings>

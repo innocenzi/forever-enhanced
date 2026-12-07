@@ -55,6 +55,7 @@ local TEST_FILES = {
     "tests/combat/dots_test.lua",
     "tests/combat/swaps_test.lua",
     "tests/combat/errors_test.lua",
+    "tests/combat/targeting_test.lua",
 
     "tests/chat/spam_test.lua",
 

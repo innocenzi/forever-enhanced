@@ -32,9 +32,17 @@ function UnitGUID(unit)
     return guid
 end
 
--- The player, a party member (name, then surname, like Forever's), or the
--- trade partner ("NPC": name, and realm when not the player's).
+-- Creatures' names by GUID (world:AddUnit, units.lua).
+world.unitNames = {}
+
+-- The player, a party member (name, then surname, like Forever's), the
+-- trade partner ("NPC": name, and realm when not the player's), or a
+-- creature (world.unitNames).
 function UnitName(unit)
+    local guid = (unit == "target" or unit == "mouseover" or unit:match("^nameplate%d+$")) and UnitGUIDOf(unit)
+    if guid and world.unitNames[guid] then
+        return world.unitNames[guid]
+    end
     local partyIndex = unit:match("^party(%d)$")
     if partyIndex then
         local member = world.partyMembers[tonumber(partyIndex)]

@@ -35,7 +35,10 @@
 --                 the results for `query` (folded, the prefix left out; ""
 --                 for no text), in its order, or nil while it isn't ready
 --                 (its data loading). The palette lists them by `score`,
---                 their order kept between equal scores. context.root:
+--                 their order kept between equal scores. context.text:
+--                 the text as typed, unfolded (the prefix left out), for
+--                 what keeps the player's own letters (combat.targeting's
+--                 names); context.root:
 --                 searching for every search; context.settings[key]: its
 --                 own settings' values; context.lastRun[id]: how recently
 --                 each result ran, ids as strings (higher: more recently).
@@ -61,8 +64,10 @@
 --   checked     true or false: a checkbox in place of the value (Options)
 --   disabled    the row grey: what can't be changed now
 --   score       an ns.SEARCH_MATCH value (0 for no text)
---   subject = { kind, id, link }  what it is ("item", "quest"...), for the
---                actions other features add (ns:AddPaletteAction)
+--   subject = { kind, id, link, name }  what it is ("item", "quest"...), for
+--                the actions other features add (ns:AddPaletteAction); name:
+--                an NPC's, in the client's language (combat.targeting's
+--                actions need it)
 --   actions = { action, ... } or GetActions(): the first is Enter's, the
 --                others listed by the palette key
 --   primary     the id of the action Enter runs, put first, when it isn't

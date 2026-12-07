@@ -125,8 +125,11 @@ local emptyStatus, searchedPlugin
 -- character that key typed isn't ours.
 local justOpened = false
 -- The text the palette opened with: a search kept from the last time (the
--- keepSearch setting), else "". And when it was last hidden.
+-- keepSearch setting), selected, else "", or the text it was opened on
+-- (Window:Open's), not selected: typing goes on after it. And when it was
+-- last hidden.
 local openedText = ""
+local openedSelected = true
 local hiddenAt
 -- Enter ran a binding or secure action: the palette closes on the next frame.
 local closing = false
@@ -756,9 +759,11 @@ local function OnTextChanged(self, userInput)
         return
     end
     if justOpened then
-        -- Typed over a kept search, which was selected: back as it was.
+        -- Typed over the text it opened with: back as it was.
         self:SetText(openedText)
-        self:HighlightText()
+        if openedSelected then
+            self:HighlightText()
+        end
     end
     Update()
 end
@@ -904,8 +909,17 @@ function Window:GetSelected()
     return GetSelected()
 end
 
-function Window:Open()
-    if self:IsShown() or InCombatLockdown() then
+-- Opens the palette (`text`: on it, typing going on after it; open already,
+-- its text replaced). Not in combat.
+function Window:Open(text)
+    if InCombatLockdown() or (self:IsShown() and not text) then
+        return
+    end
+    if self:IsShown() then
+        Palette.Actions:Hide()
+        input:SetText(text)
+        Update()
+        self:SyncOverride()
         return
     end
     if not frame then
@@ -913,17 +927,23 @@ function Window:Open()
     end
     self:Close() -- overrides still waiting for a release
     closing = false
-    -- Opened again soon enough, the palette still holds its search, selected:
-    -- typing replaces it.
-    local seconds = Palette.db.keepSearch
-    local keep = seconds > 0 and hiddenAt and GetTime() - hiddenAt <= seconds
-    openedText = keep and input:GetText() or ""
+    if text then
+        openedText, openedSelected = text, false
+    else
+        -- Opened again soon enough, the palette still holds its search,
+        -- selected: typing replaces it.
+        local seconds = Palette.db.keepSearch
+        local keep = seconds > 0 and hiddenAt and GetTime() - hiddenAt <= seconds
+        openedText, openedSelected = keep and input:GetText() or "", true
+    end
     input:SetText(openedText)
     Palette.Search:Reset()
     Update()
     frame:Show()
     input:SetFocus()
-    input:HighlightText()
+    if openedSelected then
+        input:HighlightText()
+    end
     justOpened = true
     C_Timer.After(0, function()
         justOpened = false

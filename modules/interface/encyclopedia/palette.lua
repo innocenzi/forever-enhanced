@@ -9,7 +9,8 @@
 --
 -- Other plugins' items, quests, spells, NPCs and objects (bag items, the quest
 -- log's quests, the spellbook's spells, Nearby's NPCs and mailboxes) get Open
--- in encyclopedia among their actions.
+-- in encyclopedia among their actions. Other features' plugins list NPCs
+-- the way this one does with Encyclopedia:GetNPCResults (combat.targeting).
 
 local _, ns = ...
 
@@ -33,8 +34,9 @@ end
 
 -- It draws itself (Draw): its subtitle, icon and portrait are only what the
 -- palette's list of hidden results shows it with (what kind of entry it is,
--- its kind's icon when it has none of its own, an NPC's face).
-local function Result(entry, record)
+-- its kind's icon when it has none of its own, an NPC's face). `Subtitle`:
+-- see GetNPCResults.
+local function Result(entry, record, Subtitle)
     return {
         id = entry.kind .. "." .. entry.id,
         title = record.name,
@@ -42,10 +44,10 @@ local function Result(entry, record)
         icon = record.icon or Encyclopedia.Kinds:Get(entry.kind).icon,
         portrait = record.displayID,
         score = entry.score,
-        subject = { kind = entry.kind, id = entry.id },
+        subject = { kind = entry.kind, id = entry.id, name = record.name },
         actions = { OpenAction(entry.kind, entry.id, entry.ids) },
         Draw = function(row)
-            Encyclopedia.SearchTab:DrawRow(row, entry)
+            Encyclopedia.SearchTab:DrawRow(row, entry, Subtitle)
         end,
         OnEnter = function(row)
             Encyclopedia.Describe:SetEntryTooltip(row, entry.kind, entry.id)
@@ -90,6 +92,36 @@ ns:AddPalettePlugin(Encyclopedia, {
         return found
     end,
 })
+
+-- For other features' plugins (combat.targeting): the NPCs whose names match
+-- `text`, best first, at most `limit`, as this plugin lists them (drawn as the
+-- Encyclopedia tab lists them, the NPC's name in their subject; with
+-- `Subtitle(subtitle)`, the grey line it returns from the NPC's own, "" for
+-- none); nil while the index builds (this starts it) or the search goes on
+-- over frames: the palette searches again once it's done. None while the
+-- feature is off.
+function Encyclopedia:GetNPCResults(text, limit, Subtitle)
+    if not self:IsActive() then
+        return {}
+    end
+    if not self.Index:IsReady() then
+        self.Index:Build()
+        return nil
+    end
+    local entries = self.Index:Search(text, "npc")
+    if not entries then
+        return nil
+    end
+    local found = {}
+    for index = 1, math.min(#entries, limit) do
+        local entry = entries[index]
+        local record = self.Sources:Get(entry.kind, entry.id)
+        if record and record.name then
+            table.insert(found, Result(entry, record, Subtitle))
+        end
+    end
+    return found
+end
 
 -- Built, or a search done over frames: the palette lists what it finds.
 local function Refresh()

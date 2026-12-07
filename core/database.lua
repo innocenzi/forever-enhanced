@@ -297,6 +297,14 @@ local function Migrate(savedModules, stores)
         end
         encyclopedia.palette = nil
     end
+
+    -- The Bags plugin's prefix went from "@" to "%", Target by name's
+    -- (combat.targeting) taking "@": moved for those left on the old default,
+    -- once (before Target by name's prefix was ever saved).
+    local palette = interface and interface.palette
+    if type(palette) == "table" and palette.targetsPrefix == nil and palette.bagsPrefix == "@" then
+        palette.bagsPrefix = "%"
+    end
 end
 
 -- Brings character data saved by earlier versions up to date.

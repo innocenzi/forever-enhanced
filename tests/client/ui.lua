@@ -246,6 +246,7 @@ UNCHECK_ALL = "Uncheck All"
 RAID_FRAME_SORT_LABEL = "Sort By"
 STATUS = "Status"
 LEVEL = "Level"
+DEAD = "Dead"
 -- Blizzard_Menu's responses a menu entry's callback returns.
 MenuResponse = { Open = 1, Refresh = 2, Close = 3, CloseAll = 4 }
 

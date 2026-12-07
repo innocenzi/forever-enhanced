@@ -5,6 +5,7 @@ local world, client = ...
 local Region = client.Region
 local templates = client.templates
 local RunSecurely = client.RunSecurely
+local TargetByName = client.TargetByName
 
 -- Secure frames ----------------------------------------------------------------------------
 -- Frames made from secure templates are protected: in combat, insecure code
@@ -129,6 +130,7 @@ end
 -- SecureButton_GetModifiedAttribute, without modifiers: "<name>1" for the left
 -- button, "<name>-<button>" for others, then the bare name.
 world.itemUses = {}
+world.macroRuns = {}
 
 local function ButtonAttribute(frame, name, button)
     local suffix = button == "LeftButton" and "1" or "-" .. button
@@ -137,6 +139,27 @@ local function ButtonAttribute(frame, name, button)
         value = frame:GetAttribute(name)
     end
     return value
+end
+
+-- Like Blizzard's /tm (SlashCommands.lua, forever branch): the marker on the
+-- target when its conditions hold; "!8" leaves the unit alone when it has
+-- that marker already (8 again would take it off).
+local function TargetMarker(text)
+    local marker = SecureCmdOptionParse(text)
+    if not marker then
+        return
+    end
+    if marker:find("^!") then
+        marker = tonumber(marker:match("%d+"))
+        if GetRaidTargetIndex("target") == marker then
+            return
+        end
+    else
+        marker = tonumber(marker)
+    end
+    if marker then
+        SetRaidTarget("target", marker)
+    end
 end
 
 local function PerformAction(frame, actionType, button)
@@ -155,6 +178,31 @@ local function PerformAction(frame, actionType, button)
             RunSecurely(function()
                 delegate:Click(button)
             end)
+        end
+    elseif actionType == "macro" then
+        -- Like SECURE_ACTIONS.macro with macrotext (RunMacroText): its lines
+        -- run in order (world.macroRuns: each text run). Only targeting by
+        -- name (units.lua), /cleartarget and /tm are modelled, with their
+        -- conditions (like Blizzard's SlashCommands.lua: the command runs when
+        -- SecureCmdOptionParse gives a value).
+        local text = ButtonAttribute(frame, "macrotext", button)
+        table.insert(world.macroRuns, text)
+        for line in text:gmatch("[^\n]+") do
+            local command, rest = line:match("^(/%S+)%s*(.-)%s*$")
+            if command == "/target" or command == "/targetexact" then
+                local name = SecureCmdOptionParse(rest)
+                if name then
+                    TargetByName(name, command == "/targetexact")
+                end
+            elseif command == "/cleartarget" then
+                if SecureCmdOptionParse(rest) then
+                    world:Target(nil)
+                end
+            elseif command == "/tm" then
+                TargetMarker(rest)
+            else
+                error("unmodelled macro line " .. line)
+            end
         end
     elseif actionType == "item" then
         -- Like SECURE_ACTIONS.item: "bag slot" used (world.itemUses).
@@ -236,11 +284,25 @@ local function ConditionHolds(condition)
         return argument and bar.bonus == argument or (not argument and bar.bonus > 0)
     elseif name == "actionbar" then
         return bar.page == argument
+    elseif name == "harm" then
+        return UnitExists("target") and UnitCanAttack("player", "target")
+    elseif name == "nodead" then
+        return UnitExists("target") and not UnitIsDead("target")
+    elseif name == "dead" then
+        return UnitIsDead("target")
+    elseif name == "exists" then
+        return UnitExists("target")
+    elseif name == "noexists" then
+        return not UnitExists("target")
     end
     error("unmodelled macro condition " .. condition)
 end
 
+-- No text: "", which a command takes as "go" (/cleartarget alone).
 function SecureCmdOptionParse(text)
+    if text:match("^%s*$") then
+        return ""
+    end
     for clause in text:gmatch("[^;]+") do
         local groups, value = clause:match("^%s*(%[.*%])%s*(.-)%s*$")
         if not groups then

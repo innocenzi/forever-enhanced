@@ -188,6 +188,10 @@ modules\combat\errors\feature.lua
 modules\combat\errors\locales.lua
 modules\combat\errors\spells.lua
 modules\combat\errors\editor.lua
+modules\combat\targeting\feature.lua
+modules\combat\targeting\locales.lua
+modules\combat\targeting\button.lua
+modules\combat\targeting\palette.lua
 
 # Chat
 modules\chat\module.lua

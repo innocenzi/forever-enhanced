@@ -22,6 +22,7 @@ This file holds the rules and names the files. A code file's header comment is i
   - Minimap tracking: `modules/professions/tracking/feature.lua`.
   - Layers and group invites: `modules/map/layers/swap.lua`.
   - Unusable equipment in tooltip data, tinting bag icons: `modules/inventory/unusable/usability.lua`, `buttons.lua`.
+  - Targeting by name from a macro, and raid marks (`SetRaidTarget` is protected: only a macro's `/tm` marks): `modules/combat/targeting/button.lua`.
 
 ## Architecture
 

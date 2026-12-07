@@ -1,7 +1,9 @@
--- The fake client's units: the target, combo points, health, auras, nameplates, soft interact, layers.
+-- The fake client's units: the target, targeting by name, raid marks, combo points, health, auras,
+-- nameplates, soft interact, layers.
 -- Loaded by tests/wow.lua (see its header), in the environment of the test's client.
 --
--- The player can target a unit (world.target, a GUID) that may have a
+-- The player can target a unit (world.target, a GUID), or one of the
+-- creatures around (world:AddUnit) by name (macros, secure.lua), that may have a
 -- nameplate (world.namePlates). Like Forever, combo points are held per unit
 -- (world.comboPoints, by GUID): a unit keeps its points when the player
 -- targets another or builds points on another. Units have health
@@ -12,6 +14,7 @@
 
 local world, client = ...
 local StatusBar = client.StatusBar
+local AddonCodeAboveBoundary = client.AddonCodeAboveBoundary
 
 -- Target, combo points and nameplates ---------------------------------------------------
 
@@ -430,6 +433,65 @@ function world:Target(guid)
     self:Fire("PLAYER_TARGET_CHANGED")
 end
 
+-- Targeting by name ----------------------------------------------------------------------
+-- The creatures around the player that /target and /targetexact find
+-- (world:AddUnit), in the order the game would pick them (unmeasured: say
+-- the nearest first); world.hostile[guid]: one the player can attack. Raid
+-- target icons by GUID (world.raidTargets: 1 to 8, 8 the skull).
+
+world.nearbyUnits = {}
+world.hostile = {}
+world.raidTargets = {}
+
+-- A creature named `name` near the player, hostile unless `friendly`; returns its GUID.
+function world:AddUnit(name, friendly)
+    local guid = self:Creature(1, 1)
+    self.unitNames[guid] = name
+    self.hostile[guid] = not friendly
+    table.insert(self.nearbyUnits, guid)
+    return guid
+end
+
+-- Like /target (part of a name, anywhere in it, case aside) and /targetexact
+-- (the whole name, case aside), unmeasured: the first creature found becomes
+-- the target, dead or alive (measured: dead ones too); none found leaves the
+-- target as it is.
+local function TargetByName(text, exact)
+    local wanted = text:lower()
+    for _, guid in ipairs(world.nearbyUnits) do
+        local name = world.unitNames[guid]:lower()
+        if name == wanted or (not exact and name:find(wanted, 1, true)) then
+            world:Target(guid)
+            return
+        end
+    end
+end
+
+function UnitCanAttack(unit, other)
+    assert(unit == "player", "only the player attacking is modelled")
+    local guid = world:Reveal(UnitGUID(other))
+    return guid ~= nil and world.hostile[guid] == true
+end
+
+function GetRaidTargetIndex(unit)
+    local guid = world:Reveal(UnitGUID(unit))
+    return guid and world.raidTargets[guid]
+end
+
+-- Protected on Forever, in and out of combat (measured: ADDON_ACTION_FORBIDDEN
+-- from an addon's code); a macro's /tm sets it (secure.lua). Like the
+-- client's, an icon marks one unit at a time: set on another, it moves.
+function SetRaidTarget(unit, index)
+    assert(not AddonCodeAboveBoundary(), "ADDON_ACTION_FORBIDDEN: SetRaidTarget")
+    local guid = assert(world:Reveal(UnitGUID(unit)), "no unit " .. unit)
+    for other, icon in pairs(world.raidTargets) do
+        if icon == index then
+            world.raidTargets[other] = nil
+        end
+    end
+    world.raidTargets[guid] = index ~= 0 and index or nil
+end
+
 -- Builds or spends points on the target; other units keep theirs.
 function world:SetComboPoints(count)
     assert(self.target, "no target")
@@ -572,3 +634,5 @@ function world:ComboPoints(plate)
     end
     return state, bar
 end
+
+client.TargetByName = TargetByName

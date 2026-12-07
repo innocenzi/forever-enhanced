@@ -56,9 +56,10 @@
 --     showonmap.lua  Show on map: a quest's giver nearest the player
 --     questlog.lua   a quest in progress opened in the game's quest log,
 --                    through the tracker's own header
---   palette.lua   the command palette's Encyclopedia plugin, and Open in
+--   palette.lua   the command palette's Encyclopedia plugin, Open in
 --                 encyclopedia among the actions of other plugins' items and
---                 quests
+--                 quests, and NPCs found for other features' plugins
+--                 (Encyclopedia:GetNPCResults)
 --   menus.lua     "Open in encyclopedia" in the item menu and quests' menus
 --                 (parts "itemMenu" and "questMenu")
 --   quests/       the Quests tab (part "quests"), a slice of its own:

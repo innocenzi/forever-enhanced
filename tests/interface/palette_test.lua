@@ -480,6 +480,22 @@ test("lists a plugin's results alone after its prefix, prepared once, loading un
     expect(not IsOpen(world), "closed")
 end)
 
+test("a plugin gets the text as typed besides the folded one", function(world)
+    local texts = {}
+    AddTestPlugin(world, {
+        Search = function(query, context)
+            table.insert(texts, query .. "|" .. context.text)
+            return {}
+        end,
+    })
+    Open(world)
+    world:Type("$ Défias")
+    equal(texts[#texts], "defias| Défias", "after its prefix, the prefix left out")
+    Reopen(world)
+    world:Type("Défias")
+    equal(texts[#texts], "defias|Défias", "in every search")
+end)
+
 test("a plugin answering late takes the pick, unless the player made it", function(world)
     local ready = false
     AddTestPlugin(world, {
@@ -581,8 +597,13 @@ test("while nothing is typed, the footer names the prefixes of plugins kept out 
     local L, footer = world.L, Palette(world).Footer
     equal(
         footer:GetPrefixes(),
-        "? " .. L["interface.encyclopedia.plugins.encyclopedia"] .. ", # " .. L["interface.palette.plugins.options"],
-        "the encyclopedia's and the options'"
+        "? "
+            .. L["interface.encyclopedia.plugins.encyclopedia"]
+            .. ", @ "
+            .. L["combat.targeting.plugins.targets"]
+            .. ", # "
+            .. L["interface.palette.plugins.options"],
+        "the encyclopedia's, Target by name's and the options'"
     )
     equal((footer:GetTexts()), "", "instead of where the pick comes from")
     world:Type("fps")
@@ -758,6 +779,23 @@ end, {
     end,
 })
 
+test("the Bags plugin's old default prefix moves to %, Target by name's taking @", function(world)
+    equal(world:Setting("interface.palette.bagsPrefix"):GetValue(), "%", "moved")
+    equal(world:Setting("interface.palette.targetsPrefix"):GetValue(), "@", "Target by name's")
+end, {
+    savedVariables = function()
+        return { modules = { interface = { features = { palette = { bagsPrefix = "@" } } } } }
+    end,
+})
+
+test("a Bags prefix of @ chosen once Target by name had its own stays", function(world)
+    equal(world:Setting("interface.palette.bagsPrefix"):GetValue(), "@", "the player's")
+end, {
+    savedVariables = function()
+        return { modules = { interface = { features = { palette = { bagsPrefix = "@", targetsPrefix = "!" } } } } }
+    end,
+})
+
 test("each plugin's options are on the palette's own page, labeled with its title", function(world)
     equal(Palette(world).page.id, "palette", "its own page")
     equal(world:Setting("interface.palette.commands"):GetValue(), "root", "commands in every search")
@@ -766,6 +804,8 @@ test("each plugin's options are on the palette's own page, labeled with its titl
         encyclopedia = { "prefix", "?", "interface.encyclopedia.plugins.encyclopedia" },
         maps = { "root", "*", "interface.palette.plugins.maps" },
         nearby = { "root", "&", "interface.palette.plugins.nearby" },
+        bags = { "root", "%", "interface.palette.plugins.bags" },
+        targets = { "prefix", "@", "combat.targeting.plugins.targets" },
     }
     for id, expected in pairs(plugins) do
         local setting = world:Setting("interface.palette." .. id)
@@ -1383,7 +1423,7 @@ end
 test("the bags plugin finds bag items by name, one result per item", function(world)
     UseBags(world)
     Open(world)
-    world:Type("@")
+    world:Type("%")
     equal(table.concat(Results(world), " "), "bags:2589 bags:6948", "every item, in the bags' order")
     equal(Palette(world).Window:GetRows()[1].Value:GetText(), "27", "its stacks counted together")
     Reopen(world)
@@ -1396,7 +1436,7 @@ test("a bag item on cooldown shows the time left, under its count", function(wor
     world.itemCooldowns[6948] = world.now + 1800
     world.itemCooldowns[2589] = world.now + 90
     Open(world)
-    world:Type("@")
+    world:Type("%")
     local linen, hearth = unpack(Palette(world).Window:GetRows())
     equal(hearth.Value:GetText(), MINUTE_ONELETTER_ABBR:format(30), "in place of a count")
     equal(hearth.Note:GetText(), "", "alone")
@@ -1411,7 +1451,7 @@ test("a bag item on cooldown shows the time left, under its count", function(wor
 
     world.itemCooldowns[6948] = world.now + 1
     Reopen(world)
-    world:Type("@")
+    world:Type("%")
     equal(Palette(world).Window:GetRows()[2].Value:GetText(), "", "the global cooldown isn't shown")
 end)
 
@@ -1449,7 +1489,7 @@ test("Enter shows a bag item in the bags, its slot glowing", function(world)
     UseBags(world)
     world:CloseBags()
     Open(world)
-    world:Type("@hearth")
+    world:Type("%hearth")
     Enter(world)
     equal(Ran(world), "OPENALLBAGS", "the game opens the bags")
     world:OpenBags()
@@ -1459,7 +1499,7 @@ test("Enter shows a bag item in the bags, its slot glowing", function(world)
     equal(Glowing(world), "", "for a few seconds")
 
     world:PressKey(KEY)
-    world:Type("@linen")
+    world:Type("%linen")
     Enter(world)
     equal(Ran(world), "OPENALLBAGS", "the bags open already: not closed")
     equal(Glowing(world), "1", "its first stack glows")
@@ -1470,17 +1510,17 @@ test("Enter uses a bag item or links it, as the player chose", function(world)
     world:Bind("ENTER", "OPENCHAT")
     world:Setting("interface.palette.bagsEnter"):SetValue("use")
     Open(world)
-    world:Type("@hearth")
+    world:Type("%hearth")
     Enter(world)
     equal(world.itemUses[1], "0 3", "used through the secure button, from the key press")
 
     world:Setting("interface.palette.bagsEnter"):SetValue("link")
     world:PressKey(KEY)
-    world:Type("@linen")
+    world:Type("%linen")
     Enter(world)
     equal(world.chatLinks[#world.chatLinks], C_Container.GetContainerItemInfo(0, 1).hyperlink, "linked")
     world:PressKey(KEY)
-    world:Type("@linen")
+    world:Type("%linen")
     world:PressKey(KEY)
     local titles = Palette(world).Actions:GetTitles()
     equal(titles[1], world.L["interface.palette.actions.link"], "Link in chat first")
@@ -1759,7 +1799,7 @@ test("a bag item isn't used while a merchant would buy it instead", function(wor
     world:OpenMerchant()
     world:Setting("interface.palette.bagsEnter"):SetValue("use")
     Open(world)
-    world:Type("@hearth")
+    world:Type("%hearth")
     world:PressKey(KEY)
     local titles = Palette(world).Actions:GetTitles()
     expect(not tContains(titles, world.L["interface.palette.actions.use"]), "no Use")
@@ -1771,7 +1811,7 @@ end)
 test("only plugins that remember fill the recently run commands", function(world)
     UseBags(world)
     Open(world)
-    world:Type("@hearth")
+    world:Type("%hearth")
     Enter(world)
     local recent = Palette(world):GetCharacterStore().recent or {}
     equal(#recent, 0, "a bag item isn't remembered")
@@ -1809,7 +1849,7 @@ test("the footer's prefixes follow a plugin's mode changed while the palette is 
     world:PressKey("BACKSPACE")
     equal(
         Palette(world).Footer:GetPrefixes(),
-        "# " .. world.L["interface.palette.plugins.options"],
+        "@ " .. world.L["combat.targeting.plugins.targets"] .. ", # " .. world.L["interface.palette.plugins.options"],
         "the encyclopedia's prefix gone"
     )
 end)
@@ -1939,7 +1979,7 @@ test("a click uses a bag item through the secure button laid over its row", func
     UseBags(world)
     world:Setting("interface.palette.bagsEnter"):SetValue("use")
     Open(world)
-    world:Type("@hearth")
+    world:Type("%hearth")
     RowOf(world, "bags:6948"):RunScript("OnEnter")
     local overlay = Palette(world).Clicks:GetOverlay()
     expect(overlay, "the secure button over the row")

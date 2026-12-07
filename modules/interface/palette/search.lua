@@ -63,11 +63,13 @@ local function Key(plugin, result)
     return plugin.id .. ":" .. tostring(result.id)
 end
 
--- The plugin's results for folded `query`, by score, or nil while it isn't
--- ready: but those the player hid (hidden.lua), left out before any limit,
--- so the next ones take their place. An error is reported, and finds nothing.
-local function Collect(plugin, query, root)
+-- The plugin's results for folded `query` (`text` as typed), by score, or nil
+-- while it isn't ready: but those the player hid (hidden.lua), left out
+-- before any limit, so the next ones take their place. An error is reported,
+-- and finds nothing.
+local function Collect(plugin, query, text, root)
     local context = {
+        text = text,
         root = root,
         settings = Palette:GetPluginSettings(plugin),
         lastRun = plugin.remember and Palette.Store:GetLastRun(plugin.id) or {},
@@ -134,7 +136,7 @@ end
 local function SearchPlugin(plugin, rest)
     Prepare(plugin)
     local query = ns:FoldSearchText(rest)
-    local results = Collect(plugin, query, false)
+    local results = Collect(plugin, query, rest, false)
     if not results then
         return {}, "loading", plugin
     end
@@ -155,7 +157,7 @@ local function SearchRoot(text)
         local results
         if query ~= "" or plugin.listsWithoutText then
             Prepare(plugin)
-            results = Collect(plugin, query, true)
+            results = Collect(plugin, query, text, true)
         end
         if results and #results > 0 then
             local limit = query == "" and #results or math.min(#results, plugin.rootLimit)
