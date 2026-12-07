@@ -112,7 +112,10 @@ local function Boot(locale, options)
     local env = setmetatable({ TEST_LOCALE = locale }, { __index = _G })
     env._G = env
 
-    local world = Run("tests/wow.lua", env)
+    -- tests/wow.lua loads the fake client's files (tests/client/) through this.
+    local world = Run("tests/wow.lua", env, function(path, ...)
+        return Run(path, env, ...)
+    end)
     local debugNs = {}
     for _, path in ipairs(DEBUG_FILES) do
         Run(path, env, "ForeverEnhancedDebug", debugNs)
