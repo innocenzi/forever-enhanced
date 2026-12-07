@@ -197,6 +197,20 @@ test("a feature names a known page and a free place on it", function(world)
     expect(not ok and message:find("order already taken"), "taken order refused")
 end)
 
+test("looking up a feature that isn't registered fails, naming it", function(world)
+    local ok, message = pcall(world.ns.GetFeature, world.ns, "map", "nowhere")
+    expect(
+        not ok and message:find("unknown feature: map.nowhere", 1, true),
+        "unregistered feature: " .. tostring(message)
+    )
+    ok, message = pcall(world.ns.GetFeature, world.ns, "nowhere", "locking")
+    expect(
+        not ok and message:find("unknown feature: nowhere.locking", 1, true),
+        "unknown module: " .. tostring(message)
+    )
+    equal(Locking(world).id, "locking", "a registered one is found")
+end)
+
 test("a feature without settings is one checkbox at the top of its page", function(world)
     local combat = Page(world, "combat")
     expect(combat, "page")

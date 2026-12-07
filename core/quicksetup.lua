@@ -159,8 +159,8 @@ end
 -- The feature and key a path names, and the key's schema entry (nil for "enabled").
 local function Resolve(path)
     local moduleId, featureId, key = path:match("^([^.]+)%.([^.]+)%.([^.]+)$")
-    local feature = moduleId and ns:GetFeature(moduleId, featureId)
-    assert(feature, "unknown feature in quick setup: " .. path)
+    assert(moduleId, "malformed path in quick setup: " .. path)
+    local feature = ns:GetFeature(moduleId, featureId)
     if key == "enabled" then
         return feature, key
     end

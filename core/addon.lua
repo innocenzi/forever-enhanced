@@ -163,8 +163,16 @@ function ns:RegisterFeature(moduleId, id, definition)
     return feature
 end
 
+-- The feature `<moduleId>.<id>`; errors when it isn't registered yet, so a
+-- file looking up a feature that loads after it fails at load, naming it.
 function ns:GetFeature(moduleId, id)
-    return modules[moduleId].features[id]
+    local module = modules[moduleId]
+    local feature = module and module.features[id]
+    if not feature then
+        local message = "unknown feature: %s.%s (not registered yet: check the TOC order)"
+        error(message:format(tostring(moduleId), tostring(id)), 2)
+    end
+    return feature
 end
 
 function ns:EnumerateModules()
