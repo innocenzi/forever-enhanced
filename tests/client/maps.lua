@@ -375,17 +375,31 @@ end
 -- world.exploredMapTextures[uiMapID]: the explored-area pieces the client lists for the
 -- map, { fileDataIDs, offsetX, offsetY, textureWidth, textureHeight, isShownByMouseOver }.
 world.exploredMapTextures = {}
+-- world.exploredAreas[uiMapID]: the areas the player has explored on the map, where they
+-- lie on it, { areaID, left, right, top, bottom } (normalized, like MAPS' rects).
+world.exploredAreas = {}
 C_MapExplorationInfo = {
     GetExploredMapTextures = function(uiMapID)
         return world.exploredMapTextures[uiMapID] or {}
+    end,
+    -- The explored areas at a point of the map, nil when none (Blizzard's code checks for nil).
+    GetExploredAreaIDsAtPosition = function(uiMapID, position)
+        local x, y = position:GetXY()
+        local areaIDs = {}
+        for _, area in ipairs(world.exploredAreas[uiMapID] or {}) do
+            local areaID, left, right, top, bottom = table.unpack(area)
+            if x >= left and x <= right and y >= top and y <= bottom then
+                table.insert(areaIDs, areaID)
+            end
+        end
+        return #areaIDs > 0 and areaIDs or nil
     end,
 }
 
 -- The world map's own: its quest objectives filter (questPOI), its map pin rule, its
 -- cursor (world.mapCursor), the corpse (world.corpse: mapID -> { x, y }), a map's level
--- range (world.mapLevels: mapID -> { low, high }), the area named at a zone's point
--- (world.areaNames: mapID -> name), and the quest the quest log's hovered entry lights up
--- (world.logHighlight).
+-- range (world.mapLevels: mapID -> { low, high }), and the quest the quest log's hovered
+-- entry lights up (world.logHighlight).
 world.cvars.questpoi = "1"
 world.corpse = {}
 world.mapLevels = {}
@@ -425,8 +439,21 @@ C_Map.GetMapLevels = function(mapID)
 end
 
 MapUtil = {
-    FindBestAreaNameAtMouse = function(mapID)
-        return world.areaNames[mapID]
+    -- Blizzard's (MapUtil.lua): the first explored area at the point with a name, else nil.
+    FindBestAreaNameAtMouse = function(mapID, normalizedCursorX, normalizedCursorY)
+        local exploredAreaIDs = C_MapExplorationInfo.GetExploredAreaIDsAtPosition(
+            mapID,
+            CreateVector2D(normalizedCursorX, normalizedCursorY)
+        )
+        if exploredAreaIDs then
+            for _, areaID in ipairs(exploredAreaIDs) do
+                local name = C_Map.GetAreaInfo(areaID)
+                if name then
+                    return name
+                end
+            end
+        end
+        return nil
     end,
     -- The map the world map opens on (Blizzard's MapUtil): the player's best map, else
     -- the nearest of its parents with art, else the fallback world map.

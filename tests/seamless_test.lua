@@ -1198,9 +1198,19 @@ test("a click during a glide aims from where it's going: a double click goes two
     equal(world.openWorldMapCalls[1] and world.openWorldMapCalls[1].mapID, 5, "on to Westfall, handed back")
 end)
 
+local SENTINEL_HILL = 108
+
+-- Sentinel Hill, explored: a square of Westfall around world point (0.69, 0.6), reaching
+-- 0.05 of the zone's size around it.
+local function ExploreSentinelHill(world)
+    world.areaNames[SENTINEL_HILL] = "Sentinel Hill"
+    local x, y = Seamless().Geometry:FromWorld(5, 0.69, 0.6)
+    world.exploredAreas[5] = { { SENTINEL_HILL, x - 0.05, x + 0.05, y - 0.05, y + 0.05 } }
+end
+
 test("names the map under the cursor with its level range, or the area of a zone zoomed in on", function(world)
     world.mapLevels[5] = { 10, 20 }
-    world.areaNames[5] = "Sentinel Hill"
+    ExploreSentinelHill(world)
     Setup(world)
     Open(world, 1)
     PointAt(world, 0.69, 0.6)
@@ -1219,6 +1229,24 @@ test("names the map under the cursor with its level range, or the area of a zone
     PointAt(world, 0.65, 2)
     world:RunFrames(0.1)
     equal(Label(world), "", "nothing off the view")
+end)
+
+test("names no area over a zone's ground the player hasn't explored", function(world)
+    ExploreSentinelHill(world)
+    Setup(world)
+    Open(world, 1)
+    PointAt(world, 0.69, 0.6)
+    world:RunFrames(0.1)
+    -- In combat, zooming in on a zone keeps the view rather than handing Blizzard's map back.
+    world:EnterCombat()
+    for _ = 1, 6 do
+        world:MapWheel(1)
+    end
+    world:RunFrames(1)
+    equal(Label(world), "Sentinel Hill", "zoomed in on Westfall, over the area explored")
+    PointAt(world, 0.68, 0.6)
+    world:RunFrames(0.1)
+    equal(Label(world), "", "beside it, unexplored")
 end)
 
 test("names the map under the cursor with map.levels' range while it's on", function(world)
