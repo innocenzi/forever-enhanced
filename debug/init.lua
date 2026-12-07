@@ -17,7 +17,7 @@
 -- ForeverEnhancedDebug global and writes to chat. Addon code never
 -- references it, except temporary debugging calls (api.lua's) that are never
 -- committed. tests/run.lua loads it before the addon, and
--- tests/debug_test.lua tests it.
+-- tests/debug/debug_test.lua tests it.
 --
 -- Files, in load order:
 --   init.lua       the namespace (also _G.ForeverEnhancedDebug), shared helpers

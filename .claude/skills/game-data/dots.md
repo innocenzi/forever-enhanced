@@ -2,7 +2,7 @@
 
 - `tools/dots.ts` writes `modules/combat/dots/data.lua`: what the client's data says of the spells in `FOLLOWED` and the marks in `MARKS`. Its header lists what the data holds.
 - `modules/combat/dots/measured.lua` (`DoTs.Measured`) is written by hand: what the server adds in its own code, measured in game. Each value has a comment saying how it was measured, or `Unmeasured:` and why it was chosen.
-- `bun run test` checks that the two agree ("every followed spell has its attack power measured", `tests/dots_test.lua`).
+- `bun run test` checks that the two agree ("every followed spell has its attack power measured", `tests/combat/dots_test.lua`).
 - What addon code can and can't read in combat: `modules/combat/AGENTS.md`.
 
 ## Following a damage over time spell
@@ -14,7 +14,7 @@
    No other spell can use its description: the client includes the player's talents in the totals (Garrote's 338 is its data's 282 with Opportunity's 20%).
 5. `bun run test` fails (`<key>: attack power measured`) until `DoTs.Measured.spells` has `<key> = { attackPower, talentsRaiseBonus }`. `attackPower`: a number, or one per combo point for a finishing move.
 6. Measure it (Measuring, below). Above the entry, write how it was measured, like the existing ones: build, attack power, talent ranks, ticks seen, the arithmetic. Or `Unmeasured:` and why the value was chosen.
-7. Add the measured ticks to the test "matches the ticks measured in game" in `tests/dots_test.lua`.
+7. Add the measured ticks to the test "matches the ticks measured in game" in `tests/combat/dots_test.lua`.
 
 ## Following a mark
 
@@ -27,7 +27,7 @@ A mark is a finishing move that stores part of the damage the player deals its t
 5. `bun run test` fails (`<key>: what it stores measured`) until `DoTs.Measured.marks` has `<key> = { stores = { <spell key> = <times> } }`: how many times the description's share the mark stores of that effect's ticks. Strikes and white swings are stored once. Every key in `stores` must be a followed spell (`FOLLOWED`).
 6. Measure it: the damage it deals when it ends, against what the combat log shows of each hit while it lasts. Write the comment above the entry like Death Mark's.
 7. `DoTs.Measured.swingsLanded` is the share of white swings that land, for every mark: its comment says how it was counted.
-8. Add tests to `tests/dots_test.lua`, like Death Mark's ("Death Mark stores ...").
+8. Add tests to `tests/combat/dots_test.lua`, like Death Mark's ("Death Mark stores ...").
 
 ## Measuring
 
