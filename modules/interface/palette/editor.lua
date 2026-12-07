@@ -187,7 +187,7 @@ local function Create()
         offset = 0
         Refresh()
     end)
-    ns:GetFeature("interface", "windows"):AddWindow(frame)
+    ns:AddMovableWindow(frame)
 end
 
 function Editor:Toggle()

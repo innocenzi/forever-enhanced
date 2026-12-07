@@ -5,9 +5,10 @@
 -- Edit Mode), plus bags. The World Map moves only while windowed: maximized, it
 -- leaves the panel layout (MaximizeUIPanel) until RestoreUIPanelArea, hooked
 -- too, puts it back.
--- Frames are picked up lazily, the first time they are shown. Other features'
--- windows that aren't UI panels (the swaps editor) join through
--- Windows:AddWindow.
+-- Frames are picked up lazily, the first time they are shown. Our own windows
+-- that aren't UI panels (the editors) are recorded in core
+-- (ns:AddMovableWindow, core/windows.lua): every one is picked up on enable,
+-- and one recorded later while the feature is active at once.
 --
 -- Blizzard's panel manager re-anchors every open panel whenever one opens or
 -- closes, ignoring frames the player placed; UpdateContainerFrameAnchors does
@@ -25,10 +26,8 @@ Windows.Tracking = Tracking
 
 local EXCLUDED = { LootFrame = true }
 
--- Per movable frame: "panel", "window" (added by another feature) or "bag".
+-- Per movable frame: "panel", "window" (recorded in core) or "bag".
 local managed = setmetatable({}, { __mode = "k" })
--- Windows added by other features, picked up whenever the feature enables.
-local added = setmetatable({}, { __mode = "k" })
 local hooksInstalled = false
 
 local function GetArea(name, frame)
@@ -125,7 +124,7 @@ function Tracking:Enable()
     if not hooksInstalled then
         InstallHooks()
     end
-    for frame in pairs(added) do
+    for _, frame in ns:EnumerateMovableWindows() do
         Attach(frame, "window")
     end
     for name in pairs(UIPanelWindows) do
@@ -138,11 +137,9 @@ function Tracking:Enable()
     LayOutBags()
 end
 
--- Makes another feature's window movable like the panels: a named frame (its
--- position is saved by name) with a title bar, not shown through ShowUIPanel.
-function Windows:AddWindow(frame)
-    added[frame] = true
-    if self:IsActive() then
+-- A window recorded while active: movable at once.
+ns:OnMovableWindowAdded(function(frame)
+    if Windows:IsActive() then
         Attach(frame, "window")
     end
-end
+end)

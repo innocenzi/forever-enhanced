@@ -290,7 +290,7 @@ local function Create()
     frame:SetScript("OnHide", function()
         adding = {}
     end)
-    ns:GetFeature("interface", "windows"):AddWindow(frame)
+    ns:AddMovableWindow(frame)
 end
 
 function Editor:Toggle()

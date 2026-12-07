@@ -227,7 +227,7 @@ local function Create()
 
     frame.Slots = slots
     frame:SetScript("OnShow", Refresh)
-    ns:GetFeature("interface", "windows"):AddWindow(frame)
+    ns:AddMovableWindow(frame)
 end
 
 function Editor:Toggle()

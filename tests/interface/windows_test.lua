@@ -130,6 +130,23 @@ test("panels of load-on-demand addons and our own are movable", function(world)
     equal(Saved(world, "ForeverEnhancedSavedBankFrame").y, 400, "saved bank position")
 end)
 
+test("our own windows built while it is off move once it is turned on", function(world)
+    world:Setting("interface.windows.enabled"):SetValue(false)
+    local editor = CreateFrame("Frame", "ForeverEnhancedTestEditor", UIParent, "PortraitFrameTemplate")
+    world.ns:AddMovableWindow(editor)
+    expect(not world:HasTitleHandle(editor), "no handle while off")
+
+    world:Setting("interface.windows.enabled"):SetValue(true)
+    expect(world:HasTitleHandle(editor), "handle once on")
+    world:DragTitle(editor, 300, 400)
+    equal(world:Anchor(editor), DROPPED, "dropped")
+    equal(Saved(world, "ForeverEnhancedTestEditor").y, 400, "saved by name")
+
+    local later = CreateFrame("Frame", "ForeverEnhancedTestEditor2", UIParent, "PortraitFrameTemplate")
+    world.ns:AddMovableWindow(later)
+    expect(world:HasTitleHandle(later), "one built while on: at once")
+end)
+
 -- ToggleWorldMap.
 local function OpenMap()
     WorldMapFrame:SetMapID(C_Map.GetBestMapForUnit("player"))

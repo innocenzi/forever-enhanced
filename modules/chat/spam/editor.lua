@@ -209,7 +209,7 @@ local function Create(editor)
     frame:SetScript("OnHide", function()
         frame.Input:SetText("")
     end)
-    ns:GetFeature("interface", "windows"):AddWindow(frame)
+    ns:AddMovableWindow(frame)
 end
 
 local function GetFrame(editor)

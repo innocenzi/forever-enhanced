@@ -30,6 +30,7 @@ core\rows.lua
 core\glow.lua
 core\commands.lua
 core\palette.lua
+core\windows.lua
 core\itembuttons.lua
 core\junk.lua
 core\database.lua
