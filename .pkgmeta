@@ -18,6 +18,7 @@ ignore:
   - cliff.toml
   - debug
   - modules/combat/AGENTS.md
+  - modules/interface/encyclopedia/AGENTS.md
   - node_modules
   - package.json
   - tests
