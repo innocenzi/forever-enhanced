@@ -407,7 +407,6 @@ local function NoOp() end
 -- Cosmetic methods: nothing a test needs to observe.
 for _, name in ipairs({
     "SetAllPoints",
-    "RegisterForClicks",
     "LockHighlight",
     "UnlockHighlight",
     "RegisterForDrag",
@@ -2604,7 +2603,10 @@ local function WatchIndex(questID)
     end
 end
 
-Constants = { QuestWatchConsts = { MAX_QUEST_WATCHES = 25 } }
+Constants = {
+    QuestWatchConsts = { MAX_QUEST_WATCHES = 25 },
+    MacroConsts = { MAX_ACCOUNT_MACROS = 120, MAX_CHARACTER_MACROS = 18 },
+}
 
 -- A quest's classification: the log's quest.classification, else Normal.
 C_QuestInfoSystem = {
@@ -2833,10 +2835,6 @@ C_ChatBubbles = {
         return bubbles
     end,
 }
-
-function GetTime()
-    return world.now
-end
 
 -- world.chatFilters[event] = { filter, ... }, in registration order, without duplicates.
 ChatFrameUtil = {
@@ -3866,13 +3864,6 @@ UiMapPoint = {
 }
 
 MAP_PIN_INVALID_MAP = "Map pins can't be placed on this map."
-
-function IsInInstance()
-    if world.position.instanceID then
-        return true, "party"
-    end
-    return false, "none"
-end
 
 -- World coordinates in yards, in the order of the matching world position
 -- fields (x, y); nothing in an instance, like the client.
@@ -5737,7 +5728,6 @@ end
 world.cvars.questpoi = "1"
 world.corpse = {}
 world.mapLevels = {}
-world.areaNames = {}
 
 function GetCVarBool(name)
     return C_CVar.GetCVar(name) == "1"
@@ -6228,7 +6218,8 @@ QUEST_LOG = "Quest Log"
 SEARCH = "Search"
 
 -- A few UI panels: CharacterFrame (left), CinematicFrame (full screen), LootFrame (Edit Mode).
-for name, area in pairs({ CharacterFrame = "left", CinematicFrame = "full", LootFrame = "left" }) do
+for _, panel in ipairs({ { "CharacterFrame", "left" }, { "CinematicFrame", "full" }, { "LootFrame", "left" } }) do
+    local name, area = panel[1], panel[2]
     local frame = CreateFrame("Frame", name, UIParent, "PortraitFrameTemplate")
     frame.shown = false
     RegisterUIPanel(frame, { area = area })
@@ -7342,7 +7333,6 @@ C_TradeSkillUI = {
     end,
 }
 
-world.recipeNames = {}
 world.trackedRecipes = { [false] = {}, [true] = {} }
 
 -- Blizzard_FrameXMLUtil's ProfessionsUtil: the parts the recipe tracker uses.
@@ -10736,7 +10726,6 @@ local ICON_TYPES = { "Spell", "Item" }
 -- client keeps each tab sorted by name. Indexes: account macros first, then
 -- character macros after MAX_ACCOUNT_MACROS.
 world.macros = { account = {}, character = {} }
-Constants.MacroConsts = { MAX_ACCOUNT_MACROS = 120, MAX_CHARACTER_MACROS = 18 }
 CLICK_BINDING_BUTTON_DISABLED = "Disabled while in click binding mode"
 
 function InClickBindingMode()
