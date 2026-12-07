@@ -25,7 +25,7 @@
 
 local _, ns = ...
 
-local Dungeons = ns:GetFeature("map", "dungeons")
+local Dungeons = ns.Dungeons
 
 local View = {}
 Dungeons.View = View

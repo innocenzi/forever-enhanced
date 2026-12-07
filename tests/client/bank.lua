@@ -239,7 +239,7 @@ function world:SavedBankMenu()
         if frame.template ~= "WowStyle1DropdownTemplate" then
             return false
         end
-        -- (other windows have such dropdowns too: map.dungeons' floors)
+        -- (other windows have such dropdowns too: ns.Dungeons' floors)
         local parent = frame.parent
         while parent and parent ~= ForeverEnhancedSavedBankFrame do
             parent = parent.parent

@@ -15,27 +15,23 @@
 -- The dungeon shown is the one the player is in as the tab shows, else the last
 -- picked (saved per character). The search box narrows the list to the dungeons whose
 -- name holds the text typed, in the client's language or in English, or that players
--- call so (map.dungeons' aliases; a folded section is searched too); Up, Down and
+-- call so (ns.Dungeons' aliases; a folded section is searched too); Up, Down and
 -- Enter work from it (Window:HookSearchBox).
 --
--- The dungeons are map.dungeons' data (its public API, whether or not that feature is
--- on); names, levels and pages are the encyclopedia's.
+-- The dungeons are ns.Dungeons' data (whether or not map.dungeons is on); names,
+-- levels and pages are the encyclopedia's.
 
 local _, ns = ...
 
 local L = ns.L
 local Encyclopedia = ns:GetFeature("interface", "encyclopedia")
+local Dungeons = ns.Dungeons
 local Describe = Encyclopedia.Describe
 local Window = Encyclopedia.Window
 
 -- After the Quests tab, its icon a boss's head.
 local DungeonsTab = { id = "dungeons", order = 3, icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01" }
 Encyclopedia.DungeonsTab = DungeonsTab
-
--- (map.dungeons loads after this file: asked for when used)
-local function Dungeons()
-    return ns:GetFeature("map", "dungeons")
-end
 
 -- The Encyclopedia tab's layout (search.lua): the search box across the pane's top,
 -- the list under it.
@@ -73,19 +69,18 @@ end
 -- Every dungeon ({ id, name, section, search, low, high }), by the level of its bosses
 -- (those without one last), then by name. `search`: its names, folded.
 local function Listed()
-    local dungeons = Dungeons()
     local listed = {}
-    for _, instanceID in ipairs(dungeons:GetInstances()) do
-        local instance = dungeons:GetInstance(instanceID)
+    for _, instanceID in ipairs(Dungeons:GetInstances()) do
+        local instance = Dungeons:GetInstance(instanceID)
         local record = Encyclopedia.Sources:Get("dungeon", instanceID)
-        local name = dungeons:GetName(instanceID) or ""
+        local name = Dungeons:GetName(instanceID) or ""
         table.insert(listed, {
             id = instanceID,
             name = name,
             section = instance.raid and "raid" or "dungeon",
             search = ns:FoldSearchText(name .. " " .. (instance.english or "")),
-            -- (what players call it: map.dungeons' aliases)
-            aliases = dungeons:GetAliases(instanceID),
+            -- (what players call it: ns.Dungeons' aliases)
+            aliases = Dungeons:GetAliases(instanceID),
             low = record and record.minLevel or math.huge,
             high = record and record.maxLevel or math.huge,
         })
@@ -225,14 +220,13 @@ end
 function DungeonsTab:OnShow()
     Refresh(false)
     -- Inside a dungeon, it's the one shown; else the last one picked, the first time.
-    local dungeons = Dungeons()
-    local current = dungeons:GetCurrent()
+    local current = Dungeons:GetCurrent()
     local picked = Window:GetPicked()
-    if current and dungeons:GetInstance(current) then
+    if current and Dungeons:GetInstance(current) then
         if not (picked and picked.kind == "dungeon" and picked.id == current) then
             Window:Pick({ kind = "dungeon", id = current })
         end
-    elseif not picked and dungeons:GetInstance(State().id) then
+    elseif not picked and Dungeons:GetInstance(State().id) then
         Window:Pick({ kind = "dungeon", id = State().id })
     end
 end

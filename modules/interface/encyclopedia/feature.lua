@@ -73,12 +73,12 @@
 --     filters.lua   the filter dropdown's menu
 --     tab.lua       the tab: its pane (the scope, its search box and filter,
 --                   the list), rows, live refresh and the part
---   dungeons/     dungeons and raids, from map.dungeons' data (its public API):
+--   dungeons/     dungeons and raids, from ns.Dungeons' data (map/dungeons/instances.lua):
 --     locales.lua   their strings
 --     source.lua    the "dungeon" kind's source: a dungeon's name, levels,
 --                   bosses and quests
 --     completion.lua  the dungeons completed, from the legacy challenges
---     page.lua      a dungeon's page: its map (map.dungeons' widget)
+--     page.lua      a dungeon's page: its map (ns.Dungeons' widget)
 --     bosses.lua    then its quests, and its bosses with their loot
 --     tab.lua       the Dungeons tab (part "dungeons"): the dungeons and raids
 --                   listed by level, the one picked shown

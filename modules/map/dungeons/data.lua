@@ -16,7 +16,7 @@
 
 local _, ns = ...
 
-local Dungeons = ns:GetFeature("map", "dungeons")
+local Dungeons = ns.Dungeons
 
 Dungeons.Data = {
     -- Shadowfang Keep

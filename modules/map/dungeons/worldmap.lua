@@ -11,10 +11,11 @@
 
 local _, ns = ...
 
-local Dungeons = ns:GetFeature("map", "dungeons")
+local DungeonMaps = ns:GetFeature("map", "dungeons")
+local Dungeons = ns.Dungeons
 
 local WorldMap = {}
-Dungeons.WorldMap = WorldMap
+DungeonMaps.WorldMap = WorldMap
 
 -- Above Blizzard's pins (at most 9000), as map.seamless's view.
 local LEVEL = 9100
@@ -55,14 +56,14 @@ local function LowerControls()
 end
 
 local function Floors()
-    local store = Dungeons:GetCharacterStore()
+    local store = DungeonMaps:GetCharacterStore()
     store.floors = store.floors or {}
     return store.floors
 end
 
 -- The instance whose map belongs over Blizzard's now, or nil.
 local function InstanceToShow()
-    if dismissed or not Dungeons:IsActive() or not WorldMapFrame:IsShown() then
+    if dismissed or not DungeonMaps:IsActive() or not WorldMapFrame:IsShown() then
         return nil
     end
     local instanceID = Dungeons:GetCurrent()
@@ -140,6 +141,7 @@ local function Install()
             Floors()[instanceID] = floor
         end,
         OnBossClick = function(boss)
+            -- (the encyclopedia loads after this file: asked for when clicked)
             ns:GetFeature("interface", "encyclopedia"):Open("npc", boss.npcs[1])
         end,
     })

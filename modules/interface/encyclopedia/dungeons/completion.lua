@@ -7,7 +7,7 @@
 -- same dungeons (ACHIEVEMENTS; which it shows a character isn't known): both are read,
 -- the further along kept.
 --
--- A criterion's NPC is told to its dungeon by map.dungeons' bosses, else by the
+-- A criterion's NPC is told to its dungeon by ns.Dungeons' bosses, else by the
 -- dungeon our database files the NPC under. Two criteria name no NPC (EITHER,
 -- ENCOUNTERS), by their criteria ID and encounter, from the client's Criteria and
 -- CriteriaTree tables (build 1.60.1.71139).
@@ -22,6 +22,7 @@
 local _, ns = ...
 
 local Encyclopedia = ns:GetFeature("interface", "encyclopedia")
+local Dungeons = ns.Dungeons
 
 local Completion = {}
 Encyclopedia.DungeonCompletion = Completion
@@ -38,19 +39,14 @@ local EITHER = {
 -- A dungeon encounter's instance ("Stratholme: Live").
 local ENCOUNTERS = { [478] = STRATHOLME }
 
-local function Dungeons()
-    return ns:GetFeature("map", "dungeons")
-end
-
 local byNPC
 
 -- The instance whose boss the NPC is, else the one it is filed under, or nil.
 local function InstanceOfNPC(npcID)
-    local dungeons = Dungeons()
     if not byNPC then
         byNPC = {}
-        for _, instanceID in ipairs(dungeons:GetInstances()) do
-            for _, boss in ipairs(dungeons:GetInstance(instanceID).bosses) do
+        for _, instanceID in ipairs(Dungeons:GetInstances()) do
+            for _, boss in ipairs(Dungeons:GetInstance(instanceID).bosses) do
                 for _, bossNPC in ipairs(boss.npcs) do
                     byNPC[bossNPC] = instanceID
                 end
@@ -61,7 +57,7 @@ local function InstanceOfNPC(npcID)
         return byNPC[npcID]
     end
     local npc = Encyclopedia.Database:IsAvailable() and Encyclopedia.Sources:Get("npc", npcID)
-    return npc and npc.dungeon and dungeons:GetInstanceByArea(npc.dungeon) or nil
+    return npc and npc.dungeon and Dungeons:GetInstanceByArea(npc.dungeon) or nil
 end
 
 -- The instances a criterion is about: a list, empty when it can't be told.
@@ -108,7 +104,7 @@ end
 
 local function Signature(read)
     local parts = {}
-    for _, instanceID in ipairs(Dungeons():GetInstances()) do
+    for _, instanceID in ipairs(Dungeons:GetInstances()) do
         local count = read[instanceID]
         if count then
             parts[#parts + 1] = instanceID .. ":" .. count[1]
@@ -189,7 +185,7 @@ function Completion:Disable()
     counts = nil
 end
 
--- Our database or map.dungeons' data changed (tests).
+-- Our database or ns.Dungeons' data changed (tests).
 function Completion:Reset()
     counts, byNPC = nil, nil
 end

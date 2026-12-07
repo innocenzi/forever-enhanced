@@ -1,6 +1,6 @@
 -- The encyclopedia's Dungeons tab and dungeon pages: the dungeons and raids listed by
--- level, a dungeon's map (map.dungeons' widget), quests and bosses in order with their
--- loot on its page, from map.dungeons' data; the dungeons completed (the legacy
+-- level, a dungeon's map (ns.Dungeons' widget), quests and bosses in order with their
+-- loot on its page, from ns.Dungeons' data; the dungeons completed (the legacy
 -- challenges); a dungeon found by what players call it.
 
 local DEADMINES, STOCKADE, MOLTEN_CORE, CANYON = 36, 34, 409, 2784
@@ -10,7 +10,7 @@ local function Encyclopedia(world)
 end
 
 local function Dungeons(world)
-    return world.ns:GetFeature("map", "dungeons")
+    return world.ns.Dungeons
 end
 
 local function Tab(world)

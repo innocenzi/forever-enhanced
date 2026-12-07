@@ -1,7 +1,7 @@
--- The "dungeon" kind's source: dungeons and raids, from map.dungeons' data through its
--- public API (which works whether or not that feature is on). An entry's ID is its
--- instance map's (GetInstanceInfo). Its record: its name (its area's, in the client's
--- language), raid, its levels (those the group finder suggests it for, map.dungeons' data;
+-- The "dungeon" kind's source: dungeons and raids, from ns.Dungeons' data
+-- (modules/map/dungeons/instances.lua: whether or not map.dungeons is on). An entry's ID
+-- is its instance map's (GetInstanceInfo). Its record: its name (its area's, in the
+-- client's language), raid, its levels (those the group finder suggests it for, the data;
 -- else its bosses', from their own records, a skull's level counting for nothing), its
 -- displayID (its last boss's with a face: the dungeon's icon is that boss's portrait, as an
 -- NPC's), its spawns (its entrances in the world, as an NPC's spawns: its page's Entrance
@@ -13,22 +13,17 @@
 local _, ns = ...
 
 local Encyclopedia = ns:GetFeature("interface", "encyclopedia")
-
--- (map.dungeons loads after this file: asked for when used)
-local function Dungeons()
-    return ns:GetFeature("map", "dungeons")
-end
+local Dungeons = ns.Dungeons
 
 local Source = { id = "dungeons", priority = 30, kinds = { dungeon = true } }
 Encyclopedia.DungeonSource = Source
 
 function Source:ForEachName(_, callback)
-    local dungeons = Dungeons()
-    for _, instanceID in ipairs(dungeons:GetInstances()) do
+    for _, instanceID in ipairs(Dungeons:GetInstances()) do
         -- (found by its English names in every language, as commands are)
-        local name, english = dungeons:GetName(instanceID), dungeons:GetInstance(instanceID).english
+        local name, english = Dungeons:GetName(instanceID), Dungeons:GetInstance(instanceID).english
         -- (and first, by what players call it)
-        local keywords = dungeons:GetAliases(instanceID)
+        local keywords = Dungeons:GetAliases(instanceID)
         callback(instanceID, name, english ~= name and english or nil, nil, nil, #keywords > 0 and keywords or nil)
     end
 end
@@ -50,13 +45,12 @@ local function Entrances(instance)
 end
 
 function Source:Get(_, instanceID)
-    local dungeons = Dungeons()
-    local instance = dungeons:GetInstance(instanceID)
+    local instance = Dungeons:GetInstance(instanceID)
     if not instance then
         return nil
     end
     local record = {
-        name = dungeons:GetName(instanceID),
+        name = Dungeons:GetName(instanceID),
         raid = instance.raid == true,
         spawns = Entrances(instance),
         links = { bosses = {}, quests = {} },
@@ -127,7 +121,7 @@ end
 -- database lacks the quality of some of Forever's own items, and the client tells it only
 -- once it has the item's data: the page asks for it, and lists them then.
 function Source:GetLoot(instanceID)
-    local instance = Dungeons():GetInstance(instanceID)
+    local instance = Dungeons:GetInstance(instanceID)
     local drops, droppers, firstSeen = {}, {}, {}
     local unknown, isUnknown = {}, {}
     for _, boss in ipairs(instance and instance.bosses or {}) do

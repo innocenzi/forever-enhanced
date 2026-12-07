@@ -6,8 +6,9 @@
 
 local DEADMINES, STOCKADE, NO_MAP = 36, 34, 99
 
+-- The dungeons' data and map widget (ns.Dungeons, whether or not the feature is on).
 local function Dungeons()
-    return ForeverEnhanced:GetFeature("map", "dungeons")
+    return ForeverEnhanced.Dungeons
 end
 
 -- Two instances with a map (one of two floors, one of one) and one without.
@@ -46,7 +47,7 @@ local function UseData(world)
 end
 
 local function Frame()
-    return Dungeons().WorldMap:GetFrame()
+    return ForeverEnhanced:GetFeature("map", "dungeons").WorldMap:GetFrame()
 end
 
 local function Shown()

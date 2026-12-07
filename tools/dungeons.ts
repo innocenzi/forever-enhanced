@@ -595,7 +595,7 @@ export function renderLua(instances: Instance[], names: Map<number, [string, str
         "",
         "local _, ns = ...",
         "",
-        'local Dungeons = ns:GetFeature("map", "dungeons")',
+        "local Dungeons = ns.Dungeons",
         "",
         "Dungeons.Data = {",
     ];
