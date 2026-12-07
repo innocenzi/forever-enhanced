@@ -68,6 +68,7 @@ local TEST_FILES = {
     "tests/interface/encyclopedia/encyclopedia_test.lua",
     "tests/interface/encyclopedia/quests_test.lua",
     "tests/interface/encyclopedia/dungeons_test.lua",
+    "tests/interface/encyclopedia/pets_test.lua",
 
     "tests/map/levels_test.lua",
     "tests/map/seamless_test.lua",

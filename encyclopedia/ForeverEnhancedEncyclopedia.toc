@@ -17,4 +17,5 @@ npcs.lua
 quests.lua
 objects.lua
 spells.lua
+pets.lua
 names.frFR.lua

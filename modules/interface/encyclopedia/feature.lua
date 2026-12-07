@@ -83,6 +83,12 @@
 --     bosses.lua    then its quests, and its bosses with their loot
 --     tab.lua       the Dungeons tab (part "dungeons"): the dungeons and raids
 --                   listed by level, the one picked shown
+--   pets/         hunter pets, from our database's PETS, PETSPELLS and FAMILIES:
+--     locales.lua   their strings
+--     data.lua      the tameable beasts, the pet spells and the families, read once
+--     source.lua    what a tameable beast's page and a pet ability's page gain: what
+--                   the beast teaches, its family's abilities and diet, the beasts
+--                   to tame for a rank, the families learning it
 
 local _, ns = ...
 

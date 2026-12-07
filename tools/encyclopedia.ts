@@ -158,6 +158,13 @@
 // they open (unlocks: those listing them as previous or previousAny, and their next), for
 // quest chains.
 //
+// Hunter pets (encyclopedia/pets.ts): the beasts a hunter tames (the server's flag in EG Link's
+// creature_details, else CMaNGOS's; a beast of a pet family that neither knows), the abilities
+// each teaches (CMaNGOS's PetSpellDataId, through Classic Era's client's CreatureSpellData),
+// each pet spell's copy the hunter knows it by (Beast Training's) and the beasts teaching it, and
+// the families: their diet and abilities (Forever's CreatureFamily and SkillLineAbility), their
+// health, armor and damage (CMaNGOS's pet_familystats).
+//
 // Wowhead's Forever pages, read beforehand into the committed dataset tools/data/wowhead
 // (tools/wowhead/dataset.ts, with Wowhead's permission), fill what EG Link doesn't cover yet
 // (the run says how many values are Wowhead's alone; measured at EGLINK_COMMIT):
@@ -190,6 +197,7 @@ import { CMANGOS_COMMIT, dump as cmangosDump, sqlTables } from "./cmangos";
 import { DUNGEONJOURNAL_VERSION, type JournalBoss, journalBosses } from "./dungeonjournal";
 import { EGLINK_NOTICE, EGLINK_SOURCE, type EgLink, loadEgLink, type Quest as EgQuest } from "./eglink";
 import { type Counts, count, listOf, sorted } from "./encyclopedia/lists";
+import { collectPets, type PetCandidate, type PetRows, type PetTables } from "./encyclopedia/pets";
 import {
     keepClassicChances,
     Loot,
@@ -517,7 +525,8 @@ type Dump = {
 };
 
 /** The client's DB2 tables, as CSV (but those spells.ts reads too, parsed), and Classic Era's teaching spells. */
-type Tables = SpellTables & {
+type Tables = SpellTables &
+    PetTables & {
     item: string;
     itemSparse: string;
     itemSparseFrFR: string;
@@ -559,6 +568,7 @@ const CMANGOS_TABLES = [
     "npc_vendor",
     "npc_vendor_template",
     "quest_template",
+    "pet_familystats",
 ] as const;
 
 /** How CMaNGOS has a vendor sell an item: in limited stock (maxcount), under a condition (an event's). */
@@ -572,6 +582,8 @@ class Cmangos {
     readonly quests: Map<number, Row>;
     /** What trainers teach and quests reward (encyclopedia/spells.ts). */
     readonly spellRows: SpellRows;
+    /** What families are like and beasts teach (encyclopedia/pets.ts). */
+    readonly petRows: PetRows;
     private readonly loot: Loot;
     /** What each vendor sells (npc_vendor, and npc_vendor_template through VendorTemplateId), by NPC, then item. */
     private readonly vendors = new Map<number, Map<number, VendorItem>>();
@@ -588,6 +600,7 @@ class Cmangos {
             creatures: this.creatures,
             quests: tables.quest_template,
         };
+        this.petRows = { creatures: this.creatures, familyStats: tables.pet_familystats };
         const vendorRows = (rows: Row[]) => {
             const byEntry = new Map<number, Map<number, VendorItem>>();
             for (const row of rows) {
@@ -2342,6 +2355,35 @@ type CreatureFields = {
  *     273), or one outside CMaNGOS's at a level between. A range half seen otherwise gives none:
  *     the format's two values are the health at each end of the level range.
  */
+/** EG Link's creature_details flag (first word) marking a tameable beast. */
+const TAMEABLE_FLAG = 0x1;
+
+/**
+ * What kind of creature an NPC is, the server's word first: EG Link's creature_details, else
+ * CMaNGOS's creature_template. `tameable`: the flag of whichever knows it (CreatureTypeFlags'
+ * first bit, the same in both), with where it came from; undefined when neither does.
+ */
+function creatureKind(
+    ctx: Context,
+    id: number,
+): { type?: number; family?: number; tameable?: { value: boolean; from: string } } {
+    const details = ctx.eglink.creatureDetails.get(id);
+    if (details) {
+        const value = ((details.flags[0] ?? 0) & TAMEABLE_FLAG) !== 0;
+        return { type: details.type || undefined, family: details.family || undefined, tameable: { value, from: "EG Link" } };
+    }
+    const creature = ctx.cmangos.creatures.get(id);
+    if (!creature) {
+        return {};
+    }
+    const value = (Number(creature.CreatureTypeFlags) & TAMEABLE_FLAG) !== 0;
+    return {
+        type: Number(creature.CreatureType) || undefined,
+        family: Number(creature.Family) || undefined,
+        tameable: { value, from: "CMaNGOS" },
+    };
+}
+
 function creatureFields(ctx: Context, id: number, npc: Npc, displays: Set<number>): CreatureFields {
     const details = ctx.eglink.creatureDetails.get(id);
     const creature = ctx.cmangos.creatures.get(id);
@@ -2362,8 +2404,9 @@ function creatureFields(ctx: Context, id: number, npc: Npc, displays: Set<number
 
     const classicType = Number(creature?.CreatureType) || undefined;
     const classicFamily = Number(creature?.Family) || undefined;
-    fields.type = details ? details.type || undefined : classicType;
-    fields.family = details ? details.family || undefined : classicFamily;
+    const kind = creatureKind(ctx, id);
+    fields.type = kind.type;
+    fields.family = kind.family;
     source("type", fields.type, details ? "from EG Link" : "from CMaNGOS");
     source("family", fields.family, details ? "from EG Link" : "from CMaNGOS");
     if (details && creature && fields.type !== classicType) {
@@ -3048,6 +3091,8 @@ type Output = {
     /** The Dungeon Journal's bosses read, and those left out. */
     journal: Counts;
     spells: Counts;
+    /** The tameable beasts, by where that is known from, and the pet spells. */
+    pets: Counts;
     /** The quests with each tag and requirement. */
     quests: Counts;
     /** The quests EG Link revived, and those QuestieDB lacks it saw given and ended (reviveQuests). */
@@ -3133,6 +3178,15 @@ function generate(
     const sortNames = questSorts(tables);
     const questsOut = questLines(ctx, kept, relations, places, sortNames, spells);
     const spellsOut = spellLines(spells);
+    // Hunter pets (encyclopedia/pets.ts).
+    const petCandidates: PetCandidate[] = [];
+    for (const [id, npc] of entries(ctx.dump.npcs)) {
+        if (kept.npcs.has(id)) {
+            const { type, family, tameable } = creatureKind(ctx, id);
+            petCandidates.push({ id, minLevel: npc.minLevel ?? 0, type: type ?? 0, family: family ?? 0, tameable });
+        }
+    }
+    const petsOut = collectPets(tables, cmangos.petRows, petCandidates, spells.spells);
     const objectsOut = objectLines(ctx, kept, relations, places.objects);
     // The spell foci the objects are: their names and the professions needing them.
     const usedFoci = sorted(
@@ -3180,6 +3234,14 @@ function generate(
                 ["SKILLS", spellsOut.skillLines.join("\n")],
             ]),
         ],
+        [
+            "pets.lua",
+            renderFile(header, [
+                ["PETS", petsOut.pets.map(record).join("\n")],
+                ["PETSPELLS", petsOut.petSpells.map(record).join("\n")],
+                ["FAMILIES", petsOut.families.map(record).join("\n")],
+            ]),
+        ],
         ["names.frFR.lua", renderFile(header, [["NAMES", names.join("\n")]], "frFR")],
     ]);
     const counts = {
@@ -3189,6 +3251,9 @@ function generate(
         objects: objectsOut.length,
         spells: spellsOut.lines.length,
         "skill lines": spellsOut.skillLines.length,
+        "tameable beasts": petsOut.pets.length,
+        "pet spells": petsOut.petSpells.length,
+        "pet families": petsOut.families.length,
         "spell foci": fociLines.length,
         "quest categories": sortLines.length,
         "frFR names": names.length,
@@ -3210,6 +3275,7 @@ function generate(
         rewards,
         journal: journalCounts,
         spells: spells.counts,
+        pets: petsOut.counts,
         quests: questsOut.counted,
         revived,
         unplaced: ctx.zones.unplaced,
@@ -3350,6 +3416,8 @@ if (import.meta.main) {
         itemEffect: await load("ItemEffect"),
         itemXItemEffect: await load("ItemXItemEffect"),
         classicSpellEffect: await table(cacheDir, "SpellEffect", CLASSIC_ERA_BUILD, refresh),
+        creatureFamily: await load("CreatureFamily"),
+        classicCreatureSpellData: await table(cacheDir, "CreatureSpellData", CLASSIC_ERA_BUILD, refresh),
     };
     const lua = luaInterpreter(repoRoot);
     const dump = await dumpQuestieDB(repoRoot, lua, refresh);
@@ -3417,7 +3485,7 @@ if (import.meta.main) {
         header,
     );
     const { files, counts, dropped, chances, qualities, fishing, faces, creatures, sales, objectTypes } = output;
-    const { itemNames, rewards, spells, quests, revived, unplaced, journal: journalCounts, measured } = output;
+    const { itemNames, rewards, spells, pets, quests, revived, unplaced, journal: journalCounts, measured } = output;
 
     const outputDir = path.join(repoRoot, OUTPUT);
     await mkdir(outputDir, { recursive: true });
@@ -3443,6 +3511,7 @@ if (import.meta.main) {
     console.log(`qualities outside ItemSparse: ${JSON.stringify(qualities)}`);
     console.log(`Dungeon Journal ${DUNGEONJOURNAL_VERSION}: ${JSON.stringify(journalCounts)}, shared loot of unknown bosses: ${journal.unknownShared}`);
     console.log(`spells: ${JSON.stringify(spells)}`);
+    console.log(`hunter pets: ${JSON.stringify(pets)}`);
     console.log(`quests' tags and requirements: ${JSON.stringify(quests)}`);
     const { revived: revivedQuests, unknown } = revived;
     console.log(`EG Link's quests: revived ${revivedQuests}; QuestieDB lacks, given and ended ${unknown} (left out)`);

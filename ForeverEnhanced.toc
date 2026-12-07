@@ -301,6 +301,7 @@ modules\interface\encyclopedia\feature.lua
 modules\interface\encyclopedia\locales.lua
 modules\interface\encyclopedia\quests\locales.lua
 modules\interface\encyclopedia\dungeons\locales.lua
+modules\interface\encyclopedia\pets\locales.lua
 modules\interface\encyclopedia\kinds.lua
 modules\interface\encyclopedia\sources.lua
 modules\interface\encyclopedia\client.lua
@@ -339,5 +340,7 @@ modules\interface\encyclopedia\dungeons\completion.lua
 modules\interface\encyclopedia\dungeons\page.lua
 modules\interface\encyclopedia\dungeons\bosses.lua
 modules\interface\encyclopedia\dungeons\tab.lua
+modules\interface\encyclopedia\pets\data.lua
+modules\interface\encyclopedia\pets\source.lua
 modules\interface\encyclopedia\palette.lua
 modules\interface\encyclopedia\menus.lua

@@ -405,6 +405,31 @@ function Describe:GetCreatureType(record)
     return typeName or (family and family.name)
 end
 
+-- What a tameable beast eats once a pet, its family's diet ("Meat, Fish"); nil for
+-- another NPC, or a beast of a family unknown.
+function Describe:GetDiet(record)
+    local family = record.tameable and Encyclopedia.PetData:GetFamily(record.petFamily or record.family)
+    local foods = {}
+    for index, food in ipairs(family and family.foods or {}) do
+        foods[index] = L["interface.encyclopedia.pets.food." .. food]
+    end
+    return #foods > 0 and table.concat(foods, ", ") or nil
+end
+
+-- The pet families learning a pet's ability, by name ("Bear, Cat, Raptor"); nil for
+-- another spell.
+function Describe:GetPetFamilies(record)
+    local names = {}
+    for _, familyID in ipairs(record.petFamilies or {}) do
+        local family = C_CreatureInfo.GetCreatureFamilyInfo(familyID)
+        if family and family.name then
+            names[#names + 1] = family.name
+        end
+    end
+    table.sort(names)
+    return #names > 0 and table.concat(names, ", ") or nil
+end
+
 -- Friendly or hostile to the player's faction, and its color.
 function Describe:GetReaction(record)
     local faction = UnitFactionGroup("player")

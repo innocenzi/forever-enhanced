@@ -110,13 +110,16 @@ local SECTIONS = {
         "starts",
         "teaches",
     },
-    npc = { "drops", "sells", "teaches", "starts", "ends" },
+    -- A tameable beast first what a hunter looks it up for (pets/source.lua): the pet
+    -- abilities it teaches once tamed, then those its family learns.
+    npc = { "tamedAbilities", "familyAbilities", "drops", "sells", "teaches", "starts", "ends" },
     -- The body draws its rewards, the spells they teach, then its chain
     -- (chain.lua, from its previous, previousAny, next and unlocks links).
     quest = { "rewardSpells", "startedBy", "endedBy", "requires", "rewards" },
     object = { "contains", "starts", "ends" },
-    -- taughtBy: trainers (NPCs) and the items teaching it, in one list.
-    spell = { "ranks", "creates", "reagents", "taughtBy", "rewardFrom" },
+    -- taughtBy: trainers (NPCs) and the items teaching it, in one list. tamedFrom: the
+    -- beasts a hunter tames to learn a pet's ability (pets/source.lua).
+    spell = { "ranks", "creates", "reagents", "taughtBy", "tamedFrom", "rewardFrom" },
     -- Its bosses in the order they're met, then its quests by level.
     dungeon = { "bosses", "quests" },
 }

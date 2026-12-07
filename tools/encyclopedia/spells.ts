@@ -215,6 +215,11 @@ function spellEffects(rows: Row[]) {
     return { learned, creates };
 }
 
+/** From a SpellEffect table: spell -> the spells it teaches (LEARN_SPELL). */
+export function taughtSpells(rows: Row[]): Map<number, number[]> {
+    return spellEffects(rows).learned;
+}
+
 type Candidate = { line: number; classMask: number; skillRank: number; learnable: boolean; crafted: boolean };
 
 export function collectSpells(

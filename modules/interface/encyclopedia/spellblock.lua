@@ -89,10 +89,13 @@ function SpellBlock:Draw(layout, record)
     end
     DrawLines(layout, record)
     local status, statusColor = Describe:GetSpellStatus(record)
+    -- A pet's ability is every family's learning it, not the one skill line it is filed under.
+    local families = Describe:GetPetFamilies(record)
     layout:Facts({
         { label = L["interface.encyclopedia.facts.status"], value = status, color = statusColor },
         { label = L["interface.encyclopedia.facts.class"], value = Describe:GetClasses(record) },
-        { label = L["interface.encyclopedia.facts.skillLine"], value = Describe:GetSkillLine(record) },
+        { label = L["interface.encyclopedia.facts.petFamilies"], value = families },
+        { label = L["interface.encyclopedia.facts.skillLine"], value = not families and Describe:GetSkillLine(record) },
         { label = L["interface.encyclopedia.facts.requiredLevel"], value = (Describe:GetRequiredLevel(record)) },
         { label = L["interface.encyclopedia.facts.trainingCost"], value = Describe:GetMoney(TrainingCost(record)) },
     })
