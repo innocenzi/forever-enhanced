@@ -27,7 +27,7 @@ local _, ns = ...
 local CHAT_OPTIONS = { "say", "channels", "whispers", "emotes" }
 
 local Spam = ns:RegisterFeature("chat", "spam", {
-    page = "chat",
+    page = "social",
     order = 1,
     settings = {
         { key = "chats", type = "multiselect", default = { say = true, channels = true }, options = CHAT_OPTIONS },

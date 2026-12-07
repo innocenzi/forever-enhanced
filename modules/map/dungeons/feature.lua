@@ -19,7 +19,7 @@ local _, ns = ...
 
 local DungeonMaps = ns:RegisterFeature("map", "dungeons", {
     page = "map",
-    order = 7,
+    order = 5,
 })
 
 function DungeonMaps:OnEnable()

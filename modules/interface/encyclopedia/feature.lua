@@ -93,7 +93,7 @@ local DUNGEONS_BINDING = "FOREVERENHANCED_ENCYCLOPEDIA_DUNGEONS"
 
 local Encyclopedia = ns:RegisterFeature("interface", "encyclopedia", {
     page = "interface",
-    order = 4,
+    order = 3,
     settings = {
         { key = "key", type = "binding", binding = BINDING },
         { key = "quests", type = "toggle", default = true },

@@ -44,8 +44,8 @@ end
 table.insert(settings, { key = "icon", type = "toggle", default = true })
 
 local ObjectGlow = ns:RegisterFeature("interface", "glow", {
-    page = "professions",
-    order = 5,
+    page = "around",
+    order = 3,
     -- It changes the game's targeting (see above): the player opts in.
     enabledByDefault = false,
     settings = settings,

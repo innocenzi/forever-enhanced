@@ -11,7 +11,7 @@
 local _, ns = ...
 
 local Ranks = ns:RegisterFeature("combat", "ranks", {
-    page = "combat",
+    page = "actionbars",
     order = 1,
 })
 

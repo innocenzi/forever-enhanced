@@ -33,7 +33,7 @@ local _, ns = ...
 
 local DoTs = ns:RegisterFeature("combat", "dots", {
     page = "combat",
-    order = 4,
+    order = 3,
     settings = {
         { key = "share", type = "toggle", default = true },
     },

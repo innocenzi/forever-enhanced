@@ -19,7 +19,7 @@ local _, ns = ...
 
 local Errors = ns:RegisterFeature("combat", "errors", {
     page = "combat",
-    order = 2,
+    order = 1,
     -- Errors tell the player why an action failed: the player opts in.
     enabledByDefault = false,
     settings = {

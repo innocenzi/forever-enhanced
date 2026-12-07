@@ -46,8 +46,8 @@ local DEFAULTS = {
 }
 
 local Swaps = ns:RegisterFeature("combat", "swaps", {
-    page = "combat",
-    order = 6,
+    page = "actionbars",
+    order = 3,
     -- It takes over the keys of the buttons it swaps: the player opts in.
     enabledByDefault = false,
     action = "edit",

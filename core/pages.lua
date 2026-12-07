@@ -15,10 +15,12 @@ ns.PAGES = {
     "bank",
     "trading",
     "quests",
+    "around",
     "map",
     "professions",
     "combat",
-    "chat",
+    "actionbars",
+    "social",
     "interface",
     "palette",
 }

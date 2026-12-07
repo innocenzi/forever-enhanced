@@ -23,8 +23,8 @@
 local _, ns = ...
 
 local Food = ns:RegisterFeature("inventory", "food", {
-    page = "combat",
-    order = 5,
+    page = "actionbars",
+    order = 2,
     enabledByDefault = false,
     settings = {
         {

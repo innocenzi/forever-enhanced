@@ -28,8 +28,8 @@ local _, ns = ...
 local BINDING = "FOREVERENHANCED_SWAPLAYER"
 
 local Layers = ns:RegisterFeature("map", "layers", {
-    page = "map",
-    order = 6,
+    page = "social",
+    order = 2,
     settings = {
         { key = "key", type = "binding", binding = BINDING },
         { key = "accept", type = "toggle", default = true },

@@ -32,8 +32,8 @@
 local _, ns = ...
 
 local Tracking = ns:RegisterFeature("professions", "tracking", {
-    page = "professions",
-    order = 6,
+    page = "around",
+    order = 2,
 })
 
 -- Turning tracking back on is tried this often, this many times at most.

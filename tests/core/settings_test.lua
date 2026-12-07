@@ -145,12 +145,12 @@ end)
 test("a text setting uses our text row and takes its default from the locale", function(world)
     local setting = world:Setting("quests.announce.template")
     local row
-    for _, initializer in ipairs(Page(world, "quests").items) do
+    for _, initializer in ipairs(Page(world, "social").items) do
         if initializer.setting == setting then
             row = initializer
         end
     end
-    expect(row, "text row registered on the quests page")
+    expect(row, "text row registered on the social page")
     equal(row.template, "ForeverEnhancedSettingsTextControlTemplate", "row template")
     equal(row.tooltip, world.L["quests.announce.template.tooltip"], "tooltip")
     expect(not row.predicate(), "greyed out with its feature off by default")
@@ -174,10 +174,10 @@ test("every page shows the features that name it, whatever their module", functi
         expect(#features > 0, page .. " shows features")
     end
 
-    local _, combat = Page(world, "combat")
-    expect(tContains(combat, "inventory.food"), "a feature shows on its page, not its module's")
-    local _, professions = Page(world, "professions")
-    expect(tContains(professions, "interface.glow"), "the nearest object's glow with the professions")
+    local _, actionBars = Page(world, "actionbars")
+    expect(tContains(actionBars, "inventory.food"), "a feature shows on its page, not its module's")
+    local _, around = Page(world, "around")
+    expect(tContains(around, "interface.glow"), "the nearest object's glow around you")
 
     local shown = 0
     for _, page in ipairs(world.ns.PAGES) do
@@ -212,19 +212,23 @@ test("looking up a feature that isn't registered fails, naming it", function(wor
 end)
 
 test("a feature without settings is one checkbox at the top of its page", function(world)
-    local combat = Page(world, "combat")
-    expect(combat, "page")
+    local actionBars = Page(world, "actionbars")
+    expect(actionBars, "page")
 
-    local ranks = combat.items[1]
+    local ranks = actionBars.items[1]
     equal(ranks.setting, world:Setting("combat.ranks.enabled"), "first row")
     equal(ranks.setting.name, world.L["combat.ranks.title"], "named after the feature")
     equal(ranks.tooltip, world.L["combat.ranks.description"], "its description as tooltip")
-    equal(combat.items[2].setting, world:Setting("combat.combopoints.enabled"), "second row")
+    equal(
+        actionBars.items[2].setting,
+        world:Setting("combat.swaps.enabled"),
+        "second row, before Food on action bars and its settings"
+    )
 end)
 
 test("a feature's action is a button beside its checkbox", function(world)
     local row, category = world:SettingsButton(world.L["combat.swaps.title"])
-    equal(category.name, world.L["core.pages.combat"], "on its page")
+    equal(category.name, world.L["core.pages.actionbars"], "on its page")
     equal(row.template, "ForeverEnhancedSettingsCheckboxWithButtonControlTemplate", "our checkbox with button row")
     expect(row.setting == world:Setting("combat.swaps.enabled"), "the feature's checkbox")
     equal(row.tooltip, world.L["combat.swaps.description"], "its description as tooltip")

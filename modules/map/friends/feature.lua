@@ -22,8 +22,8 @@
 local _, ns = ...
 
 local Friends = ns:RegisterFeature("map", "friends", {
-    page = "map",
-    order = 5,
+    page = "social",
+    order = 3,
     -- It sends your position to your friends: the player opts in.
     enabledByDefault = false,
     settings = {
