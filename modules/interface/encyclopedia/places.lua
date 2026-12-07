@@ -13,8 +13,8 @@
 -- they follow the map shown, on any map holding a spawn, and go once the
 -- map closes or on a pin's Right Click; a pin's Left Click opens the entry
 -- in the encyclopedia, in the tab it was pinned from. Its Ctrl Click, the
--- game's own to place a map pin, puts the map pin on it, tracked (map.pin's
--- Place, whether or not that feature is on): the game's arrow to it, which
+-- game's own to place a map pin, puts the map pin on it, tracked
+-- (ns:PlaceMapPin, core/tracker.lua): the game's arrow to it, which
 -- stays once the map closes. Pinning a quest's giver (Show on map,
 -- actions/showonmap.lua), the pins bear the quest's mark, name it first and
 -- open it. A quest's mark is drawn as the game's quest markers on its map:
@@ -422,14 +422,14 @@ end
 -- player's own pin, if any, replaced, as by a Ctrl Click on the map. Never in
 -- combat, where it has Blizzard's open map put its pin up from our code,
 -- which the game blocks there (map.seamless' waypoint.lua); on a map taking
--- no pin, the game's error (map.pin's).
+-- no pin, the game's error (ns:PlaceMapPin's).
 function Places:TrackSpot(spots)
     if InCombatLockdown() then
         ns:Error(ERR_NOT_IN_COMBAT)
         return
     end
     local spot = SpotToTrack(spots)
-    ns:GetFeature("map", "pin"):Place(spot.mapID, spot.x / 100, spot.y / 100, true)
+    ns:PlaceMapPin(spot.mapID, spot.x / 100, spot.y / 100, true)
 end
 
 -- The map closed: the pins go with it.

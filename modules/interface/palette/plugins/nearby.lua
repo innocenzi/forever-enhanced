@@ -26,7 +26,7 @@
 -- A kind is found by its title, in the player's language or in English, and
 -- by its keywords ("fp", "ah": <its key>.keywords, in both languages too).
 --
--- Enter places the map pin on it and tracks it (map.pin's Pin:Place: the
+-- Enter places the map pin on it and tracks it (ns:PlaceMapPin: the
 -- game's arrow leads there); Show Map does too, then opens the world map on
 -- its zone (C_Map.OpenWorldMap from the key press, AGENTS.md's World map).
 -- Other features add what they do with an NPC or an object (Open in
@@ -273,7 +273,7 @@ local function FindNearest(category, position, cap)
 end
 
 local function PlacePin(place)
-    ns:GetFeature("map", "pin"):Place(place.mapID, place.mapX / 100, place.mapY / 100, true)
+    ns:PlaceMapPin(place.mapID, place.mapX / 100, place.mapY / 100, true)
 end
 
 -- An NPC's name in the client's language (ours, in English or French); nil

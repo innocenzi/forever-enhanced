@@ -12,8 +12,11 @@
 -- addon too, and theirs are offered to the player: a dialog to follow it, or
 -- followed at once ("autoAccept").
 --
+-- The pin is placed with ns:PlaceMapPin (core/tracker.lua), which other
+-- features use too, whether or not this one is on.
+--
 -- Files of this slice:
---   feature.lua   registration, schema, lifecycle and placing the pin (this file)
+--   feature.lua   registration, schema and lifecycle (this file)
 --   locales.lua   strings
 --   parser.lua    reads "[zone] x y [description]" and finds zones by name
 --   commands.lua  the slash commands and their registration
@@ -36,22 +39,6 @@ local Pin = ns:RegisterFeature("map", "pin", {
         { key = "autoAccept", type = "toggle", default = false, requires = { share = true } },
     },
 })
-
--- Places the map pin at (x, y) on `mapID` (normalized), tracked when `track`.
--- Silent like Blizzard's own pin: the map, the arrow and the sound show it.
-function Pin:Place(mapID, x, y, track)
-    if not mapID or not C_Map.CanSetUserWaypointOnMap(mapID) then
-        ns:Error(MAP_PIN_INVALID_MAP)
-        return
-    end
-    ns:ShieldObjectiveTracker(function()
-        C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(mapID, x, y))
-        if track then
-            C_SuperTrack.SetSuperTrackedUserWaypoint(true)
-        end
-    end)
-    PlaySound(SOUNDKIT.UI_MAP_WAYPOINT_CONTROL_CLICK)
-end
 
 -- The commands part: registered while it runs.
 local CommandsPart = {}

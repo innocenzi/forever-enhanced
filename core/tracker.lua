@@ -1,5 +1,5 @@
--- Quest watch, super tracking and recipe tracking changes kept away from
--- Blizzard's objective tracker.
+-- Quest watch, super tracking, map pin and recipe tracking changes kept away
+-- from Blizzard's objective tracker.
 --
 -- C_TradeSkillUI.SetRecipeTracked fires TRACKED_RECIPE_UPDATE the same way,
 -- handled by the recipe tracker module (unmeasured: shielded like the others);
@@ -21,6 +21,11 @@
 -- So while our changes run, neither listens to these events; the game's own
 -- follow-up events (QUEST_LOG_UPDATE, QUEST_POI_UPDATE,
 -- SUPER_TRACKING_PATH_UPDATED) refresh them, untainted (unmeasured).
+--
+-- ns:PlaceMapPin(mapID, x, y, track) places the map pin (the user waypoint)
+-- inside the shield, and the game's error on a map taking none: for any
+-- feature, whether or not map.pin is on (/way, shared pins, the
+-- encyclopedia's pins, the palette's Nearby).
 
 local _, ns = ...
 
@@ -55,6 +60,22 @@ function ns:ShieldObjectiveTracker(func)
     if not ok then
         error(err, 0)
     end
+end
+
+-- Places the map pin at (x, y) on `mapID` (normalized), tracked when `track`.
+-- Silent like Blizzard's own pin: the map, the arrow and the sound show it.
+function ns:PlaceMapPin(mapID, x, y, track)
+    if not mapID or not C_Map.CanSetUserWaypointOnMap(mapID) then
+        ns:Error(MAP_PIN_INVALID_MAP)
+        return
+    end
+    ns:ShieldObjectiveTracker(function()
+        C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(mapID, x, y))
+        if track then
+            C_SuperTrack.SetSuperTrackedUserWaypoint(true)
+        end
+    end)
+    PlaySound(SOUNDKIT.UI_MAP_WAYPOINT_CONTROL_CLICK)
 end
 
 -- The objective tracker's header of the quest, while it shows it: a click on

@@ -23,7 +23,7 @@ Pin.Commands = Commands
 local registered = {}
 
 local function Place(mapID, x, y)
-    Pin:Place(mapID, x, y, Pin:GetSetting("track"))
+    ns:PlaceMapPin(mapID, x, y, Pin:GetSetting("track"))
 end
 
 local function Clear()

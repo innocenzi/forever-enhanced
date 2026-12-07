@@ -1142,6 +1142,17 @@ test("Enter places the map pin on the nearest one and tracks it", function(world
     expect(not IsOpen(world), "closed")
 end)
 
+test("Enter places the map pin with Map pin off", function(world)
+    world:Setting("map.pin.enabled"):SetValue(false)
+    UseServices(world)
+    Open(world)
+    world:Type("&")
+    Enter(world)
+    equal(world.waypoint.uiMapID, 1, "on its map")
+    equal(world.waypoint.position.x, 0.1, "on the trainer")
+    expect(world.superTrackingWaypoint, "tracked")
+end)
+
 test("Show Map places the pin and opens the world map on its zone, from the key press", function(world)
     UseServices(world)
     Open(world)

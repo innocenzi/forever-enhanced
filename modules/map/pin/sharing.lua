@@ -42,7 +42,7 @@ local function Follow(mapID, x, y)
         return
     end
     waiting = nil
-    Pin:Place(mapID, x, y, true)
+    ns:PlaceMapPin(mapID, x, y, true)
 end
 
 StaticPopupDialogs[DIALOG] = {
