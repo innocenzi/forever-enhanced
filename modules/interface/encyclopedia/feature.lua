@@ -45,6 +45,8 @@
 --   questpage.lua a quest's facts, objectives, rewards and chain
 --   places.lua    where an entry is: the Places section, our world map pins
 --   pins.xml      the map pin template
+--   zones.lua     zones for the tabs listing by zone: the current one, a scope
+--                 menu's zones by continent
 --   wowhead.lua   the Wowhead link's dialog
 --   list.lua      the list shared by the tabs: entries and section labels
 --   window.lua    the journal window: its side tabs, each tab's details

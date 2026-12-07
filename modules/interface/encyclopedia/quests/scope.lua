@@ -8,10 +8,8 @@
 -- player's only while Not for this character is shown). Each says how many
 -- quests it lists (those the filters keep, chains folded: Query:Count),
 -- greyed when none, so the menu keeps its shape as the filters change.
---
--- The current zone is the player's map walked up to its zone (a dungeon's
--- or a starting area's map to the zone around it); the last one known while
--- the client names none (a loading screen, an instance without a map).
+-- The current zone, the radios and the zones' submenus are zones.lua's,
+-- shared with the other tabs listing by zone.
 
 local _, ns = ...
 
@@ -19,46 +17,30 @@ local L = ns.L
 local Encyclopedia = ns:GetFeature("interface", "encyclopedia")
 local QuestsTab = Encyclopedia.QuestsTab
 local Catalog = QuestsTab.Catalog
+local Zones = Encyclopedia.Zones
 
 local Scope = {}
 QuestsTab.Scope = Scope
 
 local GROUPS = { "class", "profession", "holiday", "other" }
 
-local lastZone
--- [mapID] = its continent's map ID, or false for none.
-local continents = {}
-
--- The current zone: the player's map walked up to a zone, else the last one.
-function Scope:GetCurrentZone()
-    local mapID = C_Map.GetBestMapForUnit("player")
-    local info = mapID and C_Map.GetMapInfo(mapID)
-    while info and info.mapType > Enum.UIMapType.Zone and info.parentMapID and info.parentMapID > 0 do
-        info = C_Map.GetMapInfo(info.parentMapID)
-    end
-    if info and info.mapType == Enum.UIMapType.Zone then
-        lastZone = info.mapID
-    end
-    return lastZone
-end
-
 -- The scope of the state (state.lua's): { kind ("zone", "everywhere",
 -- "map", "category"), id (the zone's map, the category's SORTS ID), name }.
 function Scope:Resolve(state, catalog)
     local kind, id = state.scope, state.id
     if kind == "zone" then
-        id = self:GetCurrentZone()
+        id = Zones:GetCurrentZone()
     end
     local name
     if kind == "everywhere" then
-        name = L["interface.encyclopedia.questsTab.scope.everywhere"]
+        name = L["interface.encyclopedia.scope.everywhere"]
     elseif kind == "category" then
         local category = catalog and catalog.categories[id]
         name = category and category.name or Catalog:GetCategoryName(id)
     elseif id then
-        name = Catalog:GetMapName(id)
+        name = Zones:GetMapName(id)
     else
-        name = L["interface.encyclopedia.questsTab.scope.zone"]
+        name = L["interface.encyclopedia.scope.zone"]
     end
     return { kind = kind, id = id, name = name }
 end
@@ -78,101 +60,6 @@ end
 function Scope:GetKeptKind(scope)
     if scope.kind == "category" then
         return Catalog:GetCategoryKind(scope.id)
-    end
-end
-
--- "Elwynn Forest (16)"; the name alone without a count.
-function Scope:WithCount(name, count)
-    if count then
-        return name .. " " .. PARENS_TEMPLATE:format(count)
-    end
-    return name
-end
-
-local function ByName(a, b)
-    if a.name ~= b.name then
-        return a.name < b.name
-    end
-    return a.id < b.id
-end
-
--- A radio of the menu: a scope, with its count, greyed with none (a zone or
--- a category: Current zone and Everywhere can always be picked).
-local function AddScope(description, context, kind, id, name, count, always)
-    local radio = description:CreateRadio(Scope:WithCount(name, count), function()
-        local state = context.state
-        return state.scope == kind and (id == nil or state.id == id)
-    end, function()
-        context.Select(kind, id)
-    end)
-    if count == 0 and not always then
-        radio:SetEnabled(false)
-    end
-end
-
--- The continent the map is on (its map ID), or nil.
-local function GetContinent(mapID)
-    local continent = continents[mapID]
-    if continent == nil then
-        local info = C_Map.GetMapInfo(mapID)
-        while info and info.mapType > Enum.UIMapType.Continent and info.parentMapID and info.parentMapID > 0 do
-            info = C_Map.GetMapInfo(info.parentMapID)
-        end
-        continent = info and info.mapType == Enum.UIMapType.Continent and info.mapID or false
-        continents[mapID] = continent
-    end
-    return continent or nil
-end
-
--- The submenu a zone is listed in (its id, name and rank among the
--- submenus): its continent's, else, for a map on no continent (one of
--- Forever's own, an orphan), its top-most ancestor's (after the
--- continents), else Other (last).
-local function MenuGroup(mapID)
-    local continent = GetContinent(mapID)
-    if continent then
-        return continent, Catalog:GetMapName(continent), 1
-    end
-    local info = C_Map.GetMapInfo(mapID)
-    local top
-    while info and info.parentMapID and info.parentMapID > 0 do
-        info = C_Map.GetMapInfo(info.parentMapID)
-        top = info or top
-    end
-    if top then
-        return top.mapID, top.name, 2
-    end
-    return "other", OTHER, 3
-end
-
-local function ByRank(a, b)
-    if a.rank ~= b.rank then
-        return a.rank < b.rank
-    end
-    return a.name < b.name
-end
-
-local function AddContinents(rootDescription, context)
-    local catalog, counts = context.catalog, context.counts
-    local byContinent, list = {}, {}
-    for mapID in pairs(catalog.byZone) do
-        local group, name, rank = MenuGroup(mapID)
-        local zones = byContinent[group]
-        if not zones then
-            zones = {}
-            byContinent[group] = zones
-            list[#list + 1] = { id = group, name = name, rank = rank }
-        end
-        zones[#zones + 1] = { id = mapID, name = Catalog:GetMapName(mapID) }
-    end
-    table.sort(list, ByRank)
-    for _, continent in ipairs(list) do
-        local submenu = rootDescription:CreateButton(continent.name)
-        local zones = byContinent[continent.id]
-        table.sort(zones, ByName)
-        for _, zone in ipairs(zones) do
-            AddScope(submenu, context, "map", zone.id, zone.name, counts and (counts.zones[zone.id] or 0))
-        end
     end
 end
 
@@ -198,8 +85,10 @@ local function AddCategories(rootDescription, context)
         local aPlayer, bPlayer = a.classID == playerClass, b.classID == playerClass
         if aPlayer ~= bPlayer then
             return aPlayer
+        elseif a.name ~= b.name then
+            return a.name < b.name
         end
-        return ByName(a, b)
+        return a.id < b.id
     end
     local submenu
     for _, group in ipairs(GROUPS) do
@@ -213,7 +102,7 @@ local function AddCategories(rootDescription, context)
             table.sort(categories, Before)
             for _, category in ipairs(categories) do
                 local count = counts and (counts.categories[category.id] or 0)
-                AddScope(submenu, context, "category", category.id, category.name, count)
+                Zones:AddScope(submenu, context, "category", category.id, category.name, count)
             end
         end
     end
@@ -224,21 +113,21 @@ end
 -- (the current zone's), Select(kind, id) }.
 function Scope:Generate(rootDescription, context)
     local counts = context.counts
-    AddScope(
+    Zones:AddScope(
         rootDescription,
         context,
         "zone",
         nil,
-        L["interface.encyclopedia.questsTab.scope.zone"],
+        L["interface.encyclopedia.scope.zone"],
         counts and context.zoneCount,
         true
     )
-    AddScope(
+    Zones:AddScope(
         rootDescription,
         context,
         "everywhere",
         nil,
-        L["interface.encyclopedia.questsTab.scope.everywhere"],
+        L["interface.encyclopedia.scope.everywhere"],
         counts and counts.everywhere,
         true
     )
@@ -246,6 +135,6 @@ function Scope:Generate(rootDescription, context)
         return
     end
     rootDescription:CreateDivider()
-    AddContinents(rootDescription, context)
+    Zones:AddContinents(rootDescription, context, context.catalog.byZone, counts and counts.zones)
     AddCategories(rootDescription, context)
 end

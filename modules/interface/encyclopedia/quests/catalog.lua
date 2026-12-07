@@ -442,12 +442,6 @@ function Catalog:IsPlaced(giver)
     return giver ~= nil and giver.maps ~= nil
 end
 
--- The name of a map, in the client's language.
-function Catalog:GetMapName(mapID)
-    local info = C_Map.GetMapInfo(mapID)
-    return info and info.name or tostring(mapID)
-end
-
 -- A category's name without the catalog (the scope's, while it builds), as
 -- the catalog names it: a class's as the client does, else in the client's
 -- language (the database's).

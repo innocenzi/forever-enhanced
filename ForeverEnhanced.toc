@@ -322,6 +322,7 @@ modules\interface\encyclopedia\objectblock.lua
 modules\interface\encyclopedia\sections.lua
 modules\interface\encyclopedia\questpage.lua
 modules\interface\encyclopedia\places.lua
+modules\interface\encyclopedia\zones.lua
 modules\interface\encyclopedia\pins.xml
 modules\interface\encyclopedia\wowhead.lua
 modules\interface\encyclopedia\list.lua

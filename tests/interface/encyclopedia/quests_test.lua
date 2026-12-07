@@ -332,7 +332,7 @@ end)
 
 test("everywhere lists every quest, those without a zone included", function(world)
     Open(world)
-    local everywhere = world.L["interface.encyclopedia.questsTab.scope.everywhere"]
+    local everywhere = world.L["interface.encyclopedia.scope.everywhere"]
     world:PickDropdownEntry(
         Tab(world).ScopeDropdown,
         Entry(world, world:DropdownMenu(Tab(world).ScopeDropdown), everywhere .. " " .. PARENS_TEMPLATE:format(12))
@@ -587,7 +587,7 @@ test("a search keeps the sections and quest lines, and the scope menu counts it"
     Show(world, { "available", "notYet" })
     QuestSearch(world, "ma stonefield")
     equal(Listed(world), "[available 2] 1001 1014 [notYet 1] 1006", "in sections")
-    local zone = world.L["interface.encyclopedia.questsTab.scope.zone"]
+    local zone = world.L["interface.encyclopedia.scope.zone"]
     equal(
         world:DropdownMenu(Tab(world).ScopeDropdown)[1].text,
         zone .. " " .. PARENS_TEMPLATE:format(3),
@@ -651,9 +651,9 @@ test("the scope menu lists continents' zones and categories, greyed when empty",
     Open(world)
     local menu = world:DropdownMenu(Tab(world).ScopeDropdown)
     local L = world.L
-    equal(menu[1].text, L["interface.encyclopedia.questsTab.scope.zone"] .. " " .. PARENS_TEMPLATE:format(9), "first")
+    equal(menu[1].text, L["interface.encyclopedia.scope.zone"] .. " " .. PARENS_TEMPLATE:format(9), "first")
     expect(menu[1].isSelected(), "the current zone picked")
-    equal(menu[2].text, L["interface.encyclopedia.questsTab.scope.everywhere"] .. " " .. PARENS_TEMPLATE:format(12), "")
+    equal(menu[2].text, L["interface.encyclopedia.scope.everywhere"] .. " " .. PARENS_TEMPLATE:format(12), "")
     equal(menu[3].kind, "divider", "then the continents")
     equal(menu[4].text, "Eastern Kingdoms", "a continent")
     local zones = {}
@@ -920,7 +920,7 @@ test("a pass over every quest reads no record", function(world)
     end
     Open(world)
     Show(world, { "available", "inLog", "notYet", "completed", "never" })
-    local everywhere = world.L["interface.encyclopedia.questsTab.scope.everywhere"]
+    local everywhere = world.L["interface.encyclopedia.scope.everywhere"]
     local menu = world:DropdownMenu(Tab(world).ScopeDropdown)
     -- 1007 and 1024 folded into the quests before them.
     world:PickDropdownEntry(Tab(world).ScopeDropdown, Entry(world, menu, everywhere .. " (17)"))
@@ -1144,7 +1144,7 @@ test("a quest line is listed as its next step, counting its steps on its grey li
     local zone = world:DropdownMenu(Tab(world).ScopeDropdown)[1]
     equal(
         zone.text,
-        world.L["interface.encyclopedia.questsTab.scope.zone"] .. " " .. PARENS_TEMPLATE:format(count),
+        world.L["interface.encyclopedia.scope.zone"] .. " " .. PARENS_TEMPLATE:format(count),
         "the scope menu's count too"
     )
 end)
@@ -1158,7 +1158,7 @@ test("a step waiting for a quest the list leaves out is listed", function(world)
         world.L["interface.encyclopedia.reason.quest"]:format("Westfall Start"),
         "why, without a count"
     )
-    local everywhere = world.L["interface.encyclopedia.questsTab.scope.everywhere"]
+    local everywhere = world.L["interface.encyclopedia.scope.everywhere"]
     local menu = world:DropdownMenu(Tab(world).ScopeDropdown)
     world:PickDropdownEntry(Tab(world).ScopeDropdown, menu[2])
     equal(menu[2].text, everywhere .. " " .. PARENS_TEMPLATE:format(CountListed(world)), "counted as listed")
@@ -1208,7 +1208,7 @@ test("a step after either faction's quest folds into the player's", function(wor
     local zone = world:DropdownMenu(Tab(world).ScopeDropdown)[1]
     equal(
         zone.text,
-        world.L["interface.encyclopedia.questsTab.scope.zone"] .. " " .. PARENS_TEMPLATE:format(CountListed(world)),
+        world.L["interface.encyclopedia.scope.zone"] .. " " .. PARENS_TEMPLATE:format(CountListed(world)),
         "counted as listed"
     )
 end)
@@ -1301,7 +1301,7 @@ test("the Every step filter lists each step of quest lines, and resets", functio
     local zone = world:DropdownMenu(Tab(world).ScopeDropdown)[1]
     equal(
         zone.text,
-        world.L["interface.encyclopedia.questsTab.scope.zone"] .. " " .. PARENS_TEMPLATE:format(folded + 6),
+        world.L["interface.encyclopedia.scope.zone"] .. " " .. PARENS_TEMPLATE:format(folded + 6),
         "counted as listed"
     )
 

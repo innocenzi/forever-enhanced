@@ -51,6 +51,7 @@ local Query = QuestsTab.Query
 local State = QuestsTab.State
 local Scope = QuestsTab.Scope
 local Filters = QuestsTab.Filters
+local Zones = Encyclopedia.Zones
 
 -- The scope dropdown across the pane's top, its visible art lined up with the
 -- search box's on the left and the filter's on the right (measured on a
@@ -111,7 +112,7 @@ local function FilterOptions(state)
 end
 
 local function ShowScope(count)
-    scopeDropdown:OverrideText(Scope:WithCount(scope.name, count))
+    scopeDropdown:OverrideText(Zones:WithCount(scope.name, count))
 end
 
 -- Rows ------------------------------------------------------------------------------
@@ -284,7 +285,7 @@ local function GenerateScopeMenu(_, rootDescription)
         end,
     }
     if catalog then
-        local zone = Scope:GetCurrentZone()
+        local zone = Zones:GetCurrentZone()
         context.counts = Query:Count(catalog, GetSnapshot(catalog), FilterOptions(state))
         context.zoneCount = zone and context.counts.zones[zone] or 0
     end
