@@ -253,9 +253,15 @@ modules\interface\encyclopedia\available.lua
 modules\interface\encyclopedia\chain.lua
 modules\interface\encyclopedia\describe.lua
 modules\interface\encyclopedia\loader.lua
+modules\interface\encyclopedia\layout.lua
 modules\interface\encyclopedia\details.lua
 modules\interface\encyclopedia\itemblock.lua
 modules\interface\encyclopedia\spellblock.lua
+modules\interface\encyclopedia\ranks.lua
+modules\interface\encyclopedia\npcblock.lua
+modules\interface\encyclopedia\objectblock.lua
+modules\interface\encyclopedia\sections.lua
+modules\interface\encyclopedia\questpage.lua
 modules\interface\encyclopedia\places.lua
 modules\interface\encyclopedia\pins.xml
 modules\interface\encyclopedia\wowhead.lua
@@ -273,6 +279,7 @@ modules\interface\encyclopedia\quests\tab.lua
 modules\interface\encyclopedia\dungeons\source.lua
 modules\interface\encyclopedia\dungeons\completion.lua
 modules\interface\encyclopedia\dungeons\page.lua
+modules\interface\encyclopedia\dungeons\bosses.lua
 modules\interface\encyclopedia\dungeons\tab.lua
 modules\interface\encyclopedia\palette.lua
 modules\interface\encyclopedia\menus.lua

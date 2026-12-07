@@ -31,11 +31,18 @@
 --   chain.lua     a quest's chain for its page: the quests before and after it
 --   describe.lua  how entries read and look: names, icons, levels, places, facts
 --   loader.lua    client data loading on demand, the entry drawn again once loaded
---   details.lua   the details pane, laid out top to bottom, and the search
---                 box over it, keeping a page's rows to those naming what
---                 is typed
+--   layout.lua    the details pane's layout: lines placed top to bottom from
+--                 pooled widgets, and what the page's search finds
+--   details.lua   the details pane: its header, the page drawn top to
+--                 bottom, scrolled, and the search box over it, keeping a
+--                 page's rows to those naming what is typed
 --   itemblock.lua an item's own lines in the details pane, from tooltip data
 --   spellblock.lua a spell's, the same way
+--   ranks.lua     a spell's ranks
+--   npcblock.lua  an NPC's model and facts
+--   objectblock.lua an object's facts
+--   sections.lua  the entry's links by section, a row each
+--   questpage.lua a quest's facts, objectives, rewards and chain
 --   places.lua    where an entry is: the Places section, our world map pins
 --   pins.xml      the map pin template
 --   wowhead.lua   the Wowhead link's dialog
@@ -72,6 +79,7 @@
 --                   bosses and quests
 --     completion.lua  the dungeons completed, from the legacy challenges
 --     page.lua      a dungeon's page: its map (map.dungeons' widget)
+--     bosses.lua    then its quests, and its bosses with their loot
 --     tab.lua       the Dungeons tab (part "dungeons"): the dungeons and raids
 --                   listed by level, the one picked shown
 

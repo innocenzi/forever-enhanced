@@ -1,4 +1,4 @@
--- A dungeon's page, above its quests and its bosses with their loot (details.lua): its
+-- A dungeon's page, above its quests and its bosses with their loot (bosses.lua): its
 -- map, map.dungeons' widget (its floors' dropdown, its bosses as pins), as wide as the
 -- pane. A pin's click follows the link to the boss. Nothing for a dungeon without a map.
 
