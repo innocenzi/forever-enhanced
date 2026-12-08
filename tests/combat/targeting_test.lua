@@ -206,11 +206,7 @@ test("an NPC the encyclopedia knows is targeted by its whole name", function(wor
     equal(Results(world), "targets:typed targets:npc.300 targets:npc.301", "what's typed, then the NPCs")
     local rows = Palette(world).Window:GetRows()
     equal(rows[1].Subtitle:GetText(), L(world, "partial"), "what's typed: names containing it")
-    equal(
-        rows[2].Subtitle:GetText(),
-        L(world, "exactWith"):format(C_Map.GetMapInfo(1).name),
-        "an NPC: its exact name, then its own line"
-    )
+    equal(rows[2].Subtitle:GetText(), C_Map.GetMapInfo(1).name, "an NPC: its own line (where it is)")
     world:PressKey("DOWN")
     Enter(world)
     equal(Mobs(world), "Mottled Boar (exact)", "by its whole name")
@@ -218,6 +214,23 @@ test("an NPC the encyclopedia knows is targeted by its whole name", function(wor
     Press(world)
     equal(world.target, boar, "not the elder one")
     expect(world.target ~= elder, "the whole name only")
+end)
+
+test("NPCs spawning near the player come first, nearest first", function(world)
+    UseData(world)
+    -- The elder boar spawns at (300, 300) yards, the boar at (200, 200): the
+    -- boar's whole name matches better.
+    world:StandAt(300, 300)
+    Search(world, "@mottled boar")
+    equal(Results(world), "targets:typed targets:npc.301 targets:npc.300", "the nearest first")
+    world:PressKey("ESCAPE")
+    world:StandAt(5000, 5000)
+    Search(world, "@mottled boar")
+    equal(Results(world), "targets:typed targets:npc.300 targets:npc.301", "far from both: the best match first")
+    world:PressKey("ESCAPE")
+    world:StandAt(300, 300, 0, 36)
+    Search(world, "@mottled boar")
+    equal(Results(world), "targets:typed targets:npc.300 targets:npc.301", "no position in an instance")
 end)
 
 test("Add to targets adds a mob; the first of the list wins", function(world)

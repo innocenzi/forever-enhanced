@@ -3,8 +3,9 @@
 --
 -- With text: first what the player typed, found by part of a name (a mob
 -- never met, or every mob whose name holds it), then the NPCs the
--- encyclopedia knows by that name (Encyclopedia:GetNPCResults, none while
--- it's off), each found by its whole name, which their grey line says.
+-- encyclopedia knows by that name, those spawning near the player first
+-- (Encyclopedia:GetNPCResults, none while it's off), each found by its whole
+-- name, under its own grey line (where it is).
 -- Enter makes it the only mob the key looks for (Target); Add to
 -- targets, among its actions, adds it to them.
 -- After its prefix alone: the mobs the key looks for, each found by its whole
@@ -107,22 +108,13 @@ local function ListMobs()
     return found
 end
 
--- An NPC's grey line: how it's found, then its own ("Gryan Stoutmantle":
--- "This exact name (The People's Militia)").
-local function NPCSubtitle(subtitle)
-    if subtitle == "" then
-        return HowFound(true)
-    end
-    return ns.L[STRINGS .. "exactWith"]:format(subtitle)
-end
-
 -- What's typed, by part of its name, then the encyclopedia's NPCs by their
 -- whole name; the encyclopedia's added once its search is done.
 local function Find(text)
     local found = {
         { id = "typed", title = text, subtitle = HowFound(false), icon = ICON, actions = Actions(text, false) },
     }
-    local npcs = ns:GetFeature("interface", "encyclopedia"):GetNPCResults(text, MAX_NPCS, NPCSubtitle) or {}
+    local npcs = ns:GetFeature("interface", "encyclopedia"):GetNPCResults(text, MAX_NPCS) or {}
     for _, result in ipairs(npcs) do
         local name = result.subject.name
         result.id = "npc." .. result.subject.id

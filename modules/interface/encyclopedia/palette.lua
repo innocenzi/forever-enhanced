@@ -17,6 +17,9 @@ local _, ns = ...
 local Encyclopedia = ns:GetFeature("interface", "encyclopedia")
 
 local MAX_ENTRIES = 30
+-- NPCs spawning this close to the player (yards, about two minutes' run) are
+-- listed first by GetNPCResults.
+local NEARBY_YARDS = 1000
 -- Open in encyclopedia, added to other plugins' items, quests, spells, NPCs
 -- and objects below: an entry's own Enter stands for it (the same id), so it
 -- isn't listed twice.
@@ -34,9 +37,8 @@ end
 
 -- It draws itself (Draw): its subtitle, icon and portrait are only what the
 -- palette's list of hidden results shows it with (what kind of entry it is,
--- its kind's icon when it has none of its own, an NPC's face). `Subtitle`:
--- see GetNPCResults.
-local function Result(entry, record, Subtitle)
+-- its kind's icon when it has none of its own, an NPC's face).
+local function Result(entry, record)
     return {
         id = entry.kind .. "." .. entry.id,
         title = record.name,
@@ -47,7 +49,7 @@ local function Result(entry, record, Subtitle)
         subject = { kind = entry.kind, id = entry.id, name = record.name },
         actions = { OpenAction(entry.kind, entry.id, entry.ids) },
         Draw = function(row)
-            Encyclopedia.SearchTab:DrawRow(row, entry, Subtitle)
+            Encyclopedia.SearchTab:DrawRow(row, entry)
         end,
         OnEnter = function(row)
             Encyclopedia.Describe:SetEntryTooltip(row, entry.kind, entry.id)
@@ -93,14 +95,47 @@ ns:AddPalettePlugin(Encyclopedia, {
     end,
 })
 
+-- Of the index's NPCs (Index:Search's, best first), those spawning within
+-- NEARBY_YARDS of the player first, nearest first, then the others as they
+-- were; as they were without a position (inside an instance). A new list:
+-- the index's results are kept for later searches.
+local function NearestFirst(entries)
+    local position = ns:GetPlayerWorldPosition()
+    if not position then
+        return entries
+    end
+    local radius = NEARBY_YARDS * NEARBY_YARDS
+    local nearby, others, distances, places = {}, {}, {}, {}
+    for index, entry in ipairs(entries) do
+        local record = Encyclopedia.Sources:GetGroup(entry.kind, entry.ids or { entry.id })
+        local distance = record and Encyclopedia.Places:GetNearestSpawn(record, position)
+        if distance and distance <= radius then
+            distances[entry], places[entry] = distance, index
+            nearby[#nearby + 1] = entry
+        else
+            others[#others + 1] = entry
+        end
+    end
+    table.sort(nearby, function(a, b)
+        if distances[a] ~= distances[b] then
+            return distances[a] < distances[b]
+        end
+        return places[a] < places[b]
+    end)
+    for _, entry in ipairs(others) do
+        nearby[#nearby + 1] = entry
+    end
+    return nearby
+end
+
 -- For other features' plugins (combat.targeting): the NPCs whose names match
--- `text`, best first, at most `limit`, as this plugin lists them (drawn as the
--- Encyclopedia tab lists them, the NPC's name in their subject; with
--- `Subtitle(subtitle)`, the grey line it returns from the NPC's own, "" for
--- none); nil while the index builds (this starts it) or the search goes on
--- over frames: the palette searches again once it's done. None while the
--- feature is off.
-function Encyclopedia:GetNPCResults(text, limit, Subtitle)
+-- `text`, at most `limit`, as this plugin lists them (drawn as the
+-- Encyclopedia tab lists them, the NPC's name in their subject): those
+-- spawning near the player first, nearest first, then the best matches
+-- (NearestFirst); nil while the index builds (this starts it) or the search
+-- goes on over frames: the palette searches again once it's done. None while
+-- the feature is off.
+function Encyclopedia:GetNPCResults(text, limit)
     if not self:IsActive() then
         return {}
     end
@@ -112,12 +147,13 @@ function Encyclopedia:GetNPCResults(text, limit, Subtitle)
     if not entries then
         return nil
     end
+    entries = NearestFirst(entries)
     local found = {}
     for index = 1, math.min(#entries, limit) do
         local entry = entries[index]
         local record = self.Sources:Get(entry.kind, entry.id)
         if record and record.name then
-            table.insert(found, Result(entry, record, Subtitle))
+            table.insert(found, Result(entry, record))
         end
     end
     return found

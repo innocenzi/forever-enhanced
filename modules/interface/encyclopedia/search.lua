@@ -64,9 +64,7 @@ local function IsShown()
     return Window:IsTabShown(SearchTab.id)
 end
 
--- `Subtitle(subtitle)`: the grey line drawn instead of the entry's own (""
--- for none), if given.
-local function DrawRow(row, entry, Subtitle)
+local function DrawRow(row, entry)
     local record, subtitle
     if entry.kind == "spell" then
         -- Every rank in one entry: the first's record, under its skill line, not a rank.
@@ -74,9 +72,6 @@ local function DrawRow(row, entry, Subtitle)
         subtitle = record and (record.skillName or "")
     else
         record = Encyclopedia.Sources:GetGroup(entry.kind, entry.ids or { entry.id })
-    end
-    if Subtitle then
-        subtitle = Subtitle(subtitle or (record and Describe:GetSubtitle(record)) or "")
     end
     local level, color, rank
     if record and (entry.kind == "npc" or entry.kind == "quest") then
@@ -250,10 +245,9 @@ function SearchTab:Create(pane)
 end
 
 -- Draws a search result ({ kind, id, ids }) on an EntryRows row, as the tab
--- lists it (the command palette's Encyclopedia plugin). `Subtitle(subtitle)`:
--- its grey line instead, from the entry's own ("" for none), if given.
-function SearchTab:DrawRow(row, entry, Subtitle)
-    DrawRow(row, entry, Subtitle)
+-- lists it (the command palette's Encyclopedia plugin).
+function SearchTab:DrawRow(row, entry)
+    DrawRow(row, entry)
 end
 
 -- The entries viewed lately, latest first ({ kind, id, ids }), for the

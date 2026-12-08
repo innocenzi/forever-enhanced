@@ -21,9 +21,9 @@
 -- in their disc. The map opens from our click, out of combat only (the game
 -- refuses it in combat).
 --
--- Spawns on the world (AddWorldPoint, GetWorldPoints, GetNearestPoint, on
--- core/world.lua's coordinates) measure distances to the player: Show on
--- map's and the Quests tab's.
+-- Spawns on the world (AddWorldPoint, GetWorldPoints, GetNearestPoint,
+-- GetNearestSpawn, on core/world.lua's coordinates) measure distances to the
+-- player: Show on map's, the Quests tab's and Target by name's NPCs'.
 
 local _, ns = ...
 
@@ -167,6 +167,33 @@ function Places:GetNearestPoint(points, position)
         end
     end
     return nearest, nearestMap
+end
+
+-- The squared distance from `position` (ns:GetPlayerWorldPosition's) to the
+-- entry's nearest spawn on its continent, nil for none there (inside a
+-- dungeon, none): GetNearestPoint's of GetWorldPoints, without building
+-- them, for searches measuring many entries (Encyclopedia:GetNPCResults).
+function Places:GetNearestSpawn(record, position)
+    if not (position and record.spawns) or record.dungeon then
+        return nil
+    end
+    local continentID, playerX, playerY = position.continentID, position.x, position.y
+    local nearest
+    for _, spawn in ipairs(record.spawns) do
+        if not spawn.dungeon then
+            for _, point in ipairs(spawn.points) do
+                local spawnContinent, x, y = ns:MapPointToWorld(spawn.mapID, point[1], point[2])
+                if spawnContinent == continentID then
+                    local dx, dy = x - playerX, y - playerY
+                    local distance = dx * dx + dy * dy
+                    if not nearest or distance < nearest then
+                        nearest = distance
+                    end
+                end
+            end
+        end
+    end
+    return nearest
 end
 
 -- The details pane's section ----------------------------------------------------------
