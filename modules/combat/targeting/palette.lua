@@ -5,16 +5,15 @@
 -- never met, or every mob whose name holds it), then the NPCs the
 -- encyclopedia knows by that name (Encyclopedia:GetNPCResults, none while
 -- it's off), each found by its whole name, which their grey line says.
--- Enter makes it the only mob the key looks for (Target only this with key);
--- Also target with key, among its actions, adds it to them.
+-- Enter makes it the only mob the key looks for (Target); Add to
+-- targets, among its actions, adds it to them.
 -- After its prefix alone: the mobs the key looks for, each found by its whole
 -- name or by part of it; Enter removes one, an action switches how it's
 -- found, and with two or more, a last row clears them all. The palette stays
 -- open on them.
 --
--- NPCs other plugins list (the encyclopedia's, Nearby's) get Target only
--- this with key and Also target with key among their actions, by their
--- subject's name.
+-- NPCs other plugins list (the encyclopedia's, Nearby's) get Target and
+-- Add to targets among their actions, by their subject's name.
 --
 -- Targeting:OpenList opens the palette on this plugin (Palette:OpenPlugin):
 -- Choose names in Options, and the key while no mob is chosen.
@@ -44,7 +43,7 @@ local function SetAction(name, exact)
     }
 end
 
--- Target only this with key, then Also target with key while there's room.
+-- Target, then Add to targets while there's room.
 local function Actions(name, exact)
     local actions = { SetAction(name, exact) }
     if Targeting:CanAdd(name) then
@@ -174,7 +173,7 @@ function Targeting:GetListNeeds()
     end
 end
 
--- Target only this with key and Also target with key, on other plugins' NPCs.
+-- Target and Add to targets, on other plugins' NPCs.
 local function HasName(subject)
     return type(subject.name) == "string" and subject.name ~= ""
 end

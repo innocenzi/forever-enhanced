@@ -220,7 +220,7 @@ test("an NPC the encyclopedia knows is targeted by its whole name", function(wor
     expect(world.target ~= elder, "the whole name only")
 end)
 
-test("Also target with key adds a mob; the first of the list wins", function(world)
+test("Add to targets adds a mob; the first of the list wins", function(world)
     UseData(world)
     local thug = world:AddUnit("Defias Thug")
     local boar = world:AddUnit("Mottled Boar")
@@ -253,14 +253,14 @@ test("adding a mob listed already only changes how it's found", function(world)
     equal(Mobs(world), "Écorcheur", "accents and capitals aside")
 end)
 
-test("Also target with key isn't offered past the most mobs", function(world)
+test("Add to targets isn't offered past the most mobs", function(world)
     local targeting = Targeting(world)
     for index = 1, targeting.MAX_MOBS do
         targeting:Add("Mob " .. index, false)
     end
     Search(world, "@wolf")
     local titles = ActionTitles(world)
-    expect(tContains(titles, L(world, "actions.set")), "Target only this with key")
+    expect(tContains(titles, L(world, "actions.set")), "Target")
     expect(not tContains(titles, L(world, "actions.add")), "no room to add")
     targeting:Add("Wolf", false)
     equal(#targeting:GetMobs(), targeting.MAX_MOBS, "nothing added")
@@ -504,7 +504,7 @@ test("turned off, the key does nothing and the palette offers nothing", function
 
     Search(world, "?mottled boar")
     local titles = ActionTitles(world)
-    expect(not tContains(titles, L(world, "actions.set")), "no Target only this with key on NPCs")
+    expect(not tContains(titles, L(world, "actions.set")), "no Target on NPCs")
 
     world:Setting("combat.targeting.enabled"):SetValue(true)
     equal(Macro(world), Living("/target boar") .. MARK, "back on")
@@ -519,12 +519,12 @@ end)
 
 -- Other plugins' NPCs ---------------------------------------------------------------------
 
-test("the encyclopedia's NPCs get Target only this with key and Also target with key", function(world)
+test("the encyclopedia's NPCs get Target and Add to targets", function(world)
     UseData(world)
     Search(world, "?defias thug")
     local titles = ActionTitles(world)
-    expect(tContains(titles, L(world, "actions.set")), "Target only this with key")
-    expect(tContains(titles, L(world, "actions.add")), "Also target with key")
+    expect(tContains(titles, L(world, "actions.set")), "Target")
+    expect(tContains(titles, L(world, "actions.add")), "Add to targets")
     world:PressKey("ESCAPE")
     RunAction(world, L(world, "actions.set"))
     equal(Mobs(world), "Defias Thug (exact)", "by its whole name")
@@ -541,11 +541,11 @@ test("our own NPC results list each action once", function(world)
             count = count + 1
         end
     end
-    equal(count, 1, "Target only this with key once")
+    equal(count, 1, "Target once")
     expect(tContains(titles, world.L["interface.encyclopedia.open"]), "with Open in encyclopedia")
 end)
 
-test("Nearby's NPCs get Target only this with key, not its mailboxes", function(world)
+test("Nearby's NPCs get Target, not its mailboxes", function(world)
     Palette(world).Services = {
         class = { MAGE = { { 101, "H", "1@10,10", "Near Mage" } } },
         profession = {},
