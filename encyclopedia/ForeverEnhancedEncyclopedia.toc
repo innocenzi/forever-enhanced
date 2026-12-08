@@ -4,7 +4,7 @@
 ## Notes: The data of Forever Enhanced's encyclopedia, loaded only once the encyclopedia is used.
 ## Notes-frFR: Les données de l’encyclopédie de Forever Enhanced, chargées seulement à son utilisation.
 ## Author: Hylmew
-## Version: 2.2.1
+## Version: 2.3.0
 ## Category: User Interface
 ## Category-frFR: Interface utilisateur
 ## IconTexture: Interface\AddOns\ForeverEnhanced\media\icon

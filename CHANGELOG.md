@@ -1,5 +1,45 @@
 # Changelog
 
+## 2.3.0 - 2026-12-08
+
+
+### Features
+- **professions:** turn tracking back on after death
+- **interface:** show how many of each item a quest needs in the encyclopedia
+- **chat:** hide repeated messages, ads and chosen players and words in chat
+- **inventory:** color old auction prices and show their age while Shift is held
+- **inventory:** tint the equipment of a type the character can't use red in bags and bank
+- **interface:** open a spell in the encyclopedia from its palette actions
+- **interface:** find the nearest trainer, flight master or city service from the command palette
+- **chat:** hide ads in channels too with a spam filter option
+- **map:** run mountains and coasts on between Azshara, Durotar and Mount Hyjal on the seamless map
+- **interface:** add a spell to the action bars from its palette actions
+- **interface:** keep the command palette's search when it's opened again within a few seconds
+- **interface:** draw the encyclopedia's quest markers on the map like the game's own
+- **interface:** find the nearest weapon master for a weapon skill from the command palette
+- **interface:** leave world event, reputation and special quests out of the Quests tab by default
+- **map:** leave the artist's credit on drawn dungeon maps to the pictures themselves
+- **interface:** leave the other faction's quests out of dungeon pages
+- **map:** show a dungeon's entrance on its map and on its encyclopedia page
+- **interface:** place a tracked map pin on an encyclopedia marker with Ctrl Click
+- **interface:** search an encyclopedia entry's page for the rows naming what is typed
+- **interface:** list what an item's recipe needs on its encyclopedia page, when one recipe makes it
+- **interface:** hide results from the command palette, and show them again from Options
+- **core:** group settings into Around you, Action bars and Social pages
+- **combat:** add a key targeting what you look for by name
+
+
+### Fixes
+- **interface:** list a dungeon's loot the first time its page opens in the encyclopedia
+- **inventory:** keep auction prices per realm now that the client no longer names realms
+- **inventory:** list alts of the same realm together again in the saved bank
+- **interface:** leave deprecated, test and placeholder items out of the encyclopedia
+- **map:** pin the dungeon bosses standing where floors overlap, and show old Scholomance's map
+
+
+### Performance
+- run the test suite in a quarter of the time
+
 ## 2.2.1 - 2026-12-04
 
 
