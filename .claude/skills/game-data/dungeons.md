@@ -7,6 +7,7 @@
 - `encyclopedia/npcs.lua` and `encyclopedia/quests.lua`: run `bun run encyclopedia` first.
 - The Forever client's tables: instances, encounters (bosses, in order), group finder levels.
 - Cataclysm Classic's map tables, pinned at `CATACLYSM_BUILD` in `tools/dungeons.ts`, and that build's models of the dungeons with several floors (`tools/dungeons/rooms.ts`), a few hundred files downloaded on the first run.
+- EG Link's encounters (`EGLINK_COMMIT`, `tools/eglink.ts`): the bosses players' combat logs saw fought in each, and where pulls began.
 - CMaNGOS's creature spawns (`CMANGOS_COMMIT`, `tools/cmangos.ts`).
 - QuestieDB's dungeon entrances (`tools/dungeons/entrances.ts`): two files of the download the encyclopedia pins (`QUESTIEDB_COMMIT`), read as text, never run. The entrances QuestieDB's audit doesn't vouch for are left out, as the encyclopedia leaves them out (`UNVERIFIED_ENTRANCES`). A dungeon QuestieDB's list lacks gets its entrance from `EXTRA_ENTRANCES`, written by hand from guides, with where it was read (The Crystal Vale's: approximate).
 
@@ -28,11 +29,14 @@ Forever's client has no dungeon maps (no dungeon `UiMap` rows: inside an instanc
 
 ## Where the boss positions come from
 
-- Computed from CMaNGOS's spawns, not Blizzard's. A boss whose floor can't be told has no pin.
+- Computed, not Blizzard's: where its encounter's pulls began (EG Link: the median of their x and of their y), else its spawn (CMaNGOS). The spawn stays first when the pull point is farther than `WANDER` (40 yards) from it: the boss walks before it's fought (a patrol, an event). The run lists those bosses and how many pins each source gave. A boss whose floor can't be told has no pin.
+- A boss CMaNGOS doesn't spawn but summons (an event, a script, another creature: most of the bosses with an event) has for its spawn where its path ends (`creature_movement_template`: it walks to where it's fought, Nefarian from the sky outside his lair's map), else where it's summoned. Read from CMaNGOS's database (`collectSummons`: the `dbscripts_on_*` tables' command 10, `creature_ai_summons`), else from its core's C++ scripts (`SCRIPTED_SUMMONS` in `tools/dungeons.ts`: read by hand in github.com/cmangos/mangos-classic, each value with its file and constant). Its pull point stays first however far: a summoned boss comes to the players.
+- A pull point has no height: it takes its spawn's. A boss without a spawn or a summon is placed only where one floor alone holds its pull point; the others are listed under `not placed, their floor unknown`, for `BOSS_FLOORS`.
 - The floor, where several floors' rectangles hold the spawn: the one Cataclysm Classic gives the spawn's room to. The room is read in that build's model of the dungeon (`tools/dungeons/rooms.ts`: the group whose ground is under the spawn), never in Forever's, which numbers its rooms otherwise. Seen right on a preview (`--preview`, above): Shadowfang Keep's and Scholomance's bosses stand in the rooms bearing their skulls.
-- A boss in a room no floor has (Blackwing Lair's drakes, Upper Blackrock Spire's) gets its floor from `BOSS_FLOORS` in `tools/dungeons.ts` (NPC to floor; its place on it stays computed), chosen on a preview.
+- A boss in a room no floor has (Blackwing Lair's drakes, Upper Blackrock Spire's, Rend and Lord Valthalak included) gets its floor from `BOSS_FLOORS` in `tools/dungeons.ts` (NPC to floor; its place on it stays computed), chosen on a preview.
 - CMaNGOS has no spawns of Forever's own dungeons. On their drawn maps the bosses are where the Forever Dungeon Routes addon's default routes stop: `SPOTS` in `tools/dungeons/spots.ts`, DungeonEncounter ID to level, x, y across the picture. Placed by eye from videos by that addon's author: approximate, none checked in game.
-- `PINS` in `tools/dungeons.ts` (NPC to floor, x, y) places a boss by hand and wins over all: use it for a boss without a spawn, and to correct one seen wrong in game. Have the user check it in game.
+- EG Link has pull points in Forever's own dungeons too, but a drawn picture isn't in the world's coordinates. Using them needs a transform per level (a scale, a turn and a shift: the pictures are to scale), fitted from at least two places known both on the picture and in world yards, three or more to check the fit. Nothing gives such places but the spots today. Places read in game on the picture by us (where two or three bosses of each level stand, whose pull points EG Link has) would let the generator fit it and drop the spots.
+- `PINS` in `tools/dungeons.ts` (NPC to floor, x, y) places a boss by hand and wins over all: use it for a boss neither a spawn, a summon nor a pull point places, and to correct one seen wrong in game. At EG Link's 2a8e1ca nothing places Postmaster Malown (summoned at the third postbox opened, one of them on the other floor), Lord Hel'nurath (the Dreadsteed's ritual: no place in CMaNGOS) and Season of Discovery's bosses but Prince Thunderaan (neither CMaNGOS nor EG Link knows them); Karazhan Crypts has no map. Have the user check it in game.
 
 ## Other people's work
 
@@ -47,6 +51,7 @@ State these to the user whenever a change touches them; never work around them.
   - Release them only with their author's agreement: ask the user whether it was given.
   - Emptying `SPOTS` takes them all out; the bosses stay listed, without a pin.
   - Before adding or refreshing any, check with the user that the author agreed, and name the commit they come from (`SPOTS_SOURCE` and the header of `spots.ts`).
+- EG Link's records are Efficient Games', under CC BY 4.0: free to use with their credit, which line 2 of `data.lua` gives (`EGLINK_NOTICE`, `tools/eglink.ts`). Keep it there while `data.lua` holds anything of theirs.
 
 ## Adding a dungeon
 
@@ -58,7 +63,7 @@ State these to the user whenever a change touches them; never work around them.
      1. `bun run dungeons --preview <instance map ID>` writes `tools/.cache/dungeons/preview/<ID>.png`: the whole minimap under a grid (a magenta line a cell, a yellow one a tenth; the first cell is printed).
      2. Read the crop on the grid and add it to `MINIMAPS`.
      3. Run the preview again and check `<ID>.crop.png`, the crop alone.
-4. Its bosses' places: on a drawn map, `SPOTS` (see Other people's work); else `BOSS_FLOORS` for the ones `not placed`, and `PINS` for one without a spawn.
+4. Its bosses' places: on a drawn map, `SPOTS` (see Other people's work); else `BOSS_FLOORS` for the ones `not placed`, and `PINS` for one without a spawn or pull point.
 5. What players call it: add it to `modules/map/dungeons/aliases.lua`, written by hand.
 6. `bun run dungeons`, compare (below), `bun run test`. With Cataclysm Classic's map, look at its preview (`--preview`): the picture is the dungeon's, the pins stand in rooms. Tell the user what to check in game: the map of each level, its name, the pins.
 
@@ -75,6 +80,8 @@ Against the previous run's summary (SKILL.md, "Reviewing a regenerated diff"):
   - On the drawn maps: `DRAWN_ARRIVALS` in `tools/dungeons/drawn.ts` (instance to level, x, y across the picture), ours, read by eye: the middle of the golden swirl the picture has at its entrance.
   - On a minimap, for the instances that are the land around their entrance at the continent's own coordinates (`OPEN_AIR` in `tools/dungeons.ts`: Season of Discovery's three): the entrance's place in the world, put on the minimap. Add an instance there only once its minimap shows the zone around it.
   - A test fails for a dungeon with a map and no arrival (none in today's `data.lua`): find where players arrive (a guide, the wiki), say where it was read in the table's comment, and have the user check it in game.
-- `not placed, their floor unknown`: `BOSS_FLOORS` names their floor, checked in game (none today).
+- `not placed, their floor unknown`: `BOSS_FLOORS` names their floor, chosen on a preview and checked in game (none at EG Link's 2a8e1ca: the summons tell them).
+- `encounters tied to their NPCs`: by EG Link, by name, by `ENCOUNTERS`. EG Link's `bosses` are the creatures named as the encounter is, so it ties none a name can't: it never makes an `ENCOUNTERS` entry redundant.
+- `bosses placed` and `EG Link's pull point from CMaNGOS's spawn`: pins by source (and how many of them stand on the floor of a summon), and the bosses whose spawn was kept (farther than `WANDER`).
 - `encounters left out (no NPC of that name)`: `ENCOUNTERS` names the NPCs of the ones a name can't give.
 - `git status modules/map/dungeons/media`: one `.blp` per level of `DRAWN`, and `CREDITS.txt`.

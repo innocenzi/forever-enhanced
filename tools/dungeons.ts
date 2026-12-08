@@ -6,6 +6,15 @@
 //   the encyclopedia's NPCs of that dungeon (encyclopedia/npcs.lua: run
 //   `bun run encyclopedia` first), then to any NPC alone in bearing that name; ENCOUNTERS
 //   below names the NPCs of the encounters a name can't give (councils, misspellings).
+//   EG Link's encounters (tools/eglink.ts: the bosses players' combat logs saw fought, by
+//   DungeonEncounter ID; line 2 of the output gives the credit its licence asks for,
+//   EGLINK_NOTICE) add the NPCs they name that the encyclopedia knows, after those:
+//   its `bosses` are the creatures the combat log names as the encounter is, so they are
+//   the name's NPCs (193 encounters at 2a8e1ca) but where the server's names differ (Avatar
+//   of Hakkar: the creature fought is 8440, Shade of Hakkar's ID, named as the avatar in
+//   the log; 8443 stays first, for its face and page), and none where no creature bears
+//   the encounter's name (it names none of ENCOUNTERS'). An event ENCOUNTERS skips stays
+//   skipped. The run prints how many encounters each tied.
 //   The table holds a row per difficulty, Season of Discovery's raid versions included:
 //   a boss is kept once, and an encounter no NPC answers to is left out (listed at the
 //   end of the run; Forever's own dungeons mostly, whose NPCs QuestieDB lacks). A boss is
@@ -36,8 +45,21 @@
 //   eye on a preview. MINIMAPS keeps a crop for the dungeons with drawn maps too, should
 //   those have to go. A dungeon whose minimap shows nothing of it (underground: Karazhan
 //   Crypts) is left without a map.
-// - Boss positions: computed, not Blizzard's. A boss's spawn in CMaNGOS's Classic
-//   database, through the floor's rectangle in the world (UiMapAssignment). The client
+// - Boss positions: computed, not Blizzard's. Where pulls of its encounter began, as EG
+//   Link's players' combat logs give them (world yards on the instance's map, x and y as
+//   CMaNGOS's: checked against the spawns of the bosses both have), as one place: the
+//   median of their x and that of their y. Else, or when that place is farther than
+//   WANDER below from the boss's spawn (it walks before it's fought), its spawn in
+//   CMaNGOS's Classic database. A boss CMaNGOS doesn't spawn but summons (an event, a
+//   script, another creature) has for its spawn where its path ends (it walks it to where
+//   it's fought), else where it's summoned: in CMaNGOS's database (collectSummons), else
+//   in its core's C++ scripts (SCRIPTED_SUMMONS below, read by hand), and its pull point
+//   first however far (it comes to the players). Either
+//   through the floor's rectangle in the world
+//   (UiMapAssignment). A pull point has no height: it takes its spawn's, and without a
+//   spawn only a floor alone in holding it places it (the others are listed, for
+//   BOSS_FLOORS). The run prints how many pins each source gave, and the bosses whose
+//   spawn was kept over their pull point. The client
 //   picks a floor by the room the player stands in: where several floors hold the spawn,
 //   the floor is the one Cataclysm Classic gives the spawn's room to (UiMapAssignment's
 //   WMOGroupID, sometimes from a height up: the highest such height under the spawn
@@ -48,7 +70,10 @@
 //   BOSS_FLOORS names the floor alone. CMaNGOS has no spawns of Forever's own
 //   dungeons: on their drawn maps the bosses are where the Forever Dungeon Routes addon
 //   puts them (tools/dungeons/spots.ts: another author's, approximate, to be released
-//   only with its author's agreement).
+//   only with its author's agreement). EG Link has pull points there too, but a drawn
+//   picture isn't in the world's coordinates: putting a world place on one needs a
+//   transform per level, fitted from places known both on the picture and in the world,
+//   and nothing but the spots gives such places today, so the pull points go unused.
 // - Entrances: where the dungeon is entered from, in the world (a zone's map and a place
 //   on it): QuestieDB's (tools/dungeons/entrances.ts), from the download the
 //   encyclopedia's generator pins. A dungeon QuestieDB doesn't know has the ones
@@ -88,6 +113,7 @@ import { bounds, type Crop, minimapCells, minimapFloor, preview } from "./dungeo
 import { COLOURS, floorPreview, type Mark } from "./dungeons/preview";
 import { Rooms } from "./dungeons/rooms";
 import { SPOTS, SPOTS_SOURCE } from "./dungeons/spots";
+import { type CombatPosition, EGLINK_NOTICE, EGLINK_SOURCE, loadEgLink } from "./eglink";
 import { QUESTIEDB_CACHE, QUESTIEDB_COMMIT, questieDB, UNVERIFIED_ENTRANCES } from "./encyclopedia";
 import { collectAreas } from "./instances";
 import { World } from "./seamless/world";
@@ -109,6 +135,13 @@ const RAID = 2;
 const FLOOR_TYPES = [4, 6];
 // The difficulties whose rows give the order (Normal, and the dungeons' own).
 const MAIN_DIFFICULTIES = [0, 1];
+/**
+ * How far from its CMaNGOS spawn, in yards, a boss's EG Link pull point may be and still
+ * place it. Farther, the boss walks before it's fought (a patrol, an event, a boss running
+ * ahead of players) and its spawn places it. Of the 135 bosses both place (EG Link at
+ * 2a8e1ca), half are within 7 yards, all but 14 within 40.
+ */
+const WANDER = 40;
 
 /** DungeonEncounter name -> the NPCs' names it stands for (lower case), or none to skip it. */
 const ENCOUNTERS: Record<string, string[]> = {
@@ -151,9 +184,60 @@ const BOSS_FLOORS: Record<number, number> = {
     // Upper Blackrock Spire's, in rooms no floor has (Cataclysm Classic draws three of the
     // upper spire's rooms, not theirs; Forever's client none): on the floor Cataclysm Classic
     // shows the upper spire's first room on (Emberseer's), over the building's outline.
+    // Rend is fought in the stadium, such a room too (as is his balcony, where CMaNGOS's
+    // scripts summon him: aStadiumLocs, blackrock_spire.h), and so is the room CMaNGOS
+    // summons Lord Valthalak in.
     10430: 6,
     10363: 6,
+    10429: 6,
+    16042: 6,
 };
+
+/**
+ * NPC -> where CMaNGOS summons it ([x, y, z], world yards on its instance's map), for the
+ * bosses its database neither spawns nor summons at a place it gives (collectSummons): its
+ * core's C++ scripts (github.com/cmangos/mangos-classic at 8c5ddfe,
+ * src/game/AI/ScriptDevAI/scripts/), the file and constant named beside each.
+ */
+const SCRIPTED_SUMMONS: Record<number, [x: number, y: number, z: number]> = {
+    // Baron Aquanis (blackfathom_deeps.h, afAquanisPos)
+    12876: [-782.21, -63.26, -42.43],
+    // Grubbis (gnomeregan.cpp, with the ambush of Blastmaster Emi Shortfuse's escort)
+    7361: [-476.3761, -108.1901, -145.7763],
+    // Hurley Blackbreath (blackrock_depths.h, aHurleyPositions)
+    9537: [856.0867, -149.7469, -49.6719],
+    // Darkmaster Gandling (scholomance.h, aGandlingSpawnLocs)
+    1853: [180.771, -5.4286, 75.5702],
+    // Timmy the Cruel (stratholme.h, his line of the summon positions)
+    10808: [3614.702, -3187.642, 131.406],
+    // Majordomo Executus, where he's fought (molten_core.h, m_aMajordomoLocations)
+    12018: [758.0892, -1176.712, -118.6403],
+    // Ragnaros (boss_majordomo_executus.cpp)
+    11502: [838.3082, -831.4665, -232.1853],
+    // Nefarian (blackwing_lair.h)
+    11583: [-7348.849, -1495.134, 552.5152],
+    // Ouro, where the Ouro Spawner (15957) stands in CMaNGOS's database (boss_ouro.cpp)
+    15517: [-9173.58, 2103.85, -64.7893],
+    // Sapphiron (naxxramas.h, sapphironPositions)
+    15989: [3521.48, -5234.87, 137.626],
+};
+
+// CMaNGOS's script tables (dbscripts_on_*): their command 10 summons a creature.
+const SCRIPT_TABLES = [
+    "dbscripts_on_creature_death",
+    "dbscripts_on_creature_movement",
+    "dbscripts_on_event",
+    "dbscripts_on_go_template_use",
+    "dbscripts_on_go_use",
+    "dbscripts_on_gossip",
+    "dbscripts_on_quest_end",
+    "dbscripts_on_quest_start",
+    "dbscripts_on_relay",
+    "dbscripts_on_spell",
+] as const;
+const SUMMON_COMMAND = "10";
+// creature_ai_scripts' action summoning a creature at a place of creature_ai_summons.
+const SUMMON_ACTION = "32";
 
 /**
  * CMaNGOS areatrigger_teleport ID -> the floor (from 1) players arrive on, where several
@@ -245,7 +329,7 @@ export type Floor = {
     left?: number;
     top?: number;
     // The floor's rectangle in the world: x and y run up and to the left of the map.
-    // None for a drawn floor, which isn't to scale.
+    // None for a drawn floor: nothing gives its place in the world.
     minX?: number;
     minY?: number;
     maxX?: number;
@@ -256,6 +340,11 @@ export type Floor = {
 };
 type Placed = Floor & { minX: number; minY: number; maxX: number; maxY: number };
 export type Boss = { npcs: number[]; encounter: number; display?: number; floor?: number; x?: number; y?: number };
+/**
+ * An encounter's NPCs, and what tied them to it: EG Link alone, EG Link and their name
+ * alike, their name and EG Link adding others (`more`), their name alone, or ENCOUNTERS.
+ */
+export type Matched = { npcs: number[]; encounter: number; source: "eglink" | "both" | "more" | "name" | "table" };
 /** Where players arrive inside: a floor (from 1) and a place on it, 0 to 1 from its top left. */
 export type Arrival = [floor: number, x: number, y: number];
 /**
@@ -333,14 +422,17 @@ export function parseQuests(lua: string): Map<number, number[]> {
 
 /**
  * Each encounter's NPCs and its DungeonEncounter ID (the first of its rows: its name), in
- * the bosses' order; `leftOut` gets the names no NPC answers to.
+ * the bosses' order: the NPCs bearing its name (or those ENCOUNTERS names), then those of
+ * `measured` (DungeonEncounter ID -> the NPCs EG Link saw fought in it) not among them;
+ * `leftOut` gets the names no NPC answers to.
  */
 export function matchBosses(
     encounters: Row[],
     pool: NPC[],
     everyNPC: Map<string, NPC[]>,
     leftOut: string[],
-): { npcs: number[]; encounter: number }[] {
+    measured: Map<number, number[]> = new Map(),
+): Matched[] {
     const inDungeon = new Map<string, number[]>();
     for (const npc of pool) {
         inDungeon.set(npc.name, [...(inDungeon.get(npc.name) ?? []), npc.id]);
@@ -362,20 +454,99 @@ export function matchBosses(
     const rows = [...encounters].sort(
         (a, b) => Number(main(b)) - Number(main(a)) || integer(a, "OrderIndex") - integer(b, "OrderIndex"),
     );
-    const bosses: { npcs: number[]; encounter: number }[] = [];
+    const bosses: Matched[] = [];
     const seen = new Set<number>();
     for (const row of rows) {
         const name = row.Name_lang.toLowerCase();
-        const names = ENCOUNTERS[name] ?? [name];
-        const npcs = names.flatMap(find).filter((id) => !seen.has(id));
+        const listed = ENCOUNTERS[name];
+        const names = listed ?? [name];
+        const byName = names.flatMap(find);
+        // (an event ENCOUNTERS skips stays skipped)
+        const fought = names.length > 0 ? (measured.get(integer(row, "ID")) ?? []) : [];
+        const npcs = [...new Set([...byName, ...fought])].filter((id) => !seen.has(id));
         if (npcs.length > 0) {
             npcs.forEach((id) => seen.add(id));
-            bosses.push({ npcs, encounter: integer(row, "ID") });
-        } else if (names.length > 0 && names.flatMap(find).length === 0 && !leftOut.includes(row.Name_lang)) {
+            const source =
+                fought.length === 0
+                    ? listed
+                        ? "table"
+                        : "name"
+                    : byName.length === 0
+                      ? "eglink"
+                      : fought.every((id) => byName.includes(id))
+                        ? "both"
+                        : "more";
+            bosses.push({ npcs, encounter: integer(row, "ID"), source });
+        } else if (names.length > 0 && byName.length === 0 && fought.length === 0 && !leftOut.includes(row.Name_lang)) {
             leftOut.push(row.Name_lang);
         }
     }
     return bosses;
+}
+
+/**
+ * Where an encounter's pulls began (EG Link), as one place: the median of their x and that
+ * of their y, in world yards on the instance's map (EG Link keeps one a 5-yard square).
+ */
+export function pullPoint(positions: CombatPosition[], mapID: number): { x: number; y: number } | undefined {
+    const here = positions.filter((position) => (position.map ?? mapID) === mapID);
+    if (here.length === 0) {
+        return undefined;
+    }
+    const median = (values: number[]) => {
+        const sorted = [...values].sort((a, b) => a - b);
+        const middle = sorted.length >> 1;
+        return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+    };
+    return { x: median(here.map(({ x }) => x)), y: median(here.map(({ y }) => y)) };
+}
+
+/**
+ * NPC -> the places CMaNGOS's database summons it at (world yards, without a map: a boss's
+ * is the first one a floor of its instance holds), for the creatures an event, a script or
+ * another creature brings: its scripts' summons (`scripts`, the dbscripts_on_* tables'
+ * rows: command 10, at the place a row gives, 0 being the summoner's own) and its
+ * creatures' (creature_ai_scripts: action 32, at its place in creature_ai_summons).
+ */
+export function collectSummons(scripts: Row[], aiScripts: Row[], aiSummons: Row[]): Map<number, Spawn[]> {
+    const summons = new Map<number, Spawn[]>();
+    const add = (npc: string, x: string, y: string, z: string) => {
+        if (Number(x) !== 0 || Number(y) !== 0) {
+            summons.set(Number(npc), [...(summons.get(Number(npc)) ?? []), { x: Number(x), y: Number(y), z: Number(z) }]);
+        }
+    };
+    for (const row of scripts) {
+        if (row.command === SUMMON_COMMAND) {
+            add(row.datalong, row.x, row.y, row.z);
+        }
+    }
+    const places = new Map(aiSummons.map((row) => [row.id, row]));
+    for (const row of aiScripts) {
+        for (const action of [1, 2, 3]) {
+            const place = row[`action${action}_type`] === SUMMON_ACTION ? places.get(row[`action${action}_param3`]) : undefined;
+            if (place) {
+                add(row[`action${action}_param1`], place.position_x, place.position_y, place.position_z);
+            }
+        }
+    }
+    return summons;
+}
+
+/**
+ * NPC -> where its path ends (creature_movement_template, CMaNGOS's paths by creature: the
+ * last point of its first), for the creatures that walk one. A summoned boss walks it to
+ * where it's fought: Nefarian's from the sky outside his lair's map to where he lands.
+ */
+export function collectPathEnds(paths: Row[]): Map<number, Spawn> {
+    const ends = new Map<number, { path: number; point: number; place: Spawn }>();
+    for (const row of paths) {
+        const [npc, path, point] = [Number(row.Entry), Number(row.PathId), Number(row.Point)];
+        const end = ends.get(npc);
+        if (!end || path < end.path || (path === end.path && point > end.point)) {
+            ends.set(npc, { path, point, place: { x: Number(row.PositionX), y: Number(row.PositionY), z: Number(row.PositionZ) } });
+        }
+    }
+    return new Map([...ends].map(([npc, { place }]) => [npc, place]));
 }
 
 /** A dungeon's floors, from Cataclysm Classic's maps of that instance, by UiMapID. */
@@ -571,6 +742,7 @@ export function renderLua(instances: Instance[], names: Map<number, [string, str
         `Forever's DB2 tables (build ${build})`,
         `Cataclysm Classic's maps (${CATACLYSM_BUILD})`,
         "the encyclopedia's NPCs",
+        EGLINK_SOURCE,
         `CMaNGOS (${cmangos})`,
         `QuestieDB (${QUESTIEDB_COMMIT.slice(0, 7)})`,
         "Santiago Reyes' drawn maps",
@@ -578,6 +750,7 @@ export function renderLua(instances: Instance[], names: Map<number, [string, str
     ];
     const lines = [
         `-- Generated by tools/dungeons.ts from ${sources.slice(0, -1).join(", ")} and ${sources.at(-1)}. Do not edit.`,
+        EGLINK_NOTICE,
         "-- Instance map ID (GetInstanceInfo) -> raid, english (its names in English, for searches",
         "-- in other languages), minLevel and maxLevel (the levels the group finder suggests it",
         "-- for, when it lists it), area (the one naming it), areas (every",
@@ -691,6 +864,21 @@ if (import.meta.main) {
 
     const npcs = parseNPCs(await readFile(path.join(repoRoot, NPCS), "utf8"));
     const displays = new Map(npcs.map((npc) => [npc.id, npc.display]));
+    // The encounters EG Link saw fought: their bosses the encyclopedia knows, and where pulls began.
+    const eglink = await loadEgLink(repoRoot, refresh);
+    // (displays: every NPC the encyclopedia has, with its face or none)
+    const measured = new Map<number, number[]>();
+    const pulls = new Map<number, { x: number; y: number }>();
+    for (const [id, encounter] of eglink.encounters) {
+        const known = (encounter.bosses ?? []).filter((npc) => displays.has(npc)).sort((a, b) => a - b);
+        if (known.length > 0) {
+            measured.set(id, known);
+        }
+        const pull = encounter.positions && pullPoint(encounter.positions, encounter.map);
+        if (pull) {
+            pulls.set(id, pull);
+        }
+    }
     const everyNPC = new Map<string, NPC[]>();
     for (const npc of npcs) {
         everyNPC.set(npc.name, [...(everyNPC.get(npc.name) ?? []), npc]);
@@ -734,7 +922,23 @@ if (import.meta.main) {
 
     const sql = await dump(repoRoot, refresh);
     const spawns = new Map<number, Map<number, Spawn>>();
-    const cmangos = sqlTables(sql, ["creature", "areatrigger_teleport"] as const);
+    const cmangos = sqlTables(sql, [
+        "creature",
+        "areatrigger_teleport",
+        "creature_ai_scripts",
+        "creature_ai_summons",
+        "creature_movement_template",
+        ...SCRIPT_TABLES,
+    ]);
+    const pathEnds = collectPathEnds(cmangos.creature_movement_template);
+    const summons = collectSummons(
+        SCRIPT_TABLES.flatMap((name) => cmangos[name]),
+        cmangos.creature_ai_scripts,
+        cmangos.creature_ai_summons,
+    );
+    for (const [npc, [x, y, z]] of Object.entries(SCRIPTED_SUMMONS)) {
+        summons.set(Number(npc), [...(summons.get(Number(npc)) ?? []), { x, y, z }]);
+    }
     // The zones' rectangles in the world, for the instances that are a part of it (OPEN_AIR).
     const zoneRows = parseCsv(await forever("UiMapAssignment"));
     // The ways into each instance map, but those the client has inside it (they move within it).
@@ -768,6 +972,14 @@ if (import.meta.main) {
     const unknownArrivals: string[] = [];
     let pins = 0;
     let bossCount = 0;
+    const tied = { eglink: 0, both: 0, more: 0, name: 0, table: 0 };
+    // (summoned: of those placed by EG Link or CMaNGOS, the bosses CMaNGOS summons)
+    const pinned = { pins: 0, spots: 0, eglink: 0, cmangos: 0, summoned: 0 };
+    // Bosses both place: how far EG Link's pull point is from CMaNGOS's spawn, and those
+    // whose spawn stays first (farther than WANDER).
+    const apart: number[] = [];
+    const wanderers: string[] = [];
+    let unusedPulls = 0;
     for (const [mapID, areaIDs] of [...areas].sort((a, b) => a[0] - b[0])) {
         const map = maps.get(mapID)!;
         const pool = npcs.filter((npc) => areaIDs.includes(npc.dungeon));
@@ -777,7 +989,9 @@ if (import.meta.main) {
             pool,
             everyNPC,
             missing,
+            measured,
         );
+        matched.forEach(({ source }) => tied[source]++);
         if (missing.length > 0) {
             leftOut.push(`${map.MapName_lang}: ${missing.join(", ")}`);
         }
@@ -820,20 +1034,66 @@ if (import.meta.main) {
                 throw new Error(`encounter ${encounter}: ${map.MapName_lang} has no level ${spot[0]}`);
             }
             const fixed = PINS[ids[0]] ?? spot;
-            const spawn = ids.map((id) => onMap.get(id)).find((found) => found);
+            // A boss CMaNGOS doesn't spawn but summons: where its path ends, else where it's
+            // summoned, the first such place a floor holds, stands for its spawn (its height
+            // tells the floor).
+            const placed = ids.map((id) => onMap.get(id)).find((found) => found);
+            const summoned = placed
+                ? undefined
+                : ids
+                      .flatMap((id) => (summons.has(id) ? [pathEnds.get(id), ...summons.get(id)!] : []))
+                      .find((place): place is Spawn => !!place && floors.some((floor) => holds(floor, place)));
+            const spawn = placed ?? summoned;
+            // (a drawn map has no known place in the world: a place in the world has none on it)
+            const pull = drawn ? undefined : pulls.get(encounter);
+            const distance = pull && spawn ? Math.hypot(pull.x - spawn.x, pull.y - spawn.y) : undefined;
+            if (distance !== undefined && placed) {
+                apart.push(distance);
+            }
+            unusedPulls += drawn && pulls.has(encounter) && !PINS[ids[0]] ? 1 : 0;
+            // The places to try, the first a floor is found for wins: EG Link's pull point (at
+            // its spawn's height, when CMaNGOS has one: the pull point has none), then CMaNGOS's
+            // spawn; the spawn first when the pull point is farther than WANDER from it (the boss
+            // walks before it's fought: players find it at its spawn). Never a summoned boss's:
+            // it comes to the players, who fight it where it reaches them.
+            type Try = { place: Spawn; source: "eglink" | "cmangos"; height: boolean };
+            const wanders = distance !== undefined && distance > WANDER && !summoned;
+            const pulled: Try | undefined = pull && {
+                place: { ...pull, z: spawn && !wanders ? spawn.z : NaN },
+                source: "eglink",
+                height: !!spawn && !wanders,
+            };
+            const spawned: Try | undefined = spawn && { place: spawn, source: "cmangos", height: true };
+            const places = (wanders ? [spawned, pulled] : [pulled, spawned]).filter((tried): tried is Try => tried !== undefined);
             const named = BOSS_FLOORS[ids[0]];
-            if (named && !(spawn && floors[named - 1] && holds(floors[named - 1], spawn))) {
-                throw new Error(`BOSS_FLOORS: floor ${named} of ${map.MapName_lang} doesn't hold NPC ${ids[0]}`);
+            if (named && !places.some(({ place }) => floors[named - 1] && holds(floors[named - 1], place))) {
+                throw new Error(`BOSS_FLOORS: floor ${named} of ${map.MapName_lang} holds neither place of NPC ${ids[0]}`);
             }
             if (fixed) {
                 [boss.floor, boss.x, boss.y] = fixed;
-            } else if (spawn && floors.length > 0) {
-                const unknown = { value: false };
-                const floor = named ?? floorOf(floors, spawn, others, unknown, await roomAt(spawn));
-                if (floor !== undefined) {
-                    boss.floor = floor;
-                    [boss.x, boss.y] = placeOn(floors[floor - 1], spawn);
-                } else if (unknown.value) {
+                pinned[PINS[ids[0]] ? "pins" : "spots"]++;
+            } else if (floors.length > 0) {
+                let several = false;
+                for (const { place, source, height } of places) {
+                    const unknown = { value: false };
+                    const floor = named
+                        ? holds(floors[named - 1], place)
+                            ? named
+                            : undefined
+                        : floorOf(floors, place, height ? others : [], unknown, height ? await roomAt(place) : undefined);
+                    several ||= unknown.value;
+                    if (floor !== undefined) {
+                        boss.floor = floor;
+                        [boss.x, boss.y] = placeOn(floors[floor - 1], place);
+                        pinned[source]++;
+                        pinned.summoned += summoned ? 1 : 0;
+                        if (source === "cmangos" && wanders) {
+                            wanderers.push(`${names.get(encounter)![0]} (${map.MapName_lang}): ${Math.round(distance!)} yd`);
+                        }
+                        break;
+                    }
+                }
+                if (boss.floor === undefined && several) {
                     unknownFloors.push(`${map.MapName_lang}: NPC ${ids[0]}`);
                 }
             }
@@ -925,6 +1185,22 @@ if (import.meta.main) {
     }
     const withMaps = instances.filter((instance) => instance.floors.length > 0).length;
     console.log(`${OUTPUT}: ${instances.length} instances (${withMaps} with maps), ${bossCount} bosses, ${pins} placed (build ${build})`);
+    console.log(
+        `encounters tied to their NPCs: ${tied.both} by EG Link and their name alike, ${tied.more} by their name with more from` +
+            ` EG Link, ${tied.eglink} by EG Link alone,` +
+            ` ${tied.name} by their name alone, ${tied.table} by ENCOUNTERS`,
+    );
+    console.log(
+        `bosses placed: ${pinned.eglink} from EG Link, ${pinned.cmangos} from CMaNGOS (${wanderers.length} its spawn kept,` +
+            ` the pull point farther than ${WANDER} yd), ${pinned.spots} from SPOTS, ${pinned.pins} from PINS` +
+            ` (${pinned.summoned} of EG Link's and CMaNGOS's on the floor of the place CMaNGOS summons them at);` +
+            ` ${unusedPulls} EG Link pull points on drawn maps, unused (no transform to their pictures)`,
+    );
+    const sorted = [...apart].sort((a, b) => a - b);
+    console.log(
+        `EG Link's pull point from CMaNGOS's spawn, for the ${sorted.length} bosses both have: median` +
+            ` ${Math.round(sorted[sorted.length >> 1] ?? 0)} yd, farther than ${WANDER} yd (CMaNGOS kept):\n  ${wanderers.join("\n  ") || "none"}`,
+    );
     console.log(`${MEDIA}: ${media.size} drawn maps, ${([...media.values()].reduce((sum, texture) => sum + texture.length, 0) / 1e6).toFixed(1)} MB`);
     console.log(`without a map: ${instances.filter((instance) => instance.floors.length === 0).map((instance) => instance.name).join(", ")}`);
     console.log(`without an entrance: ${instances.filter((instance) => instance.entrances.length === 0).map((instance) => instance.name).join(", ") || "none"}`);
