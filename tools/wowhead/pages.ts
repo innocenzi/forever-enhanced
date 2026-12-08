@@ -32,10 +32,11 @@ export type QuestRewards = { spells: number[]; items: number[] };
 
 /**
  * Wowhead's quest list (`bun run wowhead quests`): a row per quest (`itemrewards` and
- * `itemchoices`, [item, count] pairs; money, xp, reprewards...), and the quests its
- * "Spell rewarded" filter lists, whose pages hold the spell.
+ * `itemchoices`, [item, count] pairs; type, money, xp, reprewards...). A list read before the
+ * quest pages were retired also holds `spellRewarded`, the quests its "Spell rewarded" filter
+ * listed: left out of the dataset.
  */
-export type QuestList = { fetchedAt: string; quests: Row[]; spellRewarded: number[] };
+export type QuestList = { fetchedAt: string; quests: Row[] };
 
 export const QUEST_LIST = path.join(CACHE, "quests.json");
 

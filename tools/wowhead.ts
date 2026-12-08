@@ -1,7 +1,7 @@
 // Reads Wowhead's WoW Forever pages into the committed dataset the generators read
 // (tools/data/wowhead, tools/wowhead/dataset.ts: the encyclopedia's fishing zones, NPC
-// faces and quest rewards), with Wowhead's permission: one page at a time, slowly, each
-// visited as a reader would.
+// faces, and quests' item rewards and PvP types, where EG Link doesn't give them), with
+// Wowhead's permission: one page at a time, slowly, each visited as a reader would.
 //
 // A page's tabs ("Fished in", "Dropped by", "Contained in"...) are Listviews whose rows the
 // page writes as JSON (`new Listview({ id: 'fished-in', ..., data: [...] })`): each row an
@@ -30,11 +30,10 @@
 //                                           enders: an NPC page keeps its model (displayID)
 //   bun run wowhead quests                  the list of every quest (its quest list filtered
 //                                           by ID, a range a page: each row holds the
-//                                           quest's item rewards), the quests its "Spell
-//                                           rewarded" filter lists, then the pages of those
-//                                           and of the quests the encyclopedia has a reward
-//                                           spell for (encyclopedia/quests.lua): a quest
-//                                           page keeps what its Rewards section links to
+//                                           quest's item rewards and type), no quest page
+//                                           (EG Link gives the reward spells they showed);
+//                                           a quest page read by ID keeps what its Rewards
+//                                           section links to
 //   bun run wowhead distill                 no page read: puts what the cache holds into
 //                                           the dataset (with --refresh, every cached page
 //                                           again: after changing what the dataset keeps)
@@ -85,8 +84,7 @@ const SKIPPED_TABS = new Set(["comments", "screenshots", "videos", "videos-engli
 const SKIPPED_FIELDS = new Set(["envChange", "itemSeasonPhaseData"]);
 // The item list filter "Obtained through fishing: Yes".
 const FISHED_FILTER = "69;1;0";
-// The quest list filters: "Spell rewarded: Yes", and "ID >= from" with "ID < to".
-const SPELL_REWARDED_FILTER = "4;1;0";
+// The quest list filter "ID >= from" with "ID < to".
 const questRangeFilter = (from: number, to: number) => `30:30;2:5;${from}:${to}`;
 // How many rows Wowhead lists on one page at most: a list that long is cut short.
 const LIST_CAP = 1000;
@@ -442,31 +440,20 @@ async function listItems(page: Page, filter: string): Promise<number[]> {
     return [...new Set(ids)].sort((a, b) => a - b);
 }
 
-// The encyclopedia's quests (its generated quests.lua, database.lua's QUESTS lines): their
-// IDs, and those it has a reward spell for.
+// The encyclopedia's quests (its generated quests.lua, database.lua's QUESTS lines): their IDs.
 const QUESTS_FILE = path.join(import.meta.dir, "..", "encyclopedia", "quests.lua");
-const QUEST_FIELDS = { rewardSpells: 17 };
 
-async function encyclopediaQuests(): Promise<{ ids: number[]; teaching: number[] }> {
+async function encyclopediaQuests(): Promise<number[]> {
     const lua = await readFile(QUESTS_FILE, "utf8");
     const block = /Encyclopedia\.Data\.QUESTS = \[=+\[\n([\s\S]*?)\]=+\]/.exec(lua)?.[1];
     if (!block) {
         throw new Error(`${QUESTS_FILE}: no QUESTS block (bun run encyclopedia first)`);
     }
-    const ids: number[] = [];
-    const teaching: number[] = [];
-    for (const line of block.split("\n")) {
-        const fields = line.split("\t");
-        const id = Number(fields[0]);
-        if (id > 0) {
-            ids.push(id);
-            if (fields[QUEST_FIELDS.rewardSpells]) {
-                teaching.push(id);
-            }
-        }
-    }
-    const byID = (a: number, b: number) => a - b;
-    return { ids: ids.sort(byID), teaching: teaching.sort(byID) };
+    const ids = block
+        .split("\n")
+        .map((line) => Number(line.split("\t")[0]))
+        .filter((id) => id > 0);
+    return ids.sort((a, b) => a - b);
 }
 
 /**
@@ -502,33 +489,15 @@ async function listQuests(page: Page, known: number[], options: Options): Promis
     return [...quests.values()].sort((a, b) => Number(a.id) - Number(b.id));
 }
 
-/**
- * The quest list (how many quests it has, and those its "Spell rewarded" filter lists): the
- * dataset's, else (and with --refresh) read from Wowhead and kept.
- */
-async function readQuestList(
-    page: Page,
-    known: number[],
-    options: Options,
-    kept: Kept,
-): Promise<{ listed: number; spellRewarded: number[] }> {
-    if (!options.refresh && kept.dataset.questList) {
-        return { listed: kept.dataset.quests.size, spellRewarded: kept.dataset.questList.spellRewarded };
-    }
+/** Reads the quest list from Wowhead and keeps it. */
+async function readQuestList(page: Page, known: number[], options: Options, kept: Kept): Promise<void> {
     const quests = await listQuests(page, known, options);
-    await pause(options);
-    const rewarding = await listRows(page, "quests", SPELL_REWARDED_FILTER);
-    if (rewarding.length >= LIST_CAP) {
-        throw new Error("1,000 quests or more reward a spell: the list is cut short");
-    }
-    const spellRewarded = rewarding.map((row) => Number(row.id)).sort((a, b) => a - b);
-    const list: QuestList = { fetchedAt: new Date().toISOString(), quests, spellRewarded };
+    const list: QuestList = { fetchedAt: new Date().toISOString(), quests };
     await writeFile(QUEST_LIST, `${JSON.stringify(list)}\n`);
     if (mergeQuestList(kept.dataset, list, true)) {
         kept.merged++;
     }
-    await pause(options);
-    return { listed: quests.length, spellRewarded };
+    console.log(`quests: ${quests.length} listed`);
 }
 
 // The encyclopedia's NPCs (its generated npcs.lua, database.lua's NPCS lines) without a
@@ -617,9 +586,15 @@ async function main() {
     }
     // What an earlier run read without keeping it (stopped before it could).
     mergeCache(kept, false);
+    // The quest list, read once, then kept (read again with --refresh).
+    if (command === "quests" && !options.refresh && kept.dataset.questList) {
+        console.log(`quests: ${kept.dataset.quests.size} listed, read already (--refresh reads the list again)`);
+        save(kept);
+        return;
+    }
     // Read before the browser opens: a missing npcs.lua or quests.lua stops the run there.
     const faceless = command === "faces" ? await facelessNpcs() : [];
-    const known = command === "quests" ? await encyclopediaQuests() : { ids: [], teaching: [] };
+    const known = command === "quests" ? await encyclopediaQuests() : [];
     const context = await openBrowser(options.headless);
     try {
         const page = context.pages()[0] ?? (await context.newPage());
@@ -643,16 +618,7 @@ async function main() {
         } else if (command === "faces") {
             await readPages(page, "npc", faceless, options, kept);
         } else if (command === "quests") {
-            const list = await readQuestList(page, known.ids, options, kept);
-            // The quests Wowhead says reward a spell, then those only the encyclopedia does
-            // (CMaNGOS's Classic rewards: their pages say whether Forever kept them).
-            const rewarded = new Set(list.spellRewarded);
-            const others = known.teaching.filter((id) => !rewarded.has(id));
-            console.log(
-                `quests: ${list.listed} listed, ${rewarded.size} rewarding a spell,` +
-                    ` ${others.length} more the encyclopedia has a reward spell for`,
-            );
-            await readPages(page, "quest", [...list.spellRewarded, ...others], options, kept);
+            await readQuestList(page, known, options, kept);
         } else {
             await readPages(page, command as Kind, ids, options, kept);
         }

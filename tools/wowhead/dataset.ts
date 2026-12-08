@@ -8,8 +8,7 @@
 // but DROPPED_FIELDS (Wowhead's own bookkeeping, and what the client's tables already hold).
 //
 //   lists.json            the lists read: the items "Obtained through fishing" (`fished`), and
-//                         when the quest list was read with the quests its "Spell rewarded"
-//                         filter lists (`quests`)
+//                         when the quest list was read (`quests`)
 //   quests.json           the quest list: a row per quest, by ID (rewards, level, money, xp,
 //                         reputation, firstseenpatch...). The reference for a quest.
 //   pages/<kind>.json     a line per page read, by ID: when (`at`), its `name`, an NPC's model
@@ -57,8 +56,8 @@ export type PageRecord = {
 export type Dataset = {
     /** The items Wowhead says are fished. */
     fished?: { at: string; items: number[] };
-    /** When the quest list was read, and the quests its "Spell rewarded" filter lists. */
-    questList?: { at: string; spellRewarded: number[] };
+    /** When the quest list was read. */
+    questList?: { at: string };
     /** The quest list's rows, by quest. */
     quests: Map<number, Row>;
     pages: Map<Kind, Map<number, PageRecord>>;
@@ -284,7 +283,7 @@ export function mergeQuestList(dataset: Dataset, list: QuestList, again = false)
     if (!replaces(at, dataset.questList?.at, again)) {
         return false;
     }
-    dataset.questList = { at, spellRewarded: [...list.spellRewarded].sort((a, b) => a - b) };
+    dataset.questList = { at };
     dataset.quests = new Map(
         list.quests
             .filter((row) => Number.isInteger(row.id))
@@ -349,7 +348,7 @@ export function loadDataset(): Dataset {
     };
     const dataset: Dataset = {
         fished: lists.fished,
-        questList: lists.quests,
+        questList: lists.quests && { at: lists.quests.at },
         quests: new Map(),
         pages: new Map(),
         entities: new Map(),

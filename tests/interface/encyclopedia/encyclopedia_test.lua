@@ -482,7 +482,8 @@ test("the generated database's quests say what they ask of the character, elite 
     local sources = Encyclopedia(world).Sources
     expect(sources:Get("quest", 176).tags.elite, 'WANTED: "Hogger" is elite')
     expect(sources:Get("quest", 117).tags.repeatable, "Thunderbrew is repeatable")
-    equal(sources:Get("quest", 26).races, 8, "A Lesson to Learn, the night elves'")
+    -- (bits raceID - 1: the night elves' 3, the High Order Skyborne's 32, as the server says)
+    equal(sources:Get("quest", 26).races, 2 ^ 3 + 2 ^ 32, "A Lesson to Learn, the night elves' and Skyborne's")
     local kabobs = sources:Get("quest", 90).skill
     equal(kabobs and kabobs.line .. ":" .. kabobs.rank, "185:50", "Seasoned Wolf Kabobs needs Cooking 50")
     local scallywag = sources:Get("quest", 1036)

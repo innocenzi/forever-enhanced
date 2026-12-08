@@ -22,11 +22,13 @@
 | --- | --- | --- |
 | `bun run wowhead fished` | the list of fished items, then each item's page | where items are fished (`items.lua`) |
 | `bun run wowhead faces` | the pages of the NPCs `encyclopedia/npcs.lua` has without a display: dungeon and raid bosses first (`modules/map/dungeons/data.lua`'s), then quest givers and enders, then the others | NPCs' faces (`npcs.lua`), then the bosses' in `bun run dungeons` |
-| `bun run wowhead quests` | the quest list, then the pages of the quests rewarding a spell (Wowhead's filter, and those `encyclopedia/quests.lua` has a reward spell for) | quests' item rewards, reward spells and `pvp` tag (`quests.lua`, `items.lua`, `spells.lua`) |
+| `bun run wowhead quests` | the quest list (no quest page: EG Link gives the reward spells they showed) | quests' item rewards where EG Link lacks the quest or lists none, and the `pvp` tag of quests EG Link doesn't describe (`quests.lua`, `items.lua`) |
 | `bun run wowhead item\|npc\|object\|quest <id>...` | those pages | nothing by itself: the dataset |
 | `bun run wowhead distill` | no page | the dataset, from the cache |
 
 - `faces` and `quests` read the encyclopedia's generated files: run `bun run encyclopedia` first.
+- EG Link (`tools/eglink.ts`) comes before Wowhead everywhere but fishing: what each part still gives alone is in the encyclopedia's summary (`fished items' places`: `from Wowhead`; `NPCs' faces`: `from Wowhead`; `quests' item rewards`: `Wowhead's alone (...)`; `quests' tags and requirements`: `pvp by Wowhead's type alone`). Before reading pages again, check that the part still gives something EG Link doesn't.
+- `pages/quest.json` holds the quest pages an earlier `quests` read for their reward spells: no generator reads them now (EG Link gives those spells). `lists.json` keeps the quests the "Spell rewarded" filter listed then (`spellRewarded`) until the next `bun run wowhead` writes the dataset, which leaves it out.
 - A run says how many pages it will read (`<kind>: N to read (M read already)`), then the minutes left. Count 5 seconds a page: tell the user how long before starting, and use `--limit <count>` for a part.
 - `faces` first prints `NPCs without a face: N dungeon and raid bosses, N giving or ending quests, N others`. The dataset holds the bosses' and quest givers' pages; the others are thousands of pages (hours): read them only if the user wants them, with a `--limit`.
 - A page the dataset has is not read again, cached or not: a stopped run resumes where it stopped. `--refresh` reads again.
@@ -41,5 +43,5 @@
 ## After a run
 
 1. `git status tools/data/wowhead`: the run says which files changed (`dataset: ... commit it`).
-2. `bun run encyclopedia`, then `bun run dungeons` and `bun run services`: compare as `encyclopedia.md` says (`fished items' places`, `NPCs' faces`, `quests' item rewards`, the `spells:` line).
+2. `bun run encyclopedia`, then `bun run dungeons` and `bun run services`: compare as `encyclopedia.md` says (`fished items' places`, `NPCs' faces`, `quests' item rewards`, `pvp by Wowhead's type alone`).
 3. Commit the dataset with the regenerated files.

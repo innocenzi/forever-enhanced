@@ -4,6 +4,7 @@
     "changelog": "bun run tools/changelog.ts",
     "cheapest": "bun run tools/cheapest.ts",
     "crates": "bun run tools/crates.ts",
+    "crosscheck": "bun run tools/crosscheck.ts",
     "debug-log": "bun run tools/debuglog.ts",
     "dots": "bun run tools/dots.ts",
     "dungeons": "bun run tools/dungeons.ts",
