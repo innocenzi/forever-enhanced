@@ -681,6 +681,7 @@ local function Beast(world, npcID, spawn, name)
     local guid = ("Creature-0-1-0-1-%d-%010X"):format(npcID, spawn)
     world.unitNames[guid] = name
     world.hostile[guid] = true
+    table.insert(world.nearbyUnits, guid)
     return guid
 end
 
@@ -779,6 +780,42 @@ test("near a spawn of a beast of the wishlist, a chat line says so once", functi
     world:StandAt(450, 430, 0)
     world:Elapse(2)
     equal(Count(world.prints, near), 2, "nothing with its setting off")
+end)
+
+test("the target key targets the beast of the wishlist seen last, with a skull", function(world)
+    WishForWolf(world)
+    local Encyclopedia = Encyclopedia(world)
+    Encyclopedia.Wishlist:Toggle(Encyclopedia.Sources:Get("npc", TIGER))
+    local binding = Encyclopedia.PET_TARGET_BINDING
+    equal(world.env["BINDING_NAME_" .. binding], Text(world, "petTargetBinding"), "binding name")
+    local button = _G[Encyclopedia.PET_TARGET_BUTTON]
+    world:Bind("T", binding)
+    world:PressKey("T")
+    equal(button:GetAttribute("macrotext"), nil, "no macro before a beast is seen")
+    equal(world.errors[#world.errors], Text(world, "petTarget.noneSeen"), "said so")
+
+    local wolf = Beast(world, WINTER_WOLF, 1, "Winter Wolf")
+    world:ShowNamePlate(wolf)
+    equal(button:GetAttribute("macrotext"), "/cleartarget\n/targetexact Winter Wolf\n/tm [harm,nodead] !8", "macro")
+    world:PressKey("T")
+    equal(world.target, wolf, "targeted")
+    equal(world.raidTargets[wolf], 8, "a skull on it")
+
+    world:EnterCombat()
+    world:ShowNamePlate(Beast(world, TIGER, 2, "Durotar Tiger"))
+    expect(button:GetAttribute("macrotext"):find("Winter Wolf", 1, true), "kept in combat")
+    world:LeaveCombat()
+    expect(button:GetAttribute("macrotext"):find("Durotar Tiger", 1, true), "the tiger once combat ends")
+
+    world.nearbyUnits = {}
+    local errors = #world.errors
+    world:PressKey("T")
+    world:NextFrame()
+    equal(world.target, nil, "none left targeted")
+    equal(world.errors[errors + 1], Text(world, "petTarget.notFound"):format("Durotar Tiger"), "said so")
+
+    world:Setting("interface.encyclopedia.petAlerts"):SetValue(false)
+    equal(button:GetAttribute("macrotext"), nil, "no macro with the alerts off")
 end)
 
 test("the generated database's beasts are listed by zone over frames", function(world)

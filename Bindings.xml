@@ -38,4 +38,6 @@
     <Binding name="CLICK ForeverEnhancedFishingButton:LeftButton" category="ADDONS" />
     <!-- Clicks the secure button of combat.targeting, which targets the mobs looked for. -->
     <Binding name="CLICK ForeverEnhancedTargetButton:LeftButton" category="ADDONS" />
+    <!-- Clicks the secure button of interface.encyclopedia's wishlist alerts, which targets the beast seen last. -->
+    <Binding name="CLICK ForeverEnhancedPetTargetButton:LeftButton" category="ADDONS" />
 </Bindings>

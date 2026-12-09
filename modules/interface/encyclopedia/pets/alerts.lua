@@ -150,6 +150,7 @@ function PetAlerts:Enable()
     listener:Start()
     Scan()
     SyncTicker()
+    Encyclopedia.PetTarget:Enable()
 end
 
 function PetAlerts:Disable()
@@ -157,6 +158,7 @@ function PetAlerts:Disable()
     SyncTicker()
     alerted, near = {}, {}
     lastSeen = nil
+    Encyclopedia.PetTarget:Disable()
 end
 
 -- "petAlertsSpawns" changed.
