@@ -18,15 +18,16 @@
 --                                                 -- Wowhead link (by order, those shown
 --                                                 -- side by side, a third of the details
 --                                                 -- wide each, as the quest log's buttons)
---       text = function() return QUEST_LOG end,   -- its label (read when built)
+--       text = function(action, record) return QUEST_LOG end, -- its label, read again
+--                                                 -- with IsShown (`record` nil when built)
 --       IsShown = function(action, record) end,   -- whether it shows under the entry shown
 --                                                 -- (its record, Details:GetShown())
 --       OnClick = function(action, record) end,   -- clicked, on the entry shown
 --       Create = function(action, button) end,    -- optional: once, its button built (a
 --                                                 -- tooltip, a secure button over it)
 --   })
---   Window:RefreshActions()           -- what an action's IsShown reads changed (the
---                                     -- details showing another entry refreshes them)
+--   Window:RefreshActions()           -- what an action's IsShown or text reads changed
+--                                     -- (the details showing another entry refreshes them)
 --   Window:GetActionButton(id)        -- its button (for tests)
 --
 -- An action opening a Blizzard window closes this one, out of combat, so
@@ -529,7 +530,12 @@ function Window:RefreshActions()
     end
     local record = Encyclopedia.Details:GetShown()
     for _, action in ipairs(actions) do
-        actionButtons[action]:SetShown(record ~= nil and action:IsShown(record) == true)
+        local button = actionButtons[action]
+        local shown = record ~= nil and action:IsShown(record) == true
+        if shown then
+            button:SetText(action:text(record))
+        end
+        button:SetShown(shown)
     end
     LayOutBar()
 end

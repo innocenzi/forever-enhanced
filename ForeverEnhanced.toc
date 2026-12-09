@@ -363,9 +363,11 @@ modules\interface\encyclopedia\dungeons\bosses.lua
 modules\interface\encyclopedia\dungeons\tab.lua
 modules\interface\encyclopedia\pets\data.lua
 modules\interface\encyclopedia\pets\source.lua
+modules\interface\encyclopedia\pets\wishlist.lua
 modules\interface\encyclopedia\pets\catalog.lua
 modules\interface\encyclopedia\pets\state.lua
 modules\interface\encyclopedia\pets\filters.lua
 modules\interface\encyclopedia\pets\tab.lua
+modules\interface\encyclopedia\actions\wishlist.lua
 modules\interface\encyclopedia\palette.lua
 modules\interface\encyclopedia\menus.lua

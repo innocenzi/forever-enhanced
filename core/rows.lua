@@ -6,7 +6,8 @@
 -- Adventure Guide's gold ring (its map pins' 36 px portrait in a 50 px ring),
 -- an item in its quality's border, any other icon in a grey border; a mark
 -- (a quest's) unframed in the icon's middle, at its own proportions; a check
--- in the icon's corner (a spell known).
+-- in the icon's corner (a spell known); the pet journal's favorite star in
+-- the top left one (a beast on the hunter's wishlist).
 --
 -- Rows are lit like the friends list's rows under the mouse. Two lines sit
 -- close together, centered on the row; a line alone, centered. Both sides of
@@ -28,6 +29,9 @@ local MARK_SCALE = 0.62
 -- The corner check, as a share of the icon's size, and how far past its
 -- corner it sits.
 local KNOWN_SCALE, KNOWN_OVERHANG = 0.5, 3
+-- The favorite star (the pet journal's, in its top left corner), the same way.
+local FAVORITE_ATLAS = "PetJournal-FavoritesIcon"
+local FAVORITE_SCALE, FAVORITE_OVERHANG = 0.55, 4
 
 -- What lights a row (or a button like one) under the mouse.
 EntryRows.HIGHLIGHT_TEXTURE = "Interface\\FriendsFrame\\UI-FriendsFrame-HighlightBar"
@@ -94,7 +98,8 @@ end
 
 -- Adds an icon of `size` to `frame`, centered on its LEFT at `x` (or on its
 -- CENTER when x is nil): frame.Icon, frame.Ring, frame.Border, frame.Mark
--- (in the icon's middle), frame.Known (a check, in its corner).
+-- (in the icon's middle), frame.Known (a check, in its corner),
+-- frame.Favorite (a star, in the top left one).
 function EntryRows:CreateFramedIcon(frame, size, x)
     local icon = frame:CreateTexture(nil, "ARTWORK")
     icon:SetSize(size, size)
@@ -120,12 +125,23 @@ function EntryRows:CreateFramedIcon(frame, size, x)
     known:SetSize(size * KNOWN_SCALE, size * KNOWN_SCALE)
     known:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", KNOWN_OVERHANG, -KNOWN_OVERHANG)
     known:Hide()
+    local favorite = frame:CreateTexture(nil, "OVERLAY", nil, 1)
+    favorite:SetAtlas(FAVORITE_ATLAS)
+    favorite:SetSize(size * FAVORITE_SCALE, size * FAVORITE_SCALE)
+    favorite:SetPoint("TOPLEFT", icon, "TOPLEFT", -FAVORITE_OVERHANG, FAVORITE_OVERHANG)
+    favorite:Hide()
     frame.Icon, frame.Ring, frame.Border, frame.Mark, frame.Known = icon, ring, border, mark, known
+    frame.Favorite = favorite
 end
 
 -- Shows or hides the check in the corner of a frame of CreateFramedIcon.
 function EntryRows:ShowKnown(frame, known)
     frame.Known:SetShown(known)
+end
+
+-- Shows or hides the favorite star in the other corner of a frame of CreateFramedIcon.
+function EntryRows:ShowFavorite(frame, favorite)
+    frame.Favorite:SetShown(favorite)
 end
 
 -- Draws a mark on a frame of CreateFramedIcon (the icon left empty): an

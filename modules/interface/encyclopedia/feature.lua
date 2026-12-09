@@ -58,6 +58,7 @@
 --     showonmap.lua  Show on map: a quest's giver nearest the player
 --     questlog.lua   a quest in progress opened in the game's quest log,
 --                    through the tracker's own header
+--     wishlist.lua   a tameable beast added to the hunter's wishlist, or removed
 --   palette.lua   the command palette's Encyclopedia plugin, Open in
 --                 encyclopedia among the actions of other plugins' items and
 --                 quests, and NPCs found for other features' plugins
@@ -91,12 +92,14 @@
 --     source.lua    what a tameable beast's page and a pet ability's page gain: what
 --                   the beast teaches, its family's abilities and diet, the beasts
 --                   to tame for a rank, the families learning it
+--     wishlist.lua  the hunter's wishlist: the beasts they want, with their names and
+--                   spawns for the alerts, saved per character
 --     catalog.lua   every tameable beast in short, by zone, built over frames as
 --                   the Pets tab first shows
 --     state.lua     the tab's scope and filters, saved per character
 --     filters.lua   the filter dropdown's menu
 --     tab.lua       the Pets tab (part "pets"), on hunters only: a zone's beasts
---                   by family, what each teaches on its row
+--                   by family, what each teaches on its row, those wished for starred
 
 local _, ns = ...
 

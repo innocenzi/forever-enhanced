@@ -87,6 +87,8 @@ local function Build(built)
     for _, npcID in ipairs(PetData:GetBeasts()) do
         local record, beast = records[npcID], PetData:GetBeast(npcID)
         if record then
+            -- (a beast wished for keeps its name and spawns: wishlist.lua)
+            Encyclopedia.Wishlist:Update(npcID, record)
             local family = beast.family or record.family
             if family and familyNames[family] == nil then
                 familyNames[family] = Catalog:GetFamilyName(family)

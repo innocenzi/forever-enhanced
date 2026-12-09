@@ -608,6 +608,64 @@ test("the Pets tab's key and the palette's Hunter pets open it, on a hunter", fu
     expect(not Window(world):IsShown(), "nothing while the tab is off")
 end)
 
+-- The wishlist ------------------------------------------------------------------
+
+local function WishlistButton(world)
+    return Window(world):GetActionButton("wishlist")
+end
+
+local function Wishlist(world)
+    return Encyclopedia(world):GetCharacterStore().wishlist or {}
+end
+
+test("a tameable beast's page adds it to the wishlist: starred, filtered, saved with its spawns", function(world)
+    ShowTab(world)
+    Row(world, WINTER_WOLF):RunScript("OnClick", "LeftButton")
+    local button = WishlistButton(world)
+    expect(button:IsVisible(), "under a tameable beast's page")
+    equal(button:GetText(), Text(world, "wishlist.add"), "to add it")
+    expect(not Row(world, WINTER_WOLF).Favorite:IsShown(), "no star yet")
+
+    button:RunScript("OnClick", "LeftButton")
+    equal(button:GetText(), Text(world, "wishlist.remove"), "to remove it now")
+    expect(Row(world, WINTER_WOLF).Favorite:IsShown(), "starred on its row")
+    expect(not Row(world, TRACKER_WOLF).Favorite:IsShown(), "not the others")
+    local wished = Wishlist(world)[WINTER_WOLF]
+    equal(wished.name, "Winter Wolf", "saved with its name")
+    equal(#wished.points, 4, "and its spawn on the world")
+
+    ClickFilter(world, Text(world, "petsTab.filters.wishlist"))
+    equal(Listed(world), "[Wolf 1] 1131", "the wishlist alone")
+    button:RunScript("OnClick", "LeftButton")
+    equal(Listed(world), "", "removed")
+    equal(Wishlist(world)[WINTER_WOLF], nil, "forgotten")
+    equal(button:GetText(), Text(world, "wishlist.add"), "to add it again")
+end)
+
+test("no wishlist button under other NPCs, nor on another class", function(world)
+    ShowTab(world)
+    Window(world):Open("npc", PILLAGER)
+    expect(not WishlistButton(world):IsVisible(), "not a tameable beast")
+    Window(world):Open("npc", WINTER_WOLF)
+    expect(WishlistButton(world):IsVisible(), "a tameable beast")
+    world.player.class = "MAGE"
+    Window(world):Open("npc", WINTER_WOLF)
+    expect(not WishlistButton(world):IsVisible(), "not on a mage")
+end)
+
+test("a beast wished for takes its name and spawns again as the tab's catalog builds", function(world)
+    Encyclopedia(world):GetCharacterStore().wishlist = {
+        [WINTER_WOLF] = { name = "Old name", points = {} },
+        [TRACKER_WOLF] = "not an entry",
+    }
+    ShowTab(world)
+    local wishlist = Encyclopedia(world).Wishlist:GetAll()
+    equal(wishlist[WINTER_WOLF].name, "Winter Wolf", "its name")
+    equal(#wishlist[WINTER_WOLF].points, 4, "its spawns")
+    equal(wishlist[TRACKER_WOLF], nil, "what isn't an entry dropped")
+    expect(Row(world, WINTER_WOLF).Favorite:IsShown(), "starred")
+end)
+
 test("the generated database's beasts are listed by zone over frames", function(world)
     world.player.class = "HUNTER"
     Window(world):Open(nil, nil, nil, false, "pets")

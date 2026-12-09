@@ -6,6 +6,7 @@
 --   picked   the beast shown last (its NPC ID), shown again as the tab first shows
 --   folded   { [familyID] = true }: the families collapsed
 --   filters  { [key] = true }: FILTERS' keys, all off by default:
+--              wishlist only beasts on the hunter's wishlist (wishlist.lua)
 --              level    only beasts the character can tame at its level
 --              teaches  only beasts teaching an ability
 --              rare     only rare beasts
@@ -24,7 +25,7 @@ local State = {}
 PetsTab.State = State
 
 -- The filters, as the dropdown lists them.
-State.FILTERS = { "level", "teaches", "rare" }
+State.FILTERS = { "wishlist", "level", "teaches", "rare" }
 
 -- The orders, as the Sort By submenu lists them.
 State.SORTS = { "level", "name", "speed" }

@@ -13,7 +13,8 @@
 -- A row (Describe:DrawEntryRow): the beast's name, its level on the right with its rank
 -- under it (Rare, Elite), and on its grey line the pet's attack speed and the pet
 -- abilities it teaches once tamed ("Speed 1.50, Bite (Rank 2), Dash (Rank 1)", whole in
--- the row's tooltip), else where it is.
+-- the row's tooltip), else where it is; the pet journal's favorite star on its portrait
+-- while it is on the hunter's wishlist (wishlist.lua).
 --
 -- The search box narrows the scope's beasts to those whose name, family or one of the
 -- abilities they teach holds the text typed (ns:ScoreSearch), a folded family searched
@@ -40,6 +41,7 @@ local PetsTab = Encyclopedia.PetsTab
 local Catalog = PetsTab.Catalog
 local State = PetsTab.State
 local Filters = PetsTab.Filters
+local Wishlist = Encyclopedia.Wishlist
 
 -- The Quests tab's layout (quests/tab.lua, where it was measured).
 local SCOPE_LEFT, SCOPE_RIGHT, SCOPE_Y = 6, -7, -10
@@ -58,11 +60,6 @@ local list, scopeDropdown, searchBox, filterDropdown
 local searchQueued = false
 -- The catalog the list was last drawn from, or nil while it builds.
 local shown
-
-local function IsHunter()
-    local _, class = UnitClass("player")
-    return class == "HUNTER"
-end
 
 local function IsShown()
     return Encyclopedia:IsPartActive("pets") and Window:IsTabShown(PetsTab.id)
@@ -86,6 +83,8 @@ local function Keeps(beast, state, text, level)
     elseif filters.teaches and #beast.teaches == 0 then
         return false
     elseif filters.rare and not RARE_RANKS[beast.rank] then
+        return false
+    elseif filters.wishlist and not Wishlist:IsWished(beast.id) then
         return false
     elseif text then
         for _, name in ipairs(beast.names) do
@@ -240,6 +239,7 @@ local function DrawRow(row, entry)
     end
     local rank = record and Describe:GetRank(record)
     Describe:DrawEntryRow(row, entry.kind, record, level, color, rank, BeastLine(PetData:GetBeast(entry.id)))
+    ns.EntryRows:ShowFavorite(row, Wishlist:IsWished(entry.id))
 end
 
 -- Its speed and what the beast teaches, whole: its grey line may be cut short on the row.
@@ -342,7 +342,7 @@ end
 
 -- Hunters only: no other class tames a beast.
 function PetsTab:IsAvailable()
-    return Encyclopedia:IsPartActive("pets") and IsHunter()
+    return Encyclopedia:IsPartActive("pets") and Wishlist:IsHunter()
 end
 
 function PetsTab:emptyText()
@@ -461,7 +461,9 @@ Window:RegisterTab(PetsTab)
 ns:AddCommand(Encyclopedia, {
     id = "pets",
     part = "pets",
-    IsAvailable = IsHunter,
+    IsAvailable = function()
+        return Wishlist:IsHunter()
+    end,
     run = function()
         Window:Toggle(false, PetsTab.id)
     end,
@@ -471,6 +473,18 @@ ns:AddCommand(Encyclopedia, {
 Catalog:OnReady(function()
     if IsShown() then
         Refresh(true)
+    end
+end)
+
+-- A beast added to the wishlist or removed: its row starred or not, the beasts listed
+-- again while only the wishlist's are.
+Wishlist:OnChange(function(npcID)
+    if IsShown() then
+        if State:Get().filters.wishlist then
+            Refresh(false)
+        else
+            list:Redraw("npc", npcID)
+        end
     end
 end)
 
