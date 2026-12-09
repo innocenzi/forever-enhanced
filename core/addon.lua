@@ -249,6 +249,17 @@ function ns:IsAnySecret(...)
     return false
 end
 
+-- The NPC ID in a creature's GUID (Creature-0-<server>-<map>-<zoneUID>-<npc>-<spawn>,
+-- Vehicle- the same), nil for any other GUID, nil, or a secret one (unit GUIDs
+-- in instances).
+function ns:GetNPCID(guid)
+    if guid == nil or issecretvalue(guid) then
+        return nil
+    end
+    local kind, _, _, _, _, npcID = strsplit("-", guid)
+    return (kind == "Creature" or kind == "Vehicle") and tonumber(npcID) or nil
+end
+
 -- Whether a chat or addon message's sender ("First Surname", with "-Realm" for
 -- addon messages) is the player: the client gives the player's own group
 -- messages back too. UnitName gives the surname apart.

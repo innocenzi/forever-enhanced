@@ -37,16 +37,6 @@ local function IfReadable(value)
     return nil
 end
 
--- The NPC ID in the unit's GUID (Creature-0-<server>-<map>-<zoneUID>-<npc>-<spawn>).
-local function GetNPCID(unit)
-    local guid = IfReadable(UnitGUID(unit))
-    if not guid then
-        return nil
-    end
-    local kind, _, _, _, _, npcID = strsplit("-", guid)
-    return (kind == "Creature" or kind == "Vehicle") and tonumber(npcID) or nil
-end
-
 local function GetLevel(unit, playerLevel)
     local level = IfReadable(UnitLevel(unit)) or playerLevel
     if level > 0 then
@@ -62,7 +52,7 @@ local function GetArmor(unit, playerLevel)
     local classID = not UnitIsPlayer(unit) and IfReadable(select(3, UnitClass(unit)))
     local byLevel = DoTs.Data.armor[classID] or DoTs.Data.armor[WARRIOR]
     local armor = byLevel[math.min(GetLevel(unit, playerLevel), #byLevel)]
-    return armor * (DoTs.Data.armorMultipliers[GetNPCID(unit)] or 1)
+    return armor * (DoTs.Data.armorMultipliers[ns:GetNPCID(UnitGUID(unit))] or 1)
 end
 
 -- The share of the player's physical damage that gets through the unit's armor.

@@ -17,6 +17,7 @@ local LOCALES = { "enUS", "frFR" }
 -- Core's, then each module's in the TOC's order (tests/<module>/<feature>_test.lua,
 -- or tests/<module>/<feature>/<part>_test.lua), then the debug addon's.
 local TEST_FILES = {
+    "tests/core/addon_test.lua",
     "tests/core/settings_test.lua",
     "tests/core/itembuttons_test.lua",
 
