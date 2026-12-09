@@ -375,6 +375,11 @@ function world:ItemTooltip(data, colored)
         GetName = function()
             return "TestItemTooltip"
         end,
+        -- The item's name, link and ID: data.link, the link the tooltip was set
+        -- from (none by default).
+        GetItem = function()
+            return data.id, data.link, data.id
+        end,
         NumLines = function()
             return #lines
         end,

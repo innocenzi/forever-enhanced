@@ -2,7 +2,8 @@
 -- (Camelot/BankFrame.xml, BankFrameTemplate, BankPanelMixin), built from the
 -- same templates and atlases, filled from a saved bank instead of the live one.
 -- Items show their tooltip and take modified clicks (link, dressing room);
--- nothing can be picked up or used.
+-- nothing can be picked up or used. This character's own saved items show the
+-- upgrade arrow of inventory.upgrades (Upgrades:SetArrow).
 --
 -- It is a UI panel like the bank (left area, closes on Escape), which needs a
 -- global frame name. The panel manager does nothing in combat, so the frame is
@@ -12,6 +13,7 @@ local _, ns = ...
 
 local L = ns.L
 local Bank = ns:GetFeature("inventory", "bank")
+local Upgrades = ns:GetFeature("inventory", "upgrades")
 
 local View = {}
 Bank.View = View
@@ -101,6 +103,8 @@ local function SetItem(button, item)
     local normalAtlas = item and "bank-frame-bag-slotframe" or "bank-frame-item-slotframe"
     button:GetNormalTexture():SetAtlas(normalAtlas, TextureKitConstants.IgnoreAtlasSize)
     button:SetMatchesSearch(item == nil or Bank.Search:Matches(item))
+    local own = item and selectedKey == Bank.Store:GetPlayerKey()
+    Upgrades:SetArrow(button, own and item.link or nil)
 end
 
 local function GetBagButton(index)
@@ -299,6 +303,7 @@ local function RefreshItems(record)
             button:Show()
         else
             shownItems[button] = nil
+            Upgrades:SetArrow(button, nil)
             button:Hide()
         end
     end

@@ -24,6 +24,7 @@ local TEST_FILES = {
     "tests/inventory/locking/sorting_test.lua",
     "tests/inventory/stacks_test.lua",
     "tests/inventory/unusable_test.lua",
+    "tests/inventory/upgrades_test.lua",
     "tests/inventory/slots_test.lua",
     "tests/inventory/bank_test.lua",
     "tests/inventory/transfers_test.lua",

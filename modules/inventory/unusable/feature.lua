@@ -8,6 +8,7 @@
 --   feature.lua    registration and lifecycle (this file)
 --   locales.lua    strings
 --   usability.lua  which items the character can't equip, from their tooltip
+--                  (ns.Usability, a service inventory.upgrades uses too)
 --   buttons.lua    the tint drawn on item buttons
 
 local _, ns = ...
@@ -18,12 +19,10 @@ local Unusable = ns:RegisterFeature("inventory", "unusable", {
 })
 
 function Unusable:OnEnable()
-    self.Usability:Enable()
     ns:RefreshItemButtons()
 end
 
 function Unusable:OnDisable()
-    self.Usability:Disable()
     self.Buttons:Disable()
     ns:RefreshItemButtons()
 end

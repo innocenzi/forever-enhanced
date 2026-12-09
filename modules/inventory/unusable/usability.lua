@@ -1,21 +1,25 @@
--- Which weapons and armor the character can't equip because of their type.
--- No API says it for a bag item (a merchant's and a quest reward's come with
--- an isUsable flag): the game says it in the item's tooltip, whose line naming
--- the slot and the type ("Feet", "Mail") is red on the side that is wrong. That
--- line of the item's tooltip data (its EquipSlot line: leftColor, rightColor)
--- is read once per item ID, and again when the character's skills or spells
--- change (a weapon skill, mail, dual wield).
+-- Which weapons and armor the character can't equip because of their type: a
+-- service (ns.Usability), whatever the toggles say, used by this slice's tint
+-- and by inventory.upgrades (which tells an item too high in level from one of
+-- the wrong type with it).
 --
--- All of it, and what buttons.lua says of Blizzard's bags, is from Blizzard's
--- code on the `forever` branch and a tooltip seen in game, the line's type
--- unmeasured.
+-- No API says it for a bag item (a merchant's and a quest reward's come with
+-- an isUsable flag; C_PlayerInfo.CanUseItem refuses the wrong type and a level
+-- not reached alike, measured): the game says it in the item's tooltip, whose
+-- line naming the slot and the type ("Feet", "Mail") is red on the side that is
+-- wrong, and stays white for a level not reached (measured, build 71346: mail
+-- and plate on a hunter, cloth of level 50 on a level 8 one). That line of the
+-- item's tooltip data (its EquipSlot line: leftColor, rightColor) is read once
+-- per item ID, and again when the character's skills or spells change (a
+-- weapon skill, mail, dual wield).
+--
+-- What buttons.lua says of Blizzard's bags is from Blizzard's code on the
+-- `forever` branch.
 
 local _, ns = ...
 
-local Unusable = ns:GetFeature("inventory", "unusable")
-
 local Usability = {}
-Unusable.Usability = Usability
+ns.Usability = Usability
 
 local EQUIP_SLOT_LINE = Enum.TooltipDataLineType.EquipSlot
 local EQUIPMENT = {
@@ -30,10 +34,13 @@ local wrongType = {}
 -- Those met before their data loaded: { [itemID] = true }.
 local unloaded = {}
 -- What the next frame's update has to do: read the known items again (skills
--- or spells changed), redraw the buttons (an item's data loaded).
-local recheckQueued, refreshQueued = false, false
+-- or spells changed), tell the features (an item's data loaded).
+local recheckQueued, changeQueued = false, false
 -- Whether that update is on its way.
 local updateQueued = false
+-- Features told when an answer changed or an item's data loaded, while they
+-- are active: { [feature] = func }.
+local listeners = {}
 
 local function IsRed(color)
     if not color then
@@ -54,7 +61,7 @@ local function ReadWrongType(itemID)
 end
 
 -- Whether the item is a weapon or armor of a type the character can't equip.
--- False while its data hasn't loaded: the buttons are redrawn when it has.
+-- False while its data hasn't loaded: the listeners are told when it has.
 function Usability:IsWrongType(itemID)
     local known = wrongType[itemID]
     if known ~= nil then
@@ -72,23 +79,33 @@ function Usability:IsWrongType(itemID)
     return known
 end
 
+-- Registered at file load: func() runs, while the feature is active, the
+-- frame after some answers changed (to redraw what shows them).
+function Usability:AddListener(feature, func)
+    listeners[feature] = func
+end
+
 -- Item buttons draw an unchanged item again only when told to: when an item
 -- read again changed sides, or one's data loaded.
 local function Update()
     updateQueued = false
-    local refresh = refreshQueued
+    local changed = changeQueued
     if recheckQueued then
         for itemID, was in pairs(wrongType) do
             local now = ReadWrongType(itemID)
             if now ~= was then
                 wrongType[itemID] = now
-                refresh = true
+                changed = true
             end
         end
     end
-    recheckQueued, refreshQueued = false, false
-    if refresh and Unusable:IsActive() then
-        ns:RefreshItemButtons()
+    recheckQueued, changeQueued = false, false
+    if changed then
+        for feature, func in pairs(listeners) do
+            if feature:IsActive() then
+                securecallfunction(func)
+            end
+        end
     end
 end
 
@@ -107,24 +124,14 @@ local function QueueRecheck()
     end
 end
 
-local listener = ns:CreateEventListener({
+ns:CreateEventListener({
     SKILL_LINES_CHANGED = QueueRecheck,
     SPELLS_CHANGED = QueueRecheck,
     GET_ITEM_INFO_RECEIVED = function(_, itemID)
         if unloaded[itemID] then
             unloaded[itemID] = nil
-            refreshQueued = true
+            changeQueued = true
             QueueUpdate()
         end
     end,
-})
-
-function Usability:Enable()
-    listener:Start()
-end
-
-function Usability:Disable()
-    listener:Stop()
-    wrongType, unloaded = {}, {}
-    recheckQueued, refreshQueued = false, false
-end
+}):Start()

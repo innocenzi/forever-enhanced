@@ -181,13 +181,27 @@ C_Item = {
     GetItemIconByID = function(itemID)
         return ItemIcon(itemID)
     end,
-    -- Only the sell price (11th return) is modelled: world.sellPrices[itemID], default 0.
-    -- Nothing for an item whose data hasn't loaded yet (world.unloadedItems, see world:LoadItem).
+    -- Only the level needed to equip it (5th return: world.itemMinLevels[itemID],
+    -- default 0) and the sell price (11th: world.sellPrices[itemID], default 0)
+    -- are modelled. Nothing for an item whose data hasn't loaded yet
+    -- (world.unloadedItems, see world:LoadItem).
     GetItemInfo = function(itemID)
         if world.unloadedItems[itemID] then
             return nil
         end
-        return itemID, nil, nil, nil, nil, nil, nil, nil, nil, nil, world.sellPrices[itemID] or 0
+        local minLevel = world.itemMinLevels[itemID] or 0
+        return itemID, nil, nil, nil, minLevel, nil, nil, nil, nil, nil, world.sellPrices[itemID] or 0
+    end,
+    -- An item's stats by link, keyed like the client's (measured):
+    -- world.itemStats[guid] = { ITEM_MOD_AGILITY_SHORT = 4, RESISTANCE0_NAME = 33, ... }
+    -- (default: none). A copy, as the client gives a new table.
+    GetItemStats = function(link)
+        local guid = link:match("%[(.-)%]")
+        local stats = {}
+        for key, value in pairs(world.itemStats[guid] or {}) do
+            stats[key] = value
+        end
+        return stats
     end,
 }
 
@@ -238,9 +252,25 @@ end
 
 -- Equipped items: world.equipped[inventory slot] = item GUID.
 INVSLOT_FIRST_EQUIPPED = 1
+INVSLOT_HEAD = 1
+INVSLOT_NECK = 2
+INVSLOT_SHOULDER = 3
+INVSLOT_BODY = 4
+INVSLOT_CHEST = 5
+INVSLOT_WAIST = 6
+INVSLOT_LEGS = 7
+INVSLOT_FEET = 8
+INVSLOT_WRIST = 9
+INVSLOT_HAND = 10
+INVSLOT_FINGER1 = 11
+INVSLOT_FINGER2 = 12
+INVSLOT_TRINKET1 = 13
+INVSLOT_TRINKET2 = 14
+INVSLOT_BACK = 15
 INVSLOT_MAINHAND = 16
 INVSLOT_OFFHAND = 17
 INVSLOT_RANGED = 18
+INVSLOT_TABARD = 19
 INVSLOT_LAST_EQUIPPED = 19
 world.equipped = {}
 
@@ -248,6 +278,12 @@ function GetInventoryItemID(unit, slot)
     assert(unit == "player", "unmodelled unit")
     local guid = world.equipped[slot]
     return guid and ItemID(guid)
+end
+
+function GetInventoryItemLink(unit, slot)
+    assert(unit == "player", "unmodelled unit")
+    local guid = world.equipped[slot]
+    return guid and ItemLink(guid)
 end
 
 function GetInventoryItemTexture(unit, slot)
@@ -267,6 +303,11 @@ world.equips = {}
 -- world.itemLevels[guid] (default 1), world.unusableItems[itemID] (C_PlayerInfo.CanUseItem).
 world.itemLevels = {}
 world.unusableItems = {}
+-- See C_Item.GetItemInfo and C_Item.GetItemStats.
+world.itemMinLevels = {}
+world.itemStats = {}
+-- Whether the player can dual wield (CanDualWield).
+world.canDualWield = false
 
 local function FindBagItem(item)
     for bagID = Enum.BagIndex.Backpack, NUM_TOTAL_EQUIPPED_BAG_SLOTS do
@@ -321,11 +362,24 @@ function C_Item.GetCurrentItemLevel(location)
     return guid and (world.itemLevels[guid] or 1)
 end
 
+-- Like the client, refuses an item of the wrong type (world.unusableItems)
+-- and one above the player's level alike (measured).
 C_PlayerInfo = {
     CanUseItem = function(itemID)
-        return not world.unusableItems[itemID]
+        return not world.unusableItems[itemID] and (world.itemMinLevels[itemID] or 0) <= world.player.level
     end,
 }
+
+function CanDualWield()
+    return world.canDualWield
+end
+
+-- Puts on (or, with nil, takes off) an item in an equipment slot, as from the
+-- character window: PLAYER_EQUIPMENT_CHANGED fires for the slot.
+function world:Equip(slot, guid)
+    self.equipped[slot] = guid
+    self:Fire("PLAYER_EQUIPMENT_CHANGED", slot, guid ~= nil)
+end
 
 -- Items are named after their item IDs (world.itemNames[itemID] if set);
 -- nothing while their data hasn't loaded (world.unloadedItems).

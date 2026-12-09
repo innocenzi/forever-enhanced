@@ -56,6 +56,7 @@ Handlers are registered at file load; core only calls those of active features (
   - The drawn maps (`media/*.blp`) are Santiago Reyes', used as he allows addons to (`media/CREDITS.txt`): never cropped or retouched, his watermark and his name kept as they are on the pictures.
   - The boss spots on them (`SPOTS` in `tools/dungeons/spots.ts`) are the Forever Dungeon Routes addon's (Checkov23's, GPL-3.0): release them only with its author's agreement.
   - Where the maps and positions come from, and adding a dungeon: the `game-data` skill.
+- Equipment a character can't wear for its type (mail on a rogue): `ns.Usability:IsWrongType(itemID)` (`modules/inventory/unusable/usability.lua`), never `C_PlayerInfo.CanUseItem`, which refuses a level not reached alike.
 - CVars: only through `ns:CreateCVarOverride(feature)` (`core/cvars.lua`), created at file load: `:Set(name, value)`, and `:Restore()` in `OnDisable`.
 - Our own windows that aren't UI panels (editors): `ns:AddMovableWindow(frame)` once built (`core/windows.lua`); `interface.windows` makes them movable while on.
 - Quest watches, super tracking, map pins and tracked recipes: change them only inside `ns:ShieldObjectiveTracker(func)` (`core/tracker.lua`): Blizzard's objective tracker handling their events from our code stays tainted for the session. Place the map pin with `ns:PlaceMapPin(mapID, x, y, track)` (`core/tracker.lua`). The tracker's header of a quest (`ns:GetQuestTrackerHeader(questID)`) opens its details untainted when clicked through a secure button of ours.

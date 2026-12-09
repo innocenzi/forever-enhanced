@@ -12,7 +12,7 @@
 local _, ns = ...
 
 local Unusable = ns:GetFeature("inventory", "unusable")
-local Usability = Unusable.Usability
+local Usability = ns.Usability
 
 local Buttons = {}
 Unusable.Buttons = Buttons
@@ -50,3 +50,7 @@ ns:AddItemButtonHandler(Unusable, {
         end
     end,
 })
+
+ns.Usability:AddListener(Unusable, function()
+    ns:RefreshItemButtons()
+end)

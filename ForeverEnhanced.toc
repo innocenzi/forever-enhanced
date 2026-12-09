@@ -57,6 +57,13 @@ modules\inventory\unusable\feature.lua
 modules\inventory\unusable\locales.lua
 modules\inventory\unusable\usability.lua
 modules\inventory\unusable\buttons.lua
+modules\inventory\upgrades\feature.lua
+modules\inventory\upgrades\locales.lua
+modules\inventory\upgrades\weights.lua
+modules\inventory\upgrades\talents.lua
+modules\inventory\upgrades\scoring.lua
+modules\inventory\upgrades\buttons.lua
+modules\inventory\upgrades\tooltip.lua
 modules\inventory\slots\feature.lua
 modules\inventory\slots\locales.lua
 modules\inventory\slots\store.lua

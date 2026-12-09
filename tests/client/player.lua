@@ -168,7 +168,50 @@ C_Traits = {
     GetDefinitionInfo = function(definitionID)
         return { spellID = TalentNodes()[definitionID] }
     end,
+    -- The class's three trees, groups 101 to 103 of tree 1, named "Tree 1"
+    -- to "Tree 3" (the client names them in its language), given last first
+    -- (orderIndex says their order in the talent frame).
+    GetGroupDisplayInfoByTreeID = function(treeID)
+        assert(treeID == 1, "unmodelled tree")
+        local groups = {}
+        for index = 3, 1, -1 do
+            table.insert(groups, {
+                groupID = 100 + index,
+                displayName = "Tree " .. index,
+                orderIndex = index - 1,
+                treeID = treeID,
+            })
+        end
+        return groups
+    end,
+    -- Points spent per tree: world.player.treePoints = { first, second, third }.
+    -- With no point spent, nothing (measured).
+    GetGroupCurrencyInfo = function(configID, groupIDs)
+        local infos = {}
+        local points = world.player.treePoints or {}
+        for _, groupID in ipairs(groupIDs) do
+            local spent = points[groupID - 100] or 0
+            if spent > 0 then
+                table.insert(infos, { traitNodeGroupID = groupID, currencyInfos = { { spent = spent } } })
+            end
+        end
+        return infos
+    end,
 }
+
+-- Spends points in the trees ({ first, second, third } in all), like learning talents.
+function world:SpendTreePoints(points)
+    assert(not self.inCombat, "talents don't change in combat")
+    self.player.treePoints = points
+    self:Fire("TRAIT_CONFIG_UPDATED", 1)
+end
+
+-- Switches to the other dual spec, whose trees have these points.
+function world:SwitchSpec(points)
+    assert(not self.inCombat, "specs don't switch in combat")
+    self.player.treePoints = points
+    self:Fire("ACTIVE_TALENT_GROUP_CHANGED", 2, 1)
+end
 
 -- Learns a talent rank, out of combat like the client allows.
 function world:LearnTalent(spellID, rank)
