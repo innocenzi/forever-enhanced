@@ -666,6 +666,121 @@ test("a beast wished for takes its name and spawns again as the tab's catalog bu
     expect(Row(world, WINTER_WOLF).Favorite:IsShown(), "starred")
 end)
 
+-- The wishlist's alerts ---------------------------------------------------------
+
+-- A hunter wishing for the Winter Wolf, the data above loaded.
+local function WishForWolf(world)
+    UseTabData(world)
+    world.player.class = "HUNTER"
+    local Encyclopedia = Encyclopedia(world)
+    Encyclopedia.Wishlist:Toggle(Encyclopedia.Sources:Get("npc", WINTER_WOLF))
+end
+
+-- A creature of `npcID` (its `spawn`-th), named `name`; returns its GUID.
+local function Beast(world, npcID, spawn, name)
+    local guid = ("Creature-0-1-0-1-%d-%010X"):format(npcID, spawn)
+    world.unitNames[guid] = name
+    world.hostile[guid] = true
+    return guid
+end
+
+local function Count(list, value)
+    local count = 0
+    for _, item in ipairs(list) do
+        count = count + (item == value and 1 or 0)
+    end
+    return count
+end
+
+test("a beast of the wishlist in view is said once for each of its spawns, with a sound", function(world)
+    WishForWolf(world)
+    local seen = Text(world, "petAlerts.seen"):format("Winter Wolf")
+    local first = Beast(world, WINTER_WOLF, 1, "Winter Wolf")
+    world:ShowNamePlate(first)
+    equal(Count(world.warnings, seen), 1, "said as its nameplate shows")
+    equal(Count(world.sounds, "RAID_WARNING"), 1, "with the raid warning's sound")
+    equal(Encyclopedia(world).PetAlerts:GetLastSeen(), "Winter Wolf", "the last one seen")
+
+    world:HideNamePlate(first)
+    world:ShowNamePlate(first)
+    world:Target(first)
+    equal(Count(world.warnings, seen), 1, "the same spawn: not again")
+
+    world:Target(Beast(world, WINTER_WOLF, 2, "Winter Wolf"))
+    equal(Count(world.warnings, seen), 2, "another spawn targeted")
+    world:Mouseover(Beast(world, WINTER_WOLF, 3, "Winter Wolf"))
+    equal(Count(world.warnings, seen), 3, "another under the mouse")
+
+    world:ShowNamePlate(Beast(world, TRACKER_WOLF, 4, "Snow Tracker Wolf"))
+    local dead = Beast(world, WINTER_WOLF, 5, "Winter Wolf")
+    world.dead[dead] = true
+    world:ShowNamePlate(dead)
+    local tamed = Beast(world, WINTER_WOLF, 6, "Winter Wolf")
+    world.playerControlled[tamed] = true
+    world:ShowNamePlate(tamed)
+    local secret = Beast(world, WINTER_WOLF, 7, "Winter Wolf")
+    world.secretIdentities[secret] = true
+    world:ShowNamePlate(secret)
+    world:StandAt(0, 0, 0, 36)
+    world:ShowNamePlate(Beast(world, WINTER_WOLF, 8, "Winter Wolf"))
+    equal(Count(world.warnings, seen), 3, "not another beast, a dead one, a pet, a secret GUID nor in an instance")
+end)
+
+test("a beast in view as it is added is said; no alert on another class or with the setting off", function(world)
+    WishForWolf(world)
+    local Encyclopedia = Encyclopedia(world)
+    local record = Encyclopedia.Sources:Get("npc", WINTER_WOLF)
+    Encyclopedia.Wishlist:Toggle(record)
+    local seen = Text(world, "petAlerts.seen"):format("Winter Wolf")
+    world:ShowNamePlate(Beast(world, WINTER_WOLF, 1, "Winter Wolf"))
+    equal(Count(world.warnings, seen), 0, "not on the wishlist")
+    Encyclopedia.Wishlist:Toggle(record)
+    equal(Count(world.warnings, seen), 1, "said as it is added")
+
+    world:Setting("interface.encyclopedia.petAlertsSound"):SetValue(false)
+    world:ShowNamePlate(Beast(world, WINTER_WOLF, 2, "Winter Wolf"))
+    equal(Count(world.warnings, seen), 2, "said")
+    equal(Count(world.sounds, "RAID_WARNING"), 1, "without a sound")
+
+    world:Setting("interface.encyclopedia.petAlerts"):SetValue(false)
+    world:ShowNamePlate(Beast(world, WINTER_WOLF, 3, "Winter Wolf"))
+    equal(Count(world.warnings, seen), 2, "nothing with the alerts off")
+    world:Setting("interface.encyclopedia.petAlerts"):SetValue(true)
+    equal(Count(world.warnings, seen), 5, "on again: those in view said again")
+    world.player.class = "MAGE"
+    world:ShowNamePlate(Beast(world, WINTER_WOLF, 4, "Winter Wolf"))
+    equal(Count(world.warnings, seen), 5, "nothing on a mage")
+end)
+
+test("near a spawn of a beast of the wishlist, a chat line says so once", function(world)
+    -- (the Winter Wolf stands at 45, 43 on Elwynn Forest: 450, 430 yards on its continent)
+    world:StandAt(900, 900, 0)
+    WishForWolf(world)
+    local near = Text(world, "petAlerts.nearSpawn"):format("Winter Wolf")
+    world:Elapse(2)
+    equal(Count(world.prints, near), 0, "far from it")
+    world:StandAt(500, 430, 0)
+    world:Elapse(2)
+    equal(Count(world.prints, near), 1, "said as the player comes near")
+    world:StandAt(600, 430, 0)
+    world:Elapse(2)
+    world:StandAt(480, 430, 0)
+    world:Elapse(2)
+    equal(Count(world.prints, near), 1, "not again while around")
+    world:StandAt(700, 430, 0)
+    world:Elapse(2)
+    world:StandAt(450, 450, 0)
+    world:Elapse(2)
+    equal(Count(world.prints, near), 2, "again once the player went far")
+
+    world:StandAt(900, 900, 0)
+    world:Elapse(2)
+    world:Setting("interface.encyclopedia.petAlertsSpawns"):SetValue(false)
+    world:StandAt(450, 430, 0)
+    world:Elapse(2)
+    equal(Count(world.prints, near), 2, "nothing with its setting off")
+end)
+
 test("the generated database's beasts are listed by zone over frames", function(world)
     world.player.class = "HUNTER"
     Window(world):Open(nil, nil, nil, false, "pets")

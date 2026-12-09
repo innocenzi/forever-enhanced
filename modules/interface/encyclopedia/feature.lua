@@ -4,7 +4,10 @@
 -- each with its own list, search and details: the Encyclopedia tab searches
 -- everything; the Quests tab lists each zone's quests, those the player can
 -- take now first, opened by its own key or command too (a part); the
--- Dungeons tab lists the dungeons and raids, each its map, bosses and quests (a part).
+-- Dungeons tab lists the dungeons and raids, each its map, bosses and quests (a part);
+-- on hunters, the Pets tab lists each zone's beasts to tame (a part), and a tameable
+-- beast's page adds it to their wishlist, whose beasts are announced as they come in
+-- view or the hunter comes near where they are found (a part).
 --
 -- Entries come from data sources, any number of them, merged: our own
 -- database (generated from QuestieDB's Forever data, the client's item and
@@ -100,6 +103,8 @@
 --     filters.lua   the filter dropdown's menu
 --     tab.lua       the Pets tab (part "pets"), on hunters only: a zone's beasts
 --                   by family, what each teaches on its row, those wished for starred
+--     alerts.lua    the wishlist's alerts (part "petAlerts"): a beast of it seen, or
+--                   one of its spawns come near
 
 local _, ns = ...
 
@@ -122,6 +127,9 @@ local Encyclopedia = ns:RegisterFeature("interface", "encyclopedia", {
         { key = "dungeonsKey", type = "binding", binding = DUNGEONS_BINDING, requires = { dungeons = true } },
         { key = "pets", type = "toggle", default = true },
         { key = "petsKey", type = "binding", binding = PETS_BINDING, requires = { pets = true } },
+        { key = "petAlerts", type = "toggle", default = true },
+        { key = "petAlertsSound", type = "toggle", default = true, requires = { petAlerts = true } },
+        { key = "petAlertsSpawns", type = "toggle", default = true, requires = { petAlerts = true } },
         { key = "itemMenu", type = "toggle", default = true },
         { key = "questMenu", type = "toggle", default = true },
     },
@@ -141,6 +149,7 @@ local function SyncParts(feature)
     feature:SyncPart("quests", feature.QuestsTab)
     feature:SyncPart("dungeons", feature.DungeonsTab)
     feature:SyncPart("pets", feature.PetsTab)
+    feature:SyncPart("petAlerts", feature.PetAlerts)
 end
 
 function Encyclopedia:OnEnable()
@@ -163,8 +172,11 @@ function Encyclopedia:OnDisable()
     self.Sources:ClearCache()
 end
 
-function Encyclopedia:OnSettingChanged()
+function Encyclopedia:OnSettingChanged(key)
     SyncParts(self)
+    if key == "petAlertsSpawns" then
+        self.PetAlerts:Refresh()
+    end
 end
 
 -- The key binding's action (Bindings.xml): the window opened, or shown, on
