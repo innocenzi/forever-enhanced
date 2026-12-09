@@ -229,10 +229,11 @@ local function UpgradeLine(world, lines)
     return nil
 end
 
-test("while Shift is held, the tooltip says an item is an upgrade and by how much", function(world)
+test("while Shift is held, the tooltip says an item is an upgrade and how much it adds to what is worn", function(world)
     local L = world.L
     Rogue(world)
     Wear(world, INVSLOT_FEET, "BOOTS", "INVTYPE_FEET", { agi = 10 })
+    Wear(world, INVSLOT_FINGER1, "RING", "INVTYPE_FINGER", { agi = 10 })
     Gear(world, "G1", "INVTYPE_FEET", { agi = 12 })
     Gear(world, "G2", "INVTYPE_HEAD", { agi = 12 })
     Gear(world, "GJUNK", "INVTYPE_FEET", { agi = 12 })
@@ -244,12 +245,32 @@ test("while Shift is held, the tooltip says an item is an upgrade and by how muc
     equal(Line("G1"), nil, "nothing without Shift, the arrow says it")
 
     world.shift = true
-    equal(Line("G1"), L["inventory.upgrades.line.gain"]:format(20), "better boots, by how much")
-    equal(Line("GJUNK"), L["inventory.upgrades.line.later.gain"]:format(45, 20), "boots for later")
-    equal(Line("G2"), L["inventory.upgrades.line.later"]:format(45), "nothing to beat on an empty slot")
+    equal(Line("G1"), L["inventory.upgrades.line.gain"]:format(10), "2 agility over the 20 worn")
+    equal(Line("GJUNK"), L["inventory.upgrades.line.later.gain"]:format(45, 10), "boots for later")
+    equal(Line("G2"), L["inventory.upgrades.line.later.gain"]:format(45, 60), "on an empty slot, all 12")
 
     world:Setting("inventory.upgrades.tooltip"):SetValue(false)
     equal(Line("G1"), nil, "off")
+end)
+
+test("the gain is measured against everything worn, never one weak item", function(world)
+    local L = world.L
+    world.player.class = "HUNTER"
+    Wear(world, INVSLOT_CHEST, "TUNIC", "INVTYPE_CHEST", { armor = 33 })
+    Gear(world, "G1", "INVTYPE_ROBE", { armor = 19, sta = 1 })
+    world.shift = true
+    local function Line()
+        return UpgradeLine(world, world:ItemTooltip({ guid = "G1", id = "G1" }))
+    end
+    equal(Line(), L["inventory.upgrades.line.gain"]:format(64), "the tunic alone worn")
+
+    Gear(world, "BOW", "INVTYPE_RANGED", { dps = 3.5 })
+    world:Equip(INVSLOT_RANGED, "BOW")
+    equal(Line(), L["inventory.upgrades.line.gain"]:format(1), "next to a bow")
+
+    world:Equip(INVSLOT_CHEST, nil)
+    world:Equip(INVSLOT_RANGED, nil)
+    equal(Line(), L["inventory.upgrades.line"], "nothing worn to measure against")
 end)
 
 test("rebuilds an equipment tooltip nothing else rebuilds when Shift changes", function(world)
@@ -296,7 +317,7 @@ test("tooltips set from a link get the line too, never a worn item's", function(
     end
     equal(Line("REWARD"), nil, "without Shift")
     world.shift = true
-    equal(Line("REWARD"), world.L["inventory.upgrades.line.gain"]:format(50), "over the weaker ring")
+    equal(Line("REWARD"), world.L["inventory.upgrades.line.gain"]:format(14), "over the weaker ring, of 14")
     equal(Line("RING1"), nil, "the better ring worn")
 end)
 

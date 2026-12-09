@@ -1,6 +1,6 @@
 -- The tooltip line of an upgrade (part "tooltip"), only while Shift is held
--- (without it, the arrow says as much): "Upgrade" and how much better it is
--- than what it would replace (nothing over an empty slot), green, or blue with
+-- (without it, the arrow says as much): "Upgrade" and how much it adds to what
+-- the character wears (nothing while that scores nothing), green, or blue with
 -- the level it needs for an upgrade for later. Blizzard's comparison tooltip
 -- already shows the worn item. On any item tooltip: the bags' and bank's (read
 -- from the item, with its enchant), and those set from a link (the saved bank,

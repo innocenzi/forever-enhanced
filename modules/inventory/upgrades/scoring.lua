@@ -10,7 +10,10 @@
 --   off-hand items          the off hand, none while a two-hander is worn
 --   anything else           its one slot
 -- An item scoring higher is an upgrade, any item scoring above nothing over an
--- empty slot.
+-- empty slot. Its gain is the score it adds, as a share of everything worn
+-- rather than of the item it replaces: early pieces score next to nothing (a
+-- hunter's 33 armor tunic 0.33, a 19 armor robe with 1 stamina 0.54), and over
+-- the item alone 1 stamina would be a 64% upgrade.
 --
 -- C_PlayerInfo.CanUseItem refuses an item of the wrong type and one above the
 -- character's level alike (measured, build 71346); ns.Usability tells them
@@ -75,8 +78,10 @@ local HELD = {
 
 -- Item link -> score, for the current weights.
 local scores = {}
--- Worn items, until the equipment changes: { [slot] = { link, equipLoc, score } }.
+-- Worn items, until the equipment changes: { [slot] = { link, equipLoc, score } },
+-- and the sum of their scores.
 local worn
+local wornScore = 0
 -- Items met before their data loaded: { [itemID] = true }.
 local unloaded = {}
 local refreshQueued = false
@@ -113,12 +118,14 @@ local function GetWorn()
     if worn then
         return worn
     end
-    worn = {}
+    worn, wornScore = {}, 0
     for slot = INVSLOT_FIRST_EQUIPPED, INVSLOT_LAST_EQUIPPED do
         local link = GetInventoryItemLink("player", slot)
         if link then
             local equipLoc = select(4, C_Item.GetItemInfoInstant(link))
-            worn[slot] = { link = link, equipLoc = equipLoc, score = Score(link, equipLoc) or 0 }
+            local score = Score(link, equipLoc) or 0
+            worn[slot] = { link = link, equipLoc = equipLoc, score = score }
+            wornScore = wornScore + score
         end
     end
     return worn
@@ -181,9 +188,9 @@ end
 
 -- Whether the item (its link) beats what the character wears (an item worn
 -- never does): nil, or { gain = the score gained over what it would replace,
--- as a fraction (nil over an empty slot or one scoring nothing), level = the
--- level needed (an upgrade for later; nil when it can be worn now) }. Nothing
--- while the feature is off.
+-- as a fraction of everything worn (nil while that scores nothing), level =
+-- the level needed (an upgrade for later; nil when it can be worn now) }.
+-- Nothing while the feature is off.
 function Upgrades:GetUpgrade(link)
     if not self:IsActive() or not Scoring:IsComparable(link) then
         return nil
@@ -211,7 +218,7 @@ function Upgrades:GetUpgrade(link)
         return nil
     end
     return {
-        gain = replaced.score > 0 and (score - replaced.score) / replaced.score or nil,
+        gain = wornScore > 0 and (score - replaced.score) / wornScore or nil,
         level = level,
     }
 end
