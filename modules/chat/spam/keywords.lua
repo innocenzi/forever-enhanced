@@ -21,6 +21,8 @@ Spam.ADVERT_WORDS = {
     "boost",
     "boosts",
     "boosting",
+    "tips are appreciated",
+    "is recruiting",
     -- French
     "vends",
     "vend",
