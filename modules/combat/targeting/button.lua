@@ -25,9 +25,11 @@
 -- screen, as the game's notices: the target it left, by name, read on the
 -- next frame (unmeasured whether the target is set by the time PostClick runs).
 --
--- With no mob chosen, the macro is empty and a press opens the palette on
--- the list instead (PostClick; when it can't, red error text saying why:
--- combat, or the palette off: Targeting:ChooseMobs).
+-- With no mob chosen, the macro is empty and a press, out of combat, makes
+-- what's targeted the mob looked for (Targeting:LookForTarget: the next
+-- press finds it again). Otherwise it says why in red error text (PostClick):
+-- combat (the macro couldn't follow before combat ends), or nothing the key
+-- can look for targeted.
 -- Created on the first enable out of combat, never shown: a click binding
 -- needs no visible button. Its macro can't change in combat: it follows once
 -- combat ends.
@@ -112,13 +114,20 @@ local function PreClick()
 end
 
 -- After the macro ran: what it found, read on the next frame (the target may
--- be set after the click: unmeasured), or with no mob chosen, the list opened.
+-- be set after the click: unmeasured), or with no mob chosen, what's targeted
+-- looked for, else why not.
 local function PostClick()
     if not Targeting:IsActive() then
         return
     end
     if #Targeting:GetMobs() == 0 then
-        Targeting:ChooseMobs()
+        if not Targeting:GetTargetName() then
+            ns:Error(ns.L["combat.targeting.noTarget"])
+        elseif InCombatLockdown() then
+            ns:Error(ERR_NOT_IN_COMBAT)
+        else
+            Targeting:LookForTarget()
+        end
     elseif Targeting.db.announce then
         local before = targetBefore
         C_Timer.After(0, function()

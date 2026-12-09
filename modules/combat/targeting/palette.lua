@@ -17,7 +17,11 @@
 -- Add to targets among their actions, by their subject's name.
 --
 -- Targeting:OpenList opens the palette on this plugin (Palette:OpenPlugin):
--- Choose names in Options, and the key while no mob is chosen.
+-- Choose names in Options.
+--
+-- The Look for your current target command makes what's targeted the only
+-- mob the key looks for, by its whole name (Targeting:LookForTarget),
+-- offered while something the key can look for is targeted.
 
 local _, ns = ...
 
@@ -148,8 +152,8 @@ local function Palette()
     return ns:GetFeature("interface", "palette")
 end
 
--- Opens the palette on the list (Choose names, the key with no mob); returns
--- whether it opened: not in combat, nor without the palette or this plugin.
+-- Opens the palette on the list (Choose names); returns whether it opened:
+-- not in combat, nor without the palette or this plugin.
 function Targeting:OpenList()
     return self:IsActive() and Palette():OpenPlugin(plugin)
 end
@@ -189,5 +193,17 @@ ns:AddPaletteAction(Targeting, {
     end,
     run = function(subject)
         Targeting:Add(subject.name, true)
+    end,
+})
+
+-- Look for your current target: what's targeted, the only mob the key looks for.
+ns:AddCommand(Targeting, {
+    id = "lookForTarget",
+    icon = ICON,
+    IsAvailable = function()
+        return Targeting:GetTargetName() ~= nil
+    end,
+    run = function()
+        Targeting:LookForTarget()
     end,
 })

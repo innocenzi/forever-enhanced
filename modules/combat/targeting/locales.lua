@@ -2,7 +2,7 @@ local _, ns = ...
 
 ns:RegisterLocale("enUS", {
     ["combat.targeting.title"] = "Target by name",
-    ["combat.targeting.description"] = "Targets what you're looking for by name with a single key, and can mark it with a skull. Choose the names in the command palette: type part of a name, or pick an NPC.",
+    ["combat.targeting.description"] = "Targets what you're looking for by name with a single key, and can mark it with a skull. Choose the names in the command palette (type part of a name, or pick an NPC), or press the key with none chosen to look for your current target.",
     ["combat.targeting.choose"] = "Choose names",
     ["combat.targeting.key"] = "Targeting key",
     ["combat.targeting.key.tooltip"] = "Sets the key that targets what you're looking for, also found in Key Bindings. Right Click to clear it.",
@@ -14,6 +14,8 @@ ns:RegisterLocale("enUS", {
     ["combat.targeting.announce.tooltip"] = "Shows a message at the top of the screen with what was found, or saying nothing was.",
     ["combat.targeting.found"] = "%s found",
     ["combat.targeting.notFound"] = "No target found",
+    ["combat.targeting.lookingFor"] = "Your targeting key now looks for %s",
+    ["combat.targeting.noTarget"] = "No target to look for",
     ["combat.targeting.binding"] = "Target what you're looking for",
     ["combat.targeting.status"] = "Names: %s",
     ["combat.targeting.statusNone"] = "No names chosen yet.",
@@ -28,11 +30,13 @@ ns:RegisterLocale("enUS", {
     ["combat.targeting.plugins.targets"] = "Target by name",
     ["combat.targeting.plugins.targets.tooltip"] = "Chooses the names your targeting key looks for.",
     ["combat.targeting.plugins.targets.placeholder"] = "Type a name to look for",
+    ["combat.targeting.commands.lookForTarget"] = "Look for your current target",
+    ["combat.targeting.commands.lookForTarget.keywords"] = "choose name targeting key",
 })
 
 ns:RegisterLocale("frFR", {
     ["combat.targeting.title"] = "Cibler par nom",
-    ["combat.targeting.description"] = "Cible d’une seule touche ce que vous cherchez, par son nom, et peut le marquer d’un crâne. Choisissez les noms dans la palette de commandes : tapez une partie d’un nom, ou sélectionnez un PNJ.",
+    ["combat.targeting.description"] = "Cible d’une seule touche ce que vous cherchez, par son nom, et peut le marquer d’un crâne. Choisissez les noms dans la palette de commandes (tapez une partie d’un nom, ou sélectionnez un PNJ), ou appuyez sur la touche sans nom choisi pour chercher votre cible actuelle.",
     ["combat.targeting.choose"] = "Choisir les noms",
     ["combat.targeting.key"] = "Touche de ciblage",
     ["combat.targeting.key.tooltip"] = "Définit la touche qui cible ce que vous cherchez, aussi présente dans les Raccourcis. Clic droit pour l’effacer.",
@@ -44,6 +48,8 @@ ns:RegisterLocale("frFR", {
     ["combat.targeting.announce.tooltip"] = "Affiche un message en haut de l’écran avec la cible trouvée, ou indiquant qu’aucune ne l’a été.",
     ["combat.targeting.found"] = "%s trouvé",
     ["combat.targeting.notFound"] = "Aucune cible trouvée",
+    ["combat.targeting.lookingFor"] = "Votre touche de ciblage cherche désormais %s",
+    ["combat.targeting.noTarget"] = "Aucune cible à chercher",
     ["combat.targeting.binding"] = "Cibler ce que vous cherchez",
     ["combat.targeting.status"] = "Noms : %s",
     ["combat.targeting.statusNone"] = "Aucun nom choisi pour l’instant.",
@@ -58,4 +64,6 @@ ns:RegisterLocale("frFR", {
     ["combat.targeting.plugins.targets"] = "Cibler par nom",
     ["combat.targeting.plugins.targets.tooltip"] = "Choisit les noms que cherche votre touche de ciblage.",
     ["combat.targeting.plugins.targets.placeholder"] = "Tapez un nom à chercher",
+    ["combat.targeting.commands.lookForTarget"] = "Chercher votre cible actuelle",
+    ["combat.targeting.commands.lookForTarget.keywords"] = "choisir nom touche ciblage",
 })

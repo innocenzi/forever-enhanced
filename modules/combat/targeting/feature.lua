@@ -4,10 +4,12 @@
 -- names, up to MAX_MOBS, set from the command palette (palette.lua): what the
 -- player types targets by part of a name (/target), an NPC they pick by its
 -- whole name (/targetexact), so a mob never met is found too. The palette
--- opens on that list from Choose names (the feature's button in Options),
--- and from the key itself while the list is empty; without the palette (or
--- the plugin off), Options says what it needs. Its settings are on the
--- Around you page; its code stays in the combat module (and its saved
+-- opens on that list from Choose names (the feature's button in Options);
+-- without the palette (or the plugin off), Options says what it needs. With
+-- the list empty, the key looks for what's targeted instead, by its whole
+-- name (LookForTarget), as does the palette's Look for your current target;
+-- with nothing targeted either, it says so (button.lua). Its settings are
+-- on the Around you page; its code stays in the combat module (and its saved
 -- variables with it).
 --
 -- Targeting needs secure code: the key clicks our secure button (a click
@@ -34,7 +36,8 @@
 --   locales.lua  strings
 --   button.lua   the secure button the key clicks, its macro, the skull, the key's name
 --   palette.lua  the command palette's Target by name plugin, its actions on
---                NPCs, the palette opened on the list
+--                NPCs, the palette opened on the list, the command looking
+--                for the current target
 
 local _, ns = ...
 
@@ -161,6 +164,26 @@ function Targeting:SetExact(index, exact)
     if mob then
         mob.exact = exact == true
         Changed()
+    end
+end
+
+-- The name of what's targeted, for the key to look for; nil with no
+-- target, a player (/target skips players: unmeasured) or a secret name.
+function Targeting:GetTargetName()
+    local exists, isPlayer, name = UnitExists("target"), UnitIsPlayer("target"), UnitName("target")
+    if ns:IsAnySecret(exists, isPlayer, name) or not exists or isPlayer then
+        return nil
+    end
+    return CleanName(name)
+end
+
+-- The key looks for what's targeted alone, by its whole name, and says so at
+-- the top of the screen; nothing without a target it can look for.
+function Targeting:LookForTarget()
+    local name = self:GetTargetName()
+    if name then
+        self:Target(name, true)
+        ns:Warning(ns.L["combat.targeting.lookingFor"]:format(name))
     end
 end
 
