@@ -172,19 +172,23 @@ local function GetLaterLevel(itemID)
     end
 end
 
+-- Whether the item (its ID or link) is a weapon or armor GetUpgrade weighs,
+-- one worn in a slot it compares.
+function Scoring:IsComparable(item)
+    local _, _, _, equipLoc, _, classID = C_Item.GetItemInfoInstant(item)
+    return EQUIPMENT[classID] == true and COMPARED[equipLoc] ~= nil
+end
+
 -- Whether the item (its link) beats what the character wears (an item worn
--- never does): nil, or { replaced = the worn item's link (nil for an empty slot), gain =
--- the score gained over it as a fraction (nil over an empty slot or one
--- scoring nothing), level = the level needed (an upgrade for later; nil when
--- it can be worn now) }. Nothing while the feature is off.
+-- never does): nil, or { gain = the score gained over what it would replace,
+-- as a fraction (nil over an empty slot or one scoring nothing), level = the
+-- level needed (an upgrade for later; nil when it can be worn now) }. Nothing
+-- while the feature is off.
 function Upgrades:GetUpgrade(link)
-    if not self:IsActive() then
+    if not self:IsActive() or not Scoring:IsComparable(link) then
         return nil
     end
-    local itemID, _, _, equipLoc, _, classID = C_Item.GetItemInfoInstant(link)
-    if not EQUIPMENT[classID] or not COMPARED[equipLoc] then
-        return nil
-    end
+    local itemID, _, _, equipLoc = C_Item.GetItemInfoInstant(link)
     if not C_Item.IsItemDataCachedByID(itemID) then
         unloaded[itemID] = true
         return nil
@@ -207,7 +211,6 @@ function Upgrades:GetUpgrade(link)
         return nil
     end
     return {
-        replaced = replaced.link,
         gain = replaced.score > 0 and (score - replaced.score) / replaced.score or nil,
         level = level,
     }

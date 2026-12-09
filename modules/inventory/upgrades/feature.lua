@@ -11,7 +11,7 @@
 --   locales.lua  strings
 --   weights.lua  what each stat is worth, per class and talent tree
 --   talents.lua  the talent tree the character follows
---   scoring.lua  which items are upgrades, over which worn item (Upgrades:GetUpgrade)
+--   scoring.lua  which items are upgrades, and by how much (Upgrades:GetUpgrade)
 --   buttons.lua  the arrow drawn on item buttons
 --   rewards.lua  the arrow on quest rewards
 --   tooltip.lua  the tooltip line (part "tooltip")

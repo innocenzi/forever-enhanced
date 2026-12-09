@@ -1,36 +1,29 @@
--- The tooltip line of an upgrade (part "tooltip"): what it would replace and
--- how much better it is, green, or blue with the level it needs for an upgrade
--- for later. On any item tooltip: the bags' and bank's (read from the item,
--- with its enchant), and those set from a link (the saved bank, merchants,
--- quest rewards, chat links: the tooltip's item). Never on a worn item's.
+-- The tooltip line of an upgrade (part "tooltip"), only while Shift is held
+-- (without it, the arrow says as much): "Upgrade" and how much better it is
+-- than what it would replace (nothing over an empty slot), green, or blue with
+-- the level it needs for an upgrade for later. Blizzard's comparison tooltip
+-- already shows the worn item. On any item tooltip: the bags' and bank's (read
+-- from the item, with its enchant), and those set from a link (the saved bank,
+-- merchants, quest rewards, chat links: the tooltip's item). Never on a worn
+-- item's.
 
 local _, ns = ...
 
 local Upgrades = ns:GetFeature("inventory", "upgrades")
 
--- The line's text; key.later with the level first for an upgrade for later.
+-- The line's text: key.later with the level first for an upgrade for later,
+-- key.gain with the gain last.
 local function Text(upgrade)
-    local L = ns.L
-    local key
-    if not upgrade.replaced then
-        key = "inventory.upgrades.line.empty"
-    elseif upgrade.gain then
-        key = "inventory.upgrades.line.gain"
-    else
-        key = "inventory.upgrades.line.over"
-    end
-    local args = {}
+    local key, args = "inventory.upgrades.line", {}
     if upgrade.level then
         key = key .. ".later"
         table.insert(args, upgrade.level)
     end
-    if upgrade.replaced then
-        table.insert(args, upgrade.replaced:match("%[(.-)%]") or upgrade.replaced)
-    end
     if upgrade.gain then
+        key = key .. ".gain"
         table.insert(args, math.max(1, math.floor(upgrade.gain * 100 + 0.5)))
     end
-    return L[key]:format(unpack(args))
+    return ns.L[key]:format(unpack(args))
 end
 
 -- The link of the tooltip's item; nil for a worn item.
@@ -49,10 +42,18 @@ local function GetLink(tooltip, data)
 end
 
 ns:AddItemTooltipHandler(Upgrades, function(tooltip, data)
+    if not IsShiftKeyDown() then
+        return
+    end
     local link = GetLink(tooltip, data)
     local upgrade = link and Upgrades:GetUpgrade(link)
     if upgrade then
         local color = upgrade.level and Upgrades.LATER_COLOR or GREEN_FONT_COLOR
         GameTooltip_AddColoredLine(tooltip, Text(upgrade), color)
     end
-end, { part = "tooltip" })
+end, {
+    part = "tooltip",
+    shift = function(data)
+        return data.id ~= nil and Upgrades.Scoring:IsComparable(data.id)
+    end,
+})

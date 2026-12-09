@@ -218,20 +218,50 @@ test("an item whose data hasn't loaded is marked once it has", function(world)
     equal(Arrows(world), "1", "loaded")
 end)
 
-test("the tooltip says what an upgrade replaces and by how much", function(world)
+-- The tooltip's upgrade line (the one starting with "Upgrade"), or nil.
+local function UpgradeLine(world, lines)
+    local word = world.L["inventory.upgrades.line"]
+    for _, line in ipairs(lines) do
+        if line:sub(1, #word) == word then
+            return line
+        end
+    end
+    return nil
+end
+
+test("while Shift is held, the tooltip says an item is an upgrade and by how much", function(world)
+    local L = world.L
     Rogue(world)
     Wear(world, INVSLOT_FEET, "BOOTS", "INVTYPE_FEET", { agi = 10 })
     Gear(world, "G1", "INVTYPE_FEET", { agi = 12 })
     Gear(world, "G2", "INVTYPE_HEAD", { agi = 12 })
+    Gear(world, "GJUNK", "INVTYPE_FEET", { agi = 12 })
     world.itemMinLevels.G2 = 45
-    local function Lines(guid)
-        return table.concat(world:ItemTooltip({ guid = guid, id = guid }), "|")
+    world.itemMinLevels.GJUNK = 45
+    local function Line(guid)
+        return UpgradeLine(world, world:ItemTooltip({ guid = guid, id = guid }))
     end
-    expect(Lines("G1"):find(world.L["inventory.upgrades.line.gain"]:format("BOOTS", 20), 1, true), "over the boots")
-    expect(Lines("G2"):find(world.L["inventory.upgrades.line.empty.later"]:format(45), 1, true), "an empty slot, later")
+    equal(Line("G1"), nil, "nothing without Shift, the arrow says it")
+
+    world.shift = true
+    equal(Line("G1"), L["inventory.upgrades.line.gain"]:format(20), "better boots, by how much")
+    equal(Line("GJUNK"), L["inventory.upgrades.line.later.gain"]:format(45, 20), "boots for later")
+    equal(Line("G2"), L["inventory.upgrades.line.later"]:format(45), "nothing to beat on an empty slot")
 
     world:Setting("inventory.upgrades.tooltip"):SetValue(false)
-    expect(not Lines("G1"):find(world.L["inventory.upgrades.line.gain"]:format("BOOTS", 20), 1, true), "off")
+    equal(Line("G1"), nil, "off")
+end)
+
+test("rebuilds an equipment tooltip nothing else rebuilds when Shift changes", function(world)
+    Rogue(world)
+    Gear(world, "G1", "INVTYPE_FEET", { agi = 5 })
+    world:ShowItemOn(ItemRefTooltip, { id = "G1" }, nil)
+    world:SetShift(true)
+    equal(ItemRefTooltip.refreshes, 1, "equipment")
+
+    world:ShowItemOn(ItemRefTooltip, { id = "B2" }, nil)
+    world:SetShift(false)
+    equal(ItemRefTooltip.refreshes, 1, "not equipment")
 end)
 
 test("names the tree the stats are weighed for", function(world)
@@ -261,11 +291,13 @@ test("tooltips set from a link get the line too, never a worn item's", function(
     Wear(world, INVSLOT_FINGER1, "RING1", "INVTYPE_FINGER", { agi = 10 })
     Wear(world, INVSLOT_FINGER2, "RING2", "INVTYPE_FINGER", { agi = 4 })
     Gear(world, "REWARD", "INVTYPE_FINGER", { agi = 6 })
-    local function Lines(item)
-        return table.concat(world:ItemTooltip({ id = item, link = Link(item) }), "|")
+    local function Line(item)
+        return UpgradeLine(world, world:ItemTooltip({ id = item, link = Link(item) }))
     end
-    expect(Lines("REWARD"):find(world.L["inventory.upgrades.line.gain"]:format("RING2", 50), 1, true), "a reward")
-    expect(not Lines("RING1"):find("RING2", 1, true), "the better ring worn")
+    equal(Line("REWARD"), nil, "without Shift")
+    world.shift = true
+    equal(Line("REWARD"), world.L["inventory.upgrades.line.gain"]:format(50), "over the weaker ring")
+    equal(Line("RING1"), nil, "the better ring worn")
 end)
 
 -- Saves the bank (the fake one holds B1 - B2 - in its first tab), then opens the saved bank.
