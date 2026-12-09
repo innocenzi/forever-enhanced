@@ -129,7 +129,7 @@ end, {
 -- Order ------------------------------------------------------------------------
 
 test(
-    "the item menu lists the lock, the reserved slot, junk, auction house and bank, then Open in encyclopedia, the note last",
+    "the item menu lists the lock, the reserved slot, junk, auction house and bank, then Open in encyclopedia and Link to chat, the note last",
     function(world)
         world:Setting("inventory.merchant.enabled"):SetValue(true)
         local menu = world:AltRightClick(1)
@@ -138,7 +138,8 @@ test(
         equal(menu[4].text, world.L["inventory.marks.markAsJunk"], "junk fourth")
         equal(menu[5].text, world.L["inventory.marks.markForAuction"], "auction house fifth")
         equal(menu[6].text, world.L["inventory.marks.markForBank"], "bank sixth")
-        equal(menu[#menu - 1].text, world.L["interface.encyclopedia.open"], "Open in encyclopedia before the note")
+        equal(menu[#menu - 2].text, world.L["interface.encyclopedia.open"], "Open in encyclopedia before Link to chat")
+        equal(menu[#menu - 1].text, world.L["chat.links.link"], "Link to chat before the note")
         equal(menu[#menu].text, world.L["inventory.marks.addNote"], "note last")
     end
 )

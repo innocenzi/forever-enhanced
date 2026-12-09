@@ -32,6 +32,8 @@ core\commands.lua
 core\palette.lua
 core\windows.lua
 core\itembuttons.lua
+core\questmenus.lua
+core\chatlinks.lua
 core\junk.lua
 core\database.lua
 core\quicksetup.lua
@@ -216,6 +218,9 @@ modules\chat\spam\keywords.lua
 modules\chat\spam\filter.lua
 modules\chat\spam\menu.lua
 modules\chat\spam\editor.lua
+modules\chat\links\feature.lua
+modules\chat\links\locales.lua
+modules\chat\links\menus.lua
 
 # Map
 modules\map\module.lua

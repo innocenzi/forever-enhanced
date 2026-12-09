@@ -141,6 +141,10 @@ C_TradeSkillUI = {
         world.trackedRecipes[isRecraft == true][recipeID] = tracked and true or nil
         world:Fire("TRACKED_RECIPE_UPDATE", recipeID, tracked)
     end,
+    -- A recipe's chat link, named world.recipeNames[recipeID].
+    GetRecipeLink = function(recipeID)
+        return ("|cffffd000|Henchant:%d|h[%s]|h|r"):format(recipeID, world.recipeNames[recipeID] or "")
+    end,
     GetRecipesTracked = function(isRecraft)
         local recipeIDs = {}
         for recipeID in pairs(world.trackedRecipes[isRecraft == true]) do
@@ -278,12 +282,12 @@ function world:SelectRecipe(recipeInfo, minimized)
     self:NextFrame()
 end
 
--- Shift Left Click on a recipe's row in the profession window's list (opening
--- it first), like ProfessionsRecipeListMixin's: toggles the recipe's tracking,
--- with the mouse over the row. Returns the row.
-function world:ShiftClickRecipe(recipeInfo)
+-- A recipe's row in the shown profession window's list (opening it first):
+-- like the client's tree list, its GetElementData() is a node whose GetData()
+-- holds the recipe.
+local function RecipeRow(recipeInfo)
     if not ProfessionsFrame then
-        self:LoadProfessionsWindow()
+        world:LoadProfessionsWindow()
     end
     ProfessionsFrame:Show()
     local row = CreateFrame("Button", nil, ProfessionsFrame.CraftingPage.RecipeList)
@@ -295,12 +299,38 @@ function world:ShiftClickRecipe(recipeInfo)
     row.GetElementData = function()
         return node
     end
+    return row
+end
+
+-- Shift Left Click on a recipe's row in the profession window's list (opening
+-- it first), like ProfessionsRecipeListMixin's: toggles the recipe's tracking,
+-- with the mouse over the row. Returns the row.
+function world:ShiftClickRecipe(recipeInfo)
+    local row = RecipeRow(recipeInfo)
     self.mouseFoci = { row }
     self.hardware = self.hardware + 1
     local tracked = C_TradeSkillUI.IsRecipeTracked(recipeInfo.recipeID, false)
     C_TradeSkillUI.SetRecipeTracked(recipeInfo.recipeID, not tracked, false)
     self.hardware = self.hardware - 1
     return row
+end
+
+-- Right Click on a learned recipe's row in the profession window's list
+-- (opening it first), like ProfessionsRecipeListMixin's: a menu on the row
+-- holding only (Un)Favorite (world.favoriteRecipes). Its entries.
+world.favoriteRecipes = {}
+BATTLE_PET_FAVORITE = "Set Favorite"
+BATTLE_PET_UNFAVORITE = "Remove Favorite"
+function world:OpenRecipeListMenu(recipeInfo)
+    local recipeID = recipeInfo.recipeID
+    MenuUtil.CreateContextMenu(RecipeRow(recipeInfo), function(_, rootDescription)
+        rootDescription:SetTag("MENU_PROFESSIONS_RECIPE_LIST_FAVORITE")
+        local favorite = world.favoriteRecipes[recipeID] == true
+        rootDescription:CreateButton(favorite and BATTLE_PET_UNFAVORITE or BATTLE_PET_FAVORITE, function()
+            world.favoriteRecipes[recipeID] = not favorite or nil
+        end)
+    end)
+    return self.contextMenu.root.children
 end
 
 -- Clicks the form's "Track recipe" checkbox for the selected recipe (select

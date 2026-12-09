@@ -16,9 +16,11 @@ local function NewMenuDescription()
         return entry
     end
     function description:CreateButton(text, callback)
-        local entry = NewMenuDescription()
-        entry.kind, entry.text, entry.callback = "button", text, callback
-        table.insert(self.children, entry)
+        return self:Insert(MenuUtil.CreateButton(text, callback))
+    end
+    -- Like the client: at `index` among the entries, else last.
+    function description:Insert(entry, index)
+        table.insert(self.children, index or #self.children + 1, entry)
         return entry
     end
     function description:CreateCheckbox(text, isSelected, setSelected)
@@ -61,6 +63,12 @@ local function CloseContextMenu()
 end
 
 MenuUtil = {
+    -- A button entry, in no menu until inserted.
+    CreateButton = function(text, callback)
+        local entry = NewMenuDescription()
+        entry.kind, entry.text, entry.callback = "button", text, callback
+        return entry
+    end,
     CreateContextMenu = function(owner, generator)
         CloseContextMenu()
         local root = NewMenuDescription()

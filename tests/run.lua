@@ -61,6 +61,7 @@ local TEST_FILES = {
     "tests/combat/targeting_test.lua",
 
     "tests/chat/spam_test.lua",
+    "tests/chat/links_test.lua",
 
     "tests/interface/windows_test.lua",
     "tests/interface/glow_test.lua",

@@ -161,6 +161,35 @@ function ChatFrameUtil.InsertLink(link)
     return true
 end
 
+-- The chat edit box: active while world.chatBoxOpen. Like the client
+-- (ChatFrameUtil.OpenChat, forever branch), opening it activates it, then the
+-- box sets its text in its next OnUpdate, after the frame's timers here:
+-- links put in before are gone.
+local chatEditBox = CreateFrame("Frame")
+chatEditBox:Hide()
+chatEditBox:SetScript("OnUpdate", function(self)
+    if self.setText == 1 then
+        self.setText = 0
+        wipe(world.chatLinks)
+    end
+end)
+
+function ChatFrameUtil.GetActiveWindow()
+    return world.chatBoxOpen and chatEditBox or nil
+end
+
+function ChatFrameUtil.ActivateChat(editBox)
+    world.chatBoxOpen = true
+    editBox:Show()
+end
+
+-- The player opens the chat box (Enter: the OPENCHAT binding, ChatFrameUtil.OpenChat("")).
+function world:OpenChat()
+    ChatFrameUtil.ActivateChat(chatEditBox)
+    chatEditBox.text = ""
+    chatEditBox.setText = 1
+end
+
 function ChatFrameUtil.ForEachChatFrame(func)
     for _, frameName in pairs(CHAT_FRAMES) do
         func(_G[frameName])
