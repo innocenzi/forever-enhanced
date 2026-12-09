@@ -6,7 +6,9 @@
 -- Three tables, read as database.lua's (a record per line, fields separated by tabs,
 -- lists by commas), all three in one pass the first time one is asked for:
 --   PETS       npcID, family (CreatureFamily; empty: unknown), teaches (the pet's
---              spells a tamed one knows: other pets learn them from it)
+--              spells a tamed one knows: other pets learn them from it), speed (the
+--              pet's attack time, in milliseconds; empty: unknown), passive (the speed
+--              passive it keeps, Faster or Slower Attack; empty: none, 2000)
 --   PETSPELLS  petSpellID, trainingSpellID (the hunter's copy of it, Beast Training's:
 --              known once the hunter can teach the spell), beasts (the NPCs teaching
 --              it, by level)
@@ -69,7 +71,13 @@ local function Read()
     }
     ForEachLine(read.pets, function(fields)
         local npcID = tonumber(fields[1])
-        read.beasts[npcID] = { family = tonumber(fields[2]), teaches = IDs(fields[3]) }
+        local speed = tonumber(fields[4])
+        read.beasts[npcID] = {
+            family = tonumber(fields[2]),
+            teaches = IDs(fields[3]),
+            speed = speed and speed / 1000,
+            passive = tonumber(fields[5]),
+        }
         read.beastIDs[#read.beastIDs + 1] = npcID
     end)
     ForEachLine(read.petSpells, function(fields)
@@ -107,7 +115,9 @@ function PetData:IsAvailable()
     return Encyclopedia.Database:IsAvailable() and Encyclopedia.Data.PETS ~= nil
 end
 
--- A tameable beast: { family, teaches = { petSpellID, ... } }, or nil for another NPC.
+-- A tameable beast: { family, teaches = { petSpellID, ... }, speed (the pet's seconds
+-- between attacks, nil when unknown), passive (its speed passive's spell ID, nil for
+-- none) }, or nil for another NPC.
 -- Shared, as all that follow: read it, don't change it.
 function PetData:GetBeast(npcID)
     return Read().beasts[npcID]

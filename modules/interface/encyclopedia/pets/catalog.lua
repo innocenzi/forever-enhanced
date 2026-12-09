@@ -7,7 +7,8 @@
 -- alone are split; on a French client, their names first), then the beasts put in order.
 --
 -- A beast in short: { id, name, minLevel, maxLevel, rank, family (CreatureFamily),
--- familyName, teaches (the pet's spells it teaches: PetData's), zones (the maps it
+-- familyName, teaches (the pet's spells it teaches: PetData's), speed (the pet's seconds
+-- between attacks, nil when unknown: PetData's), zones (the maps it
 -- belongs to: the one it is filed under, and those it stands on), names (what a search
 -- looks into, folded: its name, its family's, its abilities') }. `ids` lists them by
 -- level, then name; a zone's, the same way.
@@ -106,6 +107,7 @@ local function Build(built)
                 family = family,
                 familyName = familyNames[family] or UNKNOWN,
                 teaches = beast.teaches,
+                speed = beast.speed,
                 zones = ZonesOf(record),
                 names = names,
             }

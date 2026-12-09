@@ -26,6 +26,14 @@
 // Forever changed is unknown, and so is what its own beasts teach (they teach nothing
 // here).
 //
+// A pet's attack speed: every pet attacks every 2.00 s, but for the passive it keeps from
+// the beast it was tamed from, Forever's own (Faster Attack I-VII, Slower Attack II-III:
+// spells of the generic line, `Pet - Generic`, that apply aura 9, attack speed, by a
+// percent). Which passive a beast gives isn't in any table we read: it is the one whose speed
+// is nearest the beast's own attack time, CMaNGOS's MeleeBaseAttackTime (Classic's), which
+// matches the passives players read on 13 tamed pets; a dozen beasts have a time between two
+// passives (counted: look a few up after a bump). Forever's own beasts have none known.
+//
 // A pet's spell is taught to other pets through the hunter's own copy of it (Beast
 // Training's, whose LEARN_SPELL effect names the pet's spell): PETSPELLS gives it, so
 // that the game can be asked whether the hunter knows a rank.
@@ -40,6 +48,13 @@ const GENERIC_LINE = 270;
 const TRAINING_LINE = 261;
 const BEAST = 1;
 const SPELL_SLOTS = 4;
+/** SpellEffect's APPLY_AURA, and the aura changing attack speed. */
+const APPLY_AURA = 6;
+const MOD_ATTACK_SPEED = 9;
+/** A pet's attack time without a speed passive, in milliseconds. */
+const PET_ATTACK_TIME = 2000;
+/** How far from a passive's speed a beast's attack time still is that speed (rounding). */
+const SPEED_TOLERANCE = 15;
 
 export type PetTables = {
     /** Forever's. */
@@ -70,7 +85,7 @@ export type PetCandidate = {
 };
 
 export type Pets = {
-    /** npcID, family, teaches */
+    /** npcID, family, teaches, speed (the pet's attack time in ms), passive (its spell) */
     pets: string[][];
     /** petSpellID, trainingSpellID, beasts */
     petSpells: string[][];
@@ -149,6 +164,35 @@ export function collectPets(
         count(counts, stat ? "families" : "families without stats");
     }
 
+    // The speed passives, and the pet's attack time with each (none: the base).
+    const genericSpells = new Set(spellsOfLine.get(GENERIC_LINE));
+    const speeds: { spell?: number; time: number }[] = [{ time: PET_ATTACK_TIME }];
+    for (const row of tables.spellEffect) {
+        const spell = integer(row, "SpellID");
+        if (
+            integer(row, "Effect") === APPLY_AURA &&
+            integer(row, "EffectAura") === MOD_ATTACK_SPEED &&
+            genericSpells.has(spell) &&
+            spells.has(spell)
+        ) {
+            const points = Number(row.EffectBasePointsF);
+            speeds.push({ spell, time: Math.round(PET_ATTACK_TIME / (1 + points / 100)) });
+        }
+    }
+    count(counts, "speed passives", speeds.length - 1);
+    /** The pet's speed for a beast's attack time: the nearest of them. */
+    const speedOf = (attackTime: number) => {
+        let best = speeds[0];
+        for (const speed of speeds) {
+            if (Math.abs(speed.time - attackTime) < Math.abs(best.time - attackTime)) {
+                best = speed;
+            }
+        }
+        const exact = Math.abs(best.time - attackTime) <= SPEED_TOLERANCE;
+        count(counts, exact ? "attack speed, a passive's" : "attack speed, the nearest passive's");
+        return best;
+    };
+
     // What each beast teaches.
     const spellData = new Map<number, number[]>();
     for (const row of parseCsv(tables.classicCreatureSpellData)) {
@@ -182,7 +226,18 @@ export function collectPets(
             count(counts, "teaching abilities");
         }
         teaches.forEach((spell) => listOf(beastsOf, spell).push(npc));
-        pets.push([String(npc.id), npc.family > 0 ? String(npc.family) : "", teaches.join(",")]);
+        const attackTime = Number(creature?.MeleeBaseAttackTime) || 0;
+        const speed = attackTime > 0 ? speedOf(attackTime) : undefined;
+        if (!speed) {
+            count(counts, "attack speed unknown");
+        }
+        pets.push([
+            String(npc.id),
+            npc.family > 0 ? String(npc.family) : "",
+            teaches.join(","),
+            speed ? String(speed.time) : "",
+            speed?.spell ? String(speed.spell) : "",
+        ]);
     }
 
     // The hunter's copy of each pet spell: Beast Training's, else the only one teaching it.

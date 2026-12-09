@@ -10,6 +10,8 @@
 --              teaches  only beasts teaching an ability
 --              rare     only rare beasts
 --   hidden   { [familyID] = true }: the families left out
+--   sort     how each family's beasts are ordered (SORTS): "level" (the default), "name"
+--            or "speed" (fastest first, unknown last); the filters' reset leaves it
 -- Read values a newer or older version left are put back to their defaults. The search
 -- box's text isn't saved: it lasts the session (tab.lua).
 
@@ -23,6 +25,9 @@ PetsTab.State = State
 
 -- The filters, as the dropdown lists them.
 State.FILTERS = { "level", "teaches", "rare" }
+
+-- The orders, as the Sort By submenu lists them.
+State.SORTS = { "level", "name", "speed" }
 
 local SCOPES = { zone = false, everywhere = false, map = true } -- true: with an id
 
@@ -68,6 +73,7 @@ function State:Get()
         folded = IDs(saved.folded),
         filters = filters,
         hidden = IDs(saved.hidden),
+        sort = tContains(self.SORTS, saved.sort) and saved.sort or "level",
     }
     store.pets = state
     checked = state

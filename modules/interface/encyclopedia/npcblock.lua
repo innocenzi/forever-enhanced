@@ -121,6 +121,7 @@ function NPCBlock:Draw(layout, record)
     layout:Facts({
         { label = L["interface.encyclopedia.facts.type"], value = Describe:GetCreatureType(record) },
         { label = L["interface.encyclopedia.facts.diet"], value = Describe:GetDiet(record) },
+        { label = L["interface.encyclopedia.facts.attackSpeed"], value = Describe:GetPetSpeed(record) },
         { label = L["interface.encyclopedia.facts.reaction"], value = reaction, color = color },
         { label = L["interface.encyclopedia.facts.health"], value = Describe:GetHealth(record) },
         { label = L["interface.encyclopedia.facts.roles"], value = Describe:GetRoles(record) },

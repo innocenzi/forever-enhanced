@@ -9,6 +9,7 @@ local BINDING = "FOREVERENHANCED_ENCYCLOPEDIA"
 local WINTER_WOLF, TRACKER_WOLF, PILLAGER, FOX = 1131, 1138, 589, 250868
 local BITE, BITE_2, DASH, CLAW, FROSTBOLT = 17253, 17255, 23099, 16827, 116
 local WOLF, CAT, FOX_FAMILY = 1, 2, 319
+local FASTER_ATTACK_5, FASTER_ATTACK_7 = 1263107, 1263110
 
 local function Encyclopedia(world)
     return world.ns:GetFeature("interface", "encyclopedia")
@@ -46,7 +47,8 @@ local function NPC(id, name, level, creatureType, family, mapID, rank)
 end
 
 -- Two wolves, a humanoid and one of Forever's own foxes; Bite's two ranks and Dash on the
--- wolves' line, Claw on the cats' (who learn Bite too), a mage's spell.
+-- wolves' line, Claw on the cats' (who learn Bite too), a mage's spell. The Winter Wolf's
+-- pet attacks every 1.30 s (Faster Attack V), the tracker's every 2.00 s, the fox's unknown.
 local function UseData(world)
     local data = Encyclopedia(world).Data
     data.ITEMS, data.QUESTS, data.OBJECTS = "", "", ""
@@ -66,8 +68,8 @@ local function UseData(world)
     data.SKILLS = Lines({ "6\tFrost", "208\tPet - Wolf", "209\tPet - Cat" })
     data.NAMES = nil
     data.PETS = Lines({
-        WINTER_WOLF .. "\t" .. WOLF .. "\t" .. BITE_2,
-        TRACKER_WOLF .. "\t" .. WOLF .. "\t" .. BITE .. "," .. BITE_2,
+        WINTER_WOLF .. "\t" .. WOLF .. "\t" .. BITE_2 .. "\t1300\t" .. FASTER_ATTACK_5,
+        TRACKER_WOLF .. "\t" .. WOLF .. "\t" .. BITE .. "," .. BITE_2 .. "\t2000\t",
         -- (one of Forever's own: what it teaches is unknown)
         FOX .. "\t" .. FOX_FAMILY .. "\t",
     })
@@ -85,6 +87,7 @@ local function UseData(world)
     })
     world.creatureFamilies[WOLF], world.creatureFamilies[CAT] = "Wolf", "Cat"
     local names = { [BITE] = "Bite", [BITE_2] = "Bite", [DASH] = "Dash", [CLAW] = "Claw", [FROSTBOLT] = "Frostbolt" }
+    names[FASTER_ATTACK_5], names[FASTER_ATTACK_7] = "Faster Attack V", "Faster Attack VII"
     for spellID, name in pairs(names) do
         world.spellNames[spellID] = name
     end
@@ -144,6 +147,10 @@ test("pets' data: the beasts, what they teach, the pet spells and the families",
     equal(pets:GetBeast(TRACKER_WOLF).family, WOLF, "a beast's family")
     equal(table.concat(pets:GetBeast(TRACKER_WOLF).teaches, ","), BITE .. "," .. BITE_2, "what it teaches")
     equal(#pets:GetBeast(FOX).teaches, 0, "one of Forever's own teaches nothing known")
+    equal(pets:GetBeast(WINTER_WOLF).speed, 1.3, "a pet's attack speed, in seconds")
+    equal(pets:GetBeast(WINTER_WOLF).passive, FASTER_ATTACK_5, "the passive giving it")
+    equal(pets:GetBeast(TRACKER_WOLF).passive, nil, "none at 2.00 s")
+    equal(pets:GetBeast(FOX).speed, nil, "unknown for one of Forever's own")
     equal(pets:GetBeast(PILLAGER), nil, "another NPC is no beast")
     equal(pets:GetSpell(BITE_2).training, 17256, "a pet spell's training spell")
     equal(table.concat(pets:GetSpell(BITE_2).beasts, ","), TRACKER_WOLF .. "," .. WINTER_WOLF, "its beasts")
@@ -217,6 +224,19 @@ test("a tameable beast's page: its diet, what it teaches once tamed, its family'
     equal(Details(world):GetShown().id, BITE_2, "a rank's row opens it")
 end)
 
+test("a tameable beast's page: its pet's attack speed, with the passive giving it", function(world)
+    Open(world)
+    local label = Text(world, "facts.attackSpeed")
+    Encyclopedia(world):Open("npc", WINTER_WOLF)
+    expect(HasFact(world, label, "1.30 " .. PARENS_TEMPLATE:format("Faster Attack V")), Details(world):GetText())
+    Encyclopedia(world):Open("npc", TRACKER_WOLF)
+    expect(HasFact(world, label, "2.00"), "the usual speed, no passive")
+    Encyclopedia(world):Open("npc", FOX)
+    expect(not Shows(world, label), "unknown: not said")
+    Encyclopedia(world):Open("npc", PILLAGER)
+    expect(not Shows(world, label), "nor for another NPC")
+end)
+
 test("a beast of Forever's own: its diet, no abilities; another NPC: neither", function(world)
     Open(world)
     Encyclopedia(world):Open("npc", FOX)
@@ -268,6 +288,10 @@ test("the generated database's pets: a wolf teaching Bite, the families' diets, 
     local vuldren = assert(pets:GetBeast(FOX), "Vuldren, one of Forever's own")
     equal(vuldren.family, FOX_FAMILY, "a fox")
     equal(#vuldren.teaches, 0, "teaching nothing known")
+    local brokenTooth = assert(pets:GetBeast(2850), "Broken Tooth")
+    equal(brokenTooth.speed, 1, "the fastest pet")
+    equal(brokenTooth.passive, FASTER_ATTACK_7, "by Faster Attack VII")
+    equal(pets:GetBeast(WINTER_WOLF).speed, 2, "a wolf of the usual speed")
     -- Every spell named is one of the encyclopedia's, every beast one of its NPCs.
     local database = Encyclopedia(world).Database
     for _, npcID in ipairs(pets:GetBeasts()) do
@@ -275,6 +299,8 @@ test("the generated database's pets: a wolf teaching Bite, the families' diets, 
         for _, spellID in ipairs(pets:GetBeast(npcID).teaches) do
             expect(pets:GetSpell(spellID), "spell " .. spellID .. " taught by " .. npcID .. " is a pet spell")
         end
+        local passive = pets:GetBeast(npcID).passive
+        expect(not passive or database:Get("spell", passive), "passive of " .. npcID .. " is a spell of the database")
     end
     for _, familyID in ipairs(pets:GetFamilies()) do
         for _, spellID in ipairs(pets:GetFamily(familyID).abilities) do
@@ -302,7 +328,7 @@ local function UseTabData(world)
     UseData(world)
     local data = Encyclopedia(world).Data
     data.NPCS = data.NPCS .. "\n" .. NPC(TIGER, "Durotar Tiger", 20, 1, CAT, 2, 4)
-    data.PETS = data.PETS .. "\n" .. TIGER .. "\t" .. CAT .. "\t" .. CLAW
+    data.PETS = data.PETS .. "\n" .. TIGER .. "\t" .. CAT .. "\t" .. CLAW .. "\t1000\t" .. FASTER_ATTACK_7
     data.PETSPELLS = data.PETSPELLS .. "\n" .. CLAW .. "\t2980\t" .. TIGER
     world.creatureFamilies[FOX_FAMILY] = "Fox"
     Encyclopedia(world).Sources:Changed()
@@ -400,13 +426,14 @@ test("the tab lists the current zone's beasts by family, by level, what each tea
     local tracker = Row(world, TRACKER_WOLF)
     equal(tracker.Name:GetText(), "Snow Tracker Wolf", "its name")
     equal(tracker.Value:GetText(), "6-7", "its levels")
-    equal(tracker.Subtitle:GetText(), "Bite (Rank 1), Bite (Rank 2)", "the ranks it teaches")
+    local line = Text(world, "petsTab.speed"):format("2.00") .. ", Bite (Rank 1), Bite (Rank 2)"
+    equal(tracker.Subtitle:GetText(), line, "its pet's attack speed, the ranks it teaches")
     expect(Row(world, FOX).Subtitle:GetText() ~= "", "a beast teaching nothing known: where it is")
     equal(Window(world):GetPicked(), nil, "none picked at first")
 
     tracker:RunScript("OnEnter")
     equal(world.tooltip, "Snow Tracker Wolf", "a row's tooltip: the beast")
-    equal(world.tooltipLines[1], "Bite (Rank 1), Bite (Rank 2)", "and what it teaches, whole")
+    equal(world.tooltipLines[1], line, "and its grey line, whole")
 end)
 
 test("picking a beast shows its page, shown again the next time", function(world)
@@ -509,6 +536,27 @@ test("the filters: tameable at my level, teaching an ability, rare, families", f
     ClickFilter(world, CHECK_ALL, families)
     equal(Listed(world), ALL, "all again")
     equal(Encyclopedia(world).PetsTab.State:IsDefault(), true, "the defaults")
+end)
+
+test("Sort By orders each family's beasts by level, name or attack speed, kept by the reset", function(world)
+    ShowTab(world)
+    local speed = Text(world, "facts.attackSpeed")
+    ClickFilter(world, speed, RAID_FRAME_SORT_LABEL)
+    equal(Listed(world), "[Fox 1] 250868 [Wolf 2] 1131 1138", "the fastest first, families kept")
+    equal(Encyclopedia(world):GetCharacterStore().pets.sort, "speed", "saved")
+    local sorts = Entry(world, world:DropdownMenu(Tab(world).FilterDropdown), RAID_FRAME_SORT_LABEL).children
+    expect(Entry(world, sorts, speed).isSelected(), "the order picked is checked")
+    expect(not Entry(world, sorts, LEVEL).isSelected(), "the others aren't")
+    expect(not Tab(world).FilterDropdown.ResetButton:IsShown(), "no filter to reset")
+
+    ClickFilter(world, Text(world, "petsTab.filters.teaches"))
+    Tab(world).FilterDropdown.ResetButton:RunScript("OnClick", "LeftButton")
+    equal(Listed(world), "[Fox 1] 250868 [Wolf 2] 1131 1138", "the reset leaves the order")
+
+    ClickFilter(world, NAME, RAID_FRAME_SORT_LABEL)
+    equal(Listed(world), "[Fox 1] 250868 [Wolf 2] 1138 1131", "by name")
+    ClickFilter(world, LEVEL, RAID_FRAME_SORT_LABEL)
+    equal(Listed(world), ELWYNN, "by level again")
 end)
 
 test("a family folds, saved; a search looks into it", function(world)

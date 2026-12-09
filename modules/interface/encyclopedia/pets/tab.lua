@@ -7,11 +7,13 @@
 -- continent listing the zones with beasts: zones.lua; each with how many beasts it lists
 -- in parentheses); a search box (SearchBoxTemplate) and the filter dropdown
 -- (filters.lua); then its list (list.lua): a collapsible label per family (the client's
--- name of it, by name), each its beasts by level.
+-- name of it, by name), each its beasts in the order picked in the filter dropdown's Sort
+-- By (state.lua's sort: by level, by name, or fastest first).
 --
 -- A row (Describe:DrawEntryRow): the beast's name, its level on the right with its rank
--- under it (Rare, Elite), and on its grey line the pet abilities it teaches once tamed
--- ("Bite (Rank 2), Dash (Rank 1)", whole in the row's tooltip), else where it is.
+-- under it (Rare, Elite), and on its grey line the pet's attack speed and the pet
+-- abilities it teaches once tamed ("Speed 1.50, Bite (Rank 2), Dash (Rank 1)", whole in
+-- the row's tooltip), else where it is.
 --
 -- The search box narrows the scope's beasts to those whose name, family or one of the
 -- abilities they teach holds the text typed (ns:ScoreSearch), a folded family searched
@@ -114,6 +116,30 @@ local function ResolveScope(state)
     return { kind = kind, id = id, name = name }
 end
 
+-- Orders a family's beasts (catalog.lua's, by level) other than by level.
+local SORTS = {
+    name = function(a, b)
+        if a.name ~= b.name then
+            return a.name < b.name
+        elseif a.minLevel ~= b.minLevel then
+            return a.minLevel < b.minLevel
+        end
+        return a.id < b.id
+    end,
+    -- Fastest first, those of an unknown speed last, then by level.
+    speed = function(a, b)
+        local aSpeed, bSpeed = a.speed or math.huge, b.speed or math.huge
+        if aSpeed ~= bSpeed then
+            return aSpeed < bSpeed
+        elseif a.minLevel ~= b.minLevel then
+            return a.minLevel < b.minLevel
+        elseif a.name ~= b.name then
+            return a.name < b.name
+        end
+        return a.id < b.id
+    end,
+}
+
 -- The beasts of a scope, by level.
 local function ScopeIDs(catalog, scope)
     if scope.kind == "everywhere" then
@@ -137,7 +163,7 @@ local function Items(catalog, scope, state)
                 byFamily[beast.family] = family
                 families[#families + 1] = family
             end
-            family.entries[#family.entries + 1] = { kind = "npc", id = npcID }
+            family.entries[#family.entries + 1] = beast
             found = found + 1
         end
     end
@@ -147,8 +173,12 @@ local function Items(catalog, scope, state)
         end
         return a.id < b.id
     end)
+    local Before = SORTS[state.sort]
     local items = {}
     for _, family in ipairs(families) do
+        if Before then
+            table.sort(family.entries, Before)
+        end
         -- (a search looks into a folded family)
         local isFolded = text == nil and state.folded[family.id] == true
         items[#items + 1] = {
@@ -158,8 +188,8 @@ local function Items(catalog, scope, state)
             collapsed = isFolded,
             family = family.id,
         }
-        for _, entry in ipairs(isFolded and {} or family.entries) do
-            items[#items + 1] = entry
+        for _, beast in ipairs(isFolded and {} or family.entries) do
+            items[#items + 1] = { kind = "npc", id = beast.id }
         end
     end
     return items, found
@@ -184,9 +214,14 @@ end
 
 -- Rows ----------------------------------------------------------------------------------
 
--- "Bite (Rank 2), Dash (Rank 1)": the pet abilities a beast teaches; nil for none.
-local function AbilitiesLine(beast)
+-- "Speed 1.50, Bite (Rank 2), Dash (Rank 1)": the pet's attack speed and the pet
+-- abilities a beast teaches; nil for neither.
+local function BeastLine(beast)
     local abilities = {}
+    local speed = beast and Describe:FormatPetSpeed(beast.speed)
+    if speed then
+        abilities[1] = L["interface.encyclopedia.petsTab.speed"]:format(speed)
+    end
     for _, spellID in ipairs(beast and beast.teaches or {}) do
         local name = C_Spell.GetSpellName(spellID)
         local rank = C_Spell.GetSpellSubtext(spellID)
@@ -204,12 +239,12 @@ local function DrawRow(row, entry)
         level, color = Describe:GetLevel(record)
     end
     local rank = record and Describe:GetRank(record)
-    Describe:DrawEntryRow(row, entry.kind, record, level, color, rank, AbilitiesLine(PetData:GetBeast(entry.id)))
+    Describe:DrawEntryRow(row, entry.kind, record, level, color, rank, BeastLine(PetData:GetBeast(entry.id)))
 end
 
--- What the beast teaches, whole: its grey line may be cut short on the row.
+-- Its speed and what the beast teaches, whole: its grey line may be cut short on the row.
 local function SetRowTooltip(row, entry)
-    local abilities = AbilitiesLine(PetData:GetBeast(entry.id))
+    local abilities = BeastLine(PetData:GetBeast(entry.id))
     local record = abilities and Encyclopedia.Sources:Get(entry.kind, entry.id)
     if not record then
         return

@@ -1,8 +1,10 @@
 -- The Pets tab's filter dropdown, laid out as the Quests tab's (quests/filters.lua:
 -- WowStyle1FilterDropdownTemplate, its text the game's "Filter"): a checkbox per filter
 -- (state.lua's FILTERS), then a Families submenu, Check All and Uncheck All above a
--- checkbox per pet family, by name. The template's reset button, by the dropdown while
--- anything differs from the defaults, puts them back (the scope stays).
+-- checkbox per pet family, by name, then the Sort By submenu (the game's "Sort By", as the
+-- Pet Journal's filter dropdown has one): Level, Name, Attack speed. The template's reset
+-- button, by the dropdown while a filter differs from the defaults, puts them back (the
+-- scope and the order stay, as in the Pet Journal).
 
 local _, ns = ...
 
@@ -40,19 +42,17 @@ local function SetAllFamilies(families, shown, changed)
     return MenuResponse.Refresh
 end
 
-local function Generate(changed, rootDescription)
-    for _, key in ipairs(State.FILTERS) do
-        rootDescription:CreateCheckbox(L["interface.encyclopedia.petsTab.filters." .. key], function()
-            return State:Get().filters[key]
-        end, function()
-            local filters = State:Get().filters
-            filters[key] = not filters[key]
-            changed()
-        end)
+-- The orders' names (state.lua's SORTS).
+local function SortName(key)
+    if key == "level" then
+        return LEVEL
+    elseif key == "name" then
+        return NAME
     end
-    if not Encyclopedia.PetData:IsAvailable() then
-        return
-    end
+    return L["interface.encyclopedia.facts.attackSpeed"]
+end
+
+local function AddFamilies(changed, rootDescription)
     local families = Families()
     local submenu = rootDescription:CreateButton(L["interface.encyclopedia.petsTab.families"])
     submenu:CreateButton(CHECK_ALL, function()
@@ -70,6 +70,34 @@ local function Generate(changed, rootDescription)
             changed()
         end)
     end
+end
+
+local function AddSorts(changed, rootDescription)
+    local submenu = rootDescription:CreateButton(RAID_FRAME_SORT_LABEL)
+    for _, key in ipairs(State.SORTS) do
+        submenu:CreateRadio(SortName(key), function()
+            return State:Get().sort == key
+        end, function()
+            State:Get().sort = key
+            changed()
+        end)
+    end
+end
+
+local function Generate(changed, rootDescription)
+    for _, key in ipairs(State.FILTERS) do
+        rootDescription:CreateCheckbox(L["interface.encyclopedia.petsTab.filters." .. key], function()
+            return State:Get().filters[key]
+        end, function()
+            local filters = State:Get().filters
+            filters[key] = not filters[key]
+            changed()
+        end)
+    end
+    if Encyclopedia.PetData:IsAvailable() then
+        AddFamilies(changed, rootDescription)
+    end
+    AddSorts(changed, rootDescription)
 end
 
 -- Sets up the dropdown (WowStyle1FilterDropdownTemplate): changed() runs as a filter

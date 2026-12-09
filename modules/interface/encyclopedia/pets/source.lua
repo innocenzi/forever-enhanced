@@ -3,6 +3,8 @@
 --   A tameable beast (an NPC):
 --     tameable        true
 --     petFamily       its family (CreatureFamily), when known
+--     petSpeed        the pet's seconds between attacks, when known
+--     petSpeedPassive the speed passive the pet keeps (Faster or Slower Attack), if any
 --     links.tamedAbilities   the pet's spells it teaches once tamed, each a rank
 --     links.familyAbilities  its family's own abilities, each by the first rank the
 --                            family learns
@@ -41,6 +43,8 @@ local function Beast(npcID)
     return {
         tameable = true,
         petFamily = beast.family,
+        petSpeed = beast.speed,
+        petSpeedPassive = beast.passive,
         links = {
             tamedAbilities = Links("spell", beast.teaches),
             familyAbilities = family and Links("spell", family.abilities),

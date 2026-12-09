@@ -416,6 +416,19 @@ function Describe:GetDiet(record)
     return #foods > 0 and table.concat(foods, ", ") or nil
 end
 
+-- A pet's seconds between attacks ("1.50"), nil when unknown.
+function Describe:FormatPetSpeed(speed)
+    return speed and ("%.2f"):format(speed) or nil
+end
+
+-- How fast a tameable beast attacks once a pet, with the passive giving it that speed
+-- ("1.50 (Faster Attack III)"); nil for another NPC, or a beast whose speed is unknown.
+function Describe:GetPetSpeed(record)
+    local speed = record.tameable and self:FormatPetSpeed(record.petSpeed)
+    local passive = speed and record.petSpeedPassive and C_Spell.GetSpellName(record.petSpeedPassive)
+    return passive and speed .. " " .. PARENS_TEMPLATE:format(passive) or speed or nil
+end
+
 -- The pet families learning a pet's ability, by name ("Bear, Cat, Raptor"); nil for
 -- another spell.
 function Describe:GetPetFamilies(record)
