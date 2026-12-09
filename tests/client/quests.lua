@@ -168,8 +168,9 @@ C_QuestLog = {
     end,
 }
 
--- The quest window (world.questFrame = { questID, title, required = { itemIDs } }):
--- what the NPC shows, details or turn-in progress.
+-- The quest window (world.questFrame = { questID, title, required, choice, reward },
+-- the last three lists of item IDs): what the NPC shows, details, turn-in
+-- progress or rewards. A choice or reward { currency = currencyID } is a currency.
 function GetQuestID()
     return world.questFrame and world.questFrame.questID or 0
 end
@@ -182,10 +183,66 @@ function GetNumQuestItems()
     return world.questFrame and #(world.questFrame.required or {}) or 0
 end
 
+-- An item (not a currency) the quest takes ("required"), offers to choose from
+-- ("choice") or gives ("reward"), by its index among those.
+local function RewardLink(items, index)
+    local itemID = items and items[index]
+    return type(itemID) == "string" and ItemLink(itemID) or nil
+end
+
 function GetQuestItemLink(itemType, index)
-    assert(itemType == "required", "only required items are modelled")
-    local itemID = world.questFrame.required[index]
-    return itemID and ItemLink(itemID)
+    return RewardLink(world.questFrame[itemType], index)
+end
+
+-- The quest log's details window (world.questLogDetail: the questID it shows):
+-- the log entry's choice and reward lists, like the quest window's.
+function GetQuestLogItemLink(itemType, index)
+    return RewardLink(FindQuest(world.questLogDetail)[itemType], index)
+end
+
+-- Blizzard's quest text and rewards (QuestInfo.lua, mainline, on the `forever`
+-- branch): QuestInfo_Display lays a template out in its window, the rewards on
+-- QuestInfoRewardsFrame.RewardButtons, created as needed: the choices, then the
+-- fixed rewards, each button with its `type`, `objectType` ("item",
+-- "currency") and its index among its type as ID, the unused ones hidden.
+-- Templates read from the quest log (questLog) show the details window's
+-- quest. The world map's rewards (MapQuestInfoRewardsFrame) aren't modelled.
+QuestInfoFrame = CreateFrame("Frame", "QuestInfoFrame", UIParent)
+QuestInfoFrame:Hide()
+QuestInfoRewardsFrame = CreateFrame("Frame", "QuestInfoRewardsFrame", QuestInfoFrame)
+QuestInfoFrame.rewardsFrame = QuestInfoRewardsFrame
+
+local function RewardButton()
+    local button = CreateFrame("Button", nil, QuestInfoRewardsFrame)
+    button:Hide()
+    return button
+end
+QuestInfoRewardsFrame.RewardButtons = { RewardButton() }
+
+QUEST_TEMPLATE_DETAIL = {}
+QUEST_TEMPLATE_LOG = { questLog = true }
+QUEST_TEMPLATE_REWARD = { chooseItems = true }
+
+function QuestInfo_Display(template)
+    QuestInfoFrame.questLog = template.questLog
+    QuestInfoFrame:Show()
+    local quest = template.questLog and FindQuest(world.questLogDetail) or world.questFrame
+    local buttons = QuestInfoRewardsFrame.RewardButtons
+    local count = 0
+    for _, itemType in ipairs({ "choice", "reward" }) do
+        for index, entry in ipairs(quest[itemType] or {}) do
+            count = count + 1
+            buttons[count] = buttons[count] or RewardButton()
+            local button = buttons[count]
+            button.type = itemType
+            button.objectType = type(entry) == "table" and "currency" or "item"
+            button:SetID(index)
+            button:Show()
+        end
+    end
+    for index = count + 1, #buttons do
+        buttons[index]:Hide()
+    end
 end
 
 -- A quest of the log's description and objectives' summary (quest.description,
@@ -362,10 +419,13 @@ function world:AcceptQuest(quest)
     self:Fire("QUEST_ACCEPTED", quest.questID)
 end
 
--- An NPC shows a quest's details ({ questID, title }), as before accepting it.
+-- An NPC shows a quest's details ({ questID, title, choice, reward }), as
+-- before accepting it: QuestFrame's QUEST_DETAIL handler shows its detail
+-- panel, which lays the quest out.
 function world:ShowQuestDetail(quest)
-    self.questFrame = { questID = quest.questID, title = quest.title }
+    self.questFrame = { questID = quest.questID, title = quest.title, choice = quest.choice, reward = quest.reward }
     self:Fire("QUEST_DETAIL")
+    QuestInfo_Display(QUEST_TEMPLATE_DETAIL)
 end
 
 -- An NPC shows a quest's turn-in progress, with the items it takes.
@@ -374,10 +434,26 @@ function world:ShowQuestProgress(quest, required)
     self:Fire("QUEST_PROGRESS")
 end
 
+-- An NPC shows a quest's rewards ({ questID, title, choice, reward }), to turn
+-- it in: QuestFrame's QUEST_COMPLETE handler shows its reward panel, which
+-- lays them out.
+function world:ShowQuestReward(quest)
+    self.questFrame = { questID = quest.questID, title = quest.title, choice = quest.choice, reward = quest.reward }
+    self:Fire("QUEST_COMPLETE")
+    QuestInfo_Display(QUEST_TEMPLATE_REWARD)
+end
+
 -- The quest window closes (accepting or declining hides it first, like the client).
 function world:CloseQuestFrame()
     self.questFrame = nil
+    QuestInfoFrame:Hide()
     self:Fire("QUEST_FINISHED")
+end
+
+-- The player opens a quest of the log in its details window (QuestLogPopupDetailFrame).
+function world:ShowQuestLogDetails(questID)
+    self.questLogDetail = questID
+    QuestInfo_Display(QUEST_TEMPLATE_LOG)
 end
 
 -- The player turns a quest in: it leaves the log, completed.

@@ -1,7 +1,8 @@
 -- Equipment upgrades: the weapons and armor of the bags and bank (the saved
--- bank's too, through Upgrades:SetArrow) that beat what the character wears
--- get Blizzard's own upgrade arrow (the green one of its bag buttons), blue
--- for those the character will equip once it reaches their level. An item's worth is its stats weighed by what the character's class
+-- bank's too, through Upgrades:SetArrow) and the quest rewards that beat what
+-- the character wears get Blizzard's own upgrade arrow (the green one of its
+-- bag buttons), blue for those the character will equip once it reaches their
+-- level. An item's worth is its stats weighed by what the character's class
 -- values in the talent tree it follows, so a trade the class loses on (2
 -- agility for 3 strength on a rogue) is no upgrade.
 --
@@ -12,6 +13,7 @@
 --   talents.lua  the talent tree the character follows
 --   scoring.lua  which items are upgrades, over which worn item (Upgrades:GetUpgrade)
 --   buttons.lua  the arrow drawn on item buttons
+--   rewards.lua  the arrow on quest rewards
 --   tooltip.lua  the tooltip line (part "tooltip")
 
 local _, ns = ...
@@ -37,6 +39,7 @@ local tooltipPart = {
 function Upgrades:OnEnable()
     self.Scoring:Enable()
     self:SyncPart("tooltip", tooltipPart)
+    self.Rewards:Enable()
     ns:RefreshItemButtons()
     self.Buttons:RedrawLinked()
 end

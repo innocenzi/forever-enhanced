@@ -63,6 +63,7 @@ modules\inventory\upgrades\weights.lua
 modules\inventory\upgrades\talents.lua
 modules\inventory\upgrades\scoring.lua
 modules\inventory\upgrades\buttons.lua
+modules\inventory\upgrades\rewards.lua
 modules\inventory\upgrades\tooltip.lua
 modules\inventory\slots\feature.lua
 modules\inventory\slots\locales.lua

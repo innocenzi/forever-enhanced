@@ -2,7 +2,7 @@ local _, ns = ...
 
 ns:RegisterLocale("enUS", {
     ["inventory.upgrades.title"] = "Equipment upgrades",
-    ["inventory.upgrades.description"] = "Shows a green arrow on the weapons and armor in your bags and bank that are better than what you wear, by the stats your class and talents value most.",
+    ["inventory.upgrades.description"] = "Shows a green arrow on the weapons and armor better than what you wear, in your bags and bank and among quest rewards, by the stats your class and talents value most.",
     ["inventory.upgrades.later"] = "Include items above your level",
     ["inventory.upgrades.later.tooltip"] = "Also shows a blue arrow on upgrades you can equip once you reach their level.",
     ["inventory.upgrades.tooltip"] = "Show in tooltips",
@@ -18,7 +18,7 @@ ns:RegisterLocale("enUS", {
 
 ns:RegisterLocale("frFR", {
     ["inventory.upgrades.title"] = "Améliorations d’équipement",
-    ["inventory.upgrades.description"] = "Affiche une flèche verte sur les armes et armures de vos sacs et de votre banque meilleures que ce que vous portez, selon les caractéristiques que privilégient votre classe et vos talents.",
+    ["inventory.upgrades.description"] = "Affiche une flèche verte sur les armes et armures meilleures que ce que vous portez, dans vos sacs, votre banque et les récompenses de quête, selon les caractéristiques que privilégient votre classe et vos talents.",
     ["inventory.upgrades.later"] = "Inclure les niveaux non atteints",
     ["inventory.upgrades.later.tooltip"] = "Affiche aussi une flèche bleue sur les améliorations que vous pourrez équiper une fois leur niveau atteint.",
     ["inventory.upgrades.tooltip"] = "Afficher dans les infobulles",

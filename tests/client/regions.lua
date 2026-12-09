@@ -352,6 +352,10 @@ function Region:SetFrameLevel(level)
     self.frameLevel = level
 end
 
+function Region:SetID(id)
+    self.id = id
+end
+
 function Region:GetID()
     return self.id
 end

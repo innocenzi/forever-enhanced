@@ -319,3 +319,47 @@ test("marks this character's saved bank, not an alt's", function(world)
     world.ns:GetFeature("inventory", "bank").View:Select("Player-1-00000002")
     equal(SavedArrows(world), "", "an alt's boots")
 end)
+
+-- The quest window's reward buttons showing an arrow: "1 3".
+local function RewardArrows(world)
+    return Arrows(world, QuestInfoRewardsFrame.RewardButtons)
+end
+
+test("marks the quest rewards that are upgrades, to turn in and before accepting", function(world)
+    Rogue(world)
+    Wear(world, INVSLOT_FEET, "WORN", "INVTYPE_FEET", { agi = 10 })
+    Gear(world, "BETTER", "INVTYPE_FEET", { agi = 11 })
+    Gear(world, "WORSE", "INVTYPE_FEET", { agi = 5 })
+    Gear(world, "RING", "INVTYPE_FINGER", { agi = 3 })
+    world:ShowQuestReward({ questID = 1, title = "Boots", choice = { "BETTER", "WORSE" }, reward = { "RING" } })
+    equal(RewardArrows(world), "1 3", "the better boots to choose, a ring for an empty finger")
+    world:CloseQuestFrame()
+
+    world:ShowQuestDetail({ questID = 2, title = "More boots", choice = { { currency = 1 }, "WORSE", "BETTER" } })
+    equal(RewardArrows(world), "3", "the buttons laid out again, a currency among them")
+end)
+
+test("marks the rewards of a quest in the log's details window", function(world)
+    Rogue(world)
+    Gear(world, "BOOTS", "INVTYPE_FEET", { agi = 5 })
+    world:AcceptQuest({ questID = 1, title = "Boots", objectives = {}, choice = { "BOOTS" } })
+    world:ShowQuestLogDetails(1)
+    equal(RewardArrows(world), "1", "boots for bare feet")
+end)
+
+test("a quest reward is marked once its data has loaded, and not while off", function(world)
+    Rogue(world)
+    Gear(world, "BOOTS", "INVTYPE_FEET", { agi = 5 })
+    world.unloadedItems.BOOTS = true
+    world:ShowQuestReward({ questID = 1, title = "Boots", choice = { "BOOTS" } })
+    equal(RewardArrows(world), "", "not loaded")
+
+    world:LoadItem("BOOTS")
+    world:NextFrame()
+    equal(RewardArrows(world), "1", "loaded")
+
+    world:Setting("inventory.upgrades.enabled"):SetValue(false)
+    equal(RewardArrows(world), "", "off")
+    world:Setting("inventory.upgrades.enabled"):SetValue(true)
+    equal(RewardArrows(world), "1", "on again")
+end)

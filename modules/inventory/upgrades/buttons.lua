@@ -1,6 +1,6 @@
 -- The upgrade arrow, on the bags' and bank's item buttons (core/itembuttons.lua)
--- and on those of other features' windows showing this character's items (the
--- saved bank: Upgrades:SetArrow). Blizzard's bag buttons have their own
+-- and on other buttons showing an item for this character (the saved bank's,
+-- quest rewards: Upgrades:SetArrow). Blizzard's bag buttons have their own
 -- (UpgradeIcon: the bags-greenarrow atlas at its size, OVERLAY sublevel 1, at
 -- the top left corner), which Forever's code never shows (read on the
 -- `forever` branch): ours is a texture of the button drawn like it, never
