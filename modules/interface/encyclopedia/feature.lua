@@ -7,7 +7,8 @@
 -- Dungeons tab lists the dungeons and raids, each its map, bosses and quests (a part);
 -- on hunters, the Pets tab lists each zone's beasts to tame (a part), and a tameable
 -- beast's page adds it to their wishlist, whose beasts are announced as they come in
--- view or the hunter comes near where they are found (a part).
+-- view or the hunter comes near where they are found (a part), one seen then found by
+-- the Target by name key (combat.targeting).
 --
 -- Entries come from data sources, any number of them, merged: our own
 -- database (generated from QuestieDB's Forever data, the client's item and
@@ -103,9 +104,8 @@
 --     filters.lua   the filter dropdown's menu
 --     tab.lua       the Pets tab (part "pets"), on hunters only: a zone's beasts
 --                   by family, what each teaches on its row, those wished for starred
---     alerts.lua    the wishlist's alerts (part "petAlerts"): a beast of it seen, or
---                   one of its spawns come near
---     targetbutton.lua  the key targeting the beast of the wishlist seen last, with a skull
+--     alerts.lua    the wishlist's alerts (part "petAlerts"): a beast of it seen (and
+--                   added to Target by name's list), or one of its spawns come near
 
 local _, ns = ...
 
@@ -116,9 +116,6 @@ local QUESTS_BINDING = "FOREVERENHANCED_ENCYCLOPEDIA_QUESTS"
 local DUNGEONS_BINDING = "FOREVERENHANCED_ENCYCLOPEDIA_DUNGEONS"
 -- Opens the window on the Pets tab.
 local PETS_BINDING = "FOREVERENHANCED_ENCYCLOPEDIA_PETS"
--- Targets the beast of the wishlist seen last: a click of our secure button (pets/targetbutton.lua).
-local PET_TARGET_BUTTON = "ForeverEnhancedPetTargetButton"
-local PET_TARGET_BINDING = "CLICK " .. PET_TARGET_BUTTON .. ":LeftButton"
 
 local Encyclopedia = ns:RegisterFeature("interface", "encyclopedia", {
     page = "interface",
@@ -134,7 +131,6 @@ local Encyclopedia = ns:RegisterFeature("interface", "encyclopedia", {
         { key = "petAlerts", type = "toggle", default = true },
         { key = "petAlertsSound", type = "toggle", default = true, requires = { petAlerts = true } },
         { key = "petAlertsSpawns", type = "toggle", default = true, requires = { petAlerts = true } },
-        { key = "petTargetKey", type = "binding", binding = PET_TARGET_BINDING, requires = { petAlerts = true } },
         { key = "itemMenu", type = "toggle", default = true },
         { key = "questMenu", type = "toggle", default = true },
     },
@@ -144,8 +140,6 @@ Encyclopedia.BINDING = BINDING
 Encyclopedia.QUESTS_BINDING = QUESTS_BINDING
 Encyclopedia.DUNGEONS_BINDING = DUNGEONS_BINDING
 Encyclopedia.PETS_BINDING = PETS_BINDING
-Encyclopedia.PET_TARGET_BUTTON = PET_TARGET_BUTTON
-Encyclopedia.PET_TARGET_BINDING = PET_TARGET_BINDING
 -- Our database's strings, set by the ForeverEnhancedEncyclopedia addon
 -- (encyclopedia/*.lua), read by database.lua.
 Encyclopedia.Data = {}

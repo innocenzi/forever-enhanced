@@ -3,7 +3,9 @@
 -- says what it found ("announce"). Each character keeps its own list of
 -- names, up to MAX_MOBS, set from the command palette (palette.lua): what the
 -- player types targets by part of a name (/target), an NPC they pick by its
--- whole name (/targetexact), so a mob never met is found too. The palette
+-- whole name (/targetexact), so a mob never met is found too; a hunter's wishlist
+-- beast adds itself by its whole name as it comes in view (Targeting:Add,
+-- interface.encyclopedia's pets/alerts.lua). The palette
 -- opens on that list from Choose names (the feature's button in Options);
 -- without the palette (or the plugin off), Options says what it needs. With
 -- the list empty, the key looks for what's targeted instead, by its whole

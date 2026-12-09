@@ -369,7 +369,6 @@ modules\interface\encyclopedia\pets\state.lua
 modules\interface\encyclopedia\pets\filters.lua
 modules\interface\encyclopedia\pets\tab.lua
 modules\interface\encyclopedia\pets\alerts.lua
-modules\interface\encyclopedia\pets\targetbutton.lua
 modules\interface\encyclopedia\actions\wishlist.lua
 modules\interface\encyclopedia\palette.lua
 modules\interface\encyclopedia\menus.lua

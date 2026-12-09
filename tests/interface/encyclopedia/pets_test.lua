@@ -700,7 +700,6 @@ test("a beast of the wishlist in view is said once for each of its spawns, with 
     world:ShowNamePlate(first)
     equal(Count(world.warnings, seen), 1, "said as its nameplate shows")
     equal(Count(world.sounds, "RAID_WARNING"), 1, "with the raid warning's sound")
-    equal(Encyclopedia(world).PetAlerts:GetLastSeen(), "Winter Wolf", "the last one seen")
 
     world:HideNamePlate(first)
     world:ShowNamePlate(first)
@@ -782,40 +781,37 @@ test("near a spawn of a beast of the wishlist, a chat line says so once", functi
     equal(Count(world.prints, near), 2, "nothing with its setting off")
 end)
 
-test("the target key targets the beast of the wishlist seen last, with a skull", function(world)
+-- The names Target by name's key looks for, "name (exact)" each, comma separated.
+local function Looked(world)
+    local names = {}
+    for _, mob in ipairs(world.ns:GetFeature("combat", "targeting"):GetMobs()) do
+        table.insert(names, mob.name .. (mob.exact and " (exact)" or ""))
+    end
+    return table.concat(names, ", ")
+end
+
+test("a beast of the wishlist seen is looked for by the targeting key, which finds it", function(world)
     WishForWolf(world)
     local Encyclopedia = Encyclopedia(world)
     Encyclopedia.Wishlist:Toggle(Encyclopedia.Sources:Get("npc", TIGER))
-    local binding = Encyclopedia.PET_TARGET_BINDING
-    equal(world.env["BINDING_NAME_" .. binding], Text(world, "petTargetBinding"), "binding name")
-    local button = _G[Encyclopedia.PET_TARGET_BUTTON]
-    world:Bind("T", binding)
-    world:PressKey("T")
-    equal(button:GetAttribute("macrotext"), nil, "no macro before a beast is seen")
-    equal(world.errors[#world.errors], Text(world, "petTarget.noneSeen"), "said so")
+    world:Setting("combat.targeting.enabled"):SetValue(false)
+    world:ShowNamePlate(Beast(world, TIGER, 1, "Durotar Tiger"))
+    equal(Looked(world), "", "not with Target by name off")
 
-    local wolf = Beast(world, WINTER_WOLF, 1, "Winter Wolf")
+    world:Setting("combat.targeting.enabled"):SetValue(true)
+    local wolf = Beast(world, WINTER_WOLF, 2, "Winter Wolf")
     world:ShowNamePlate(wolf)
-    equal(button:GetAttribute("macrotext"), "/cleartarget\n/targetexact Winter Wolf\n/tm [harm,nodead] !8", "macro")
-    world:PressKey("T")
-    equal(world.target, wolf, "targeted")
-    equal(world.raidTargets[wolf], 8, "a skull on it")
-
+    equal(Looked(world), "Winter Wolf (exact)", "its whole name")
+    world:ShowNamePlate(Beast(world, WINTER_WOLF, 3, "Winter Wolf"))
     world:EnterCombat()
-    world:ShowNamePlate(Beast(world, TIGER, 2, "Durotar Tiger"))
-    expect(button:GetAttribute("macrotext"):find("Winter Wolf", 1, true), "kept in combat")
+    world:ShowNamePlate(Beast(world, TIGER, 4, "Durotar Tiger"))
+    equal(Looked(world), "Winter Wolf (exact), Durotar Tiger (exact)", "each once, in combat too")
     world:LeaveCombat()
-    expect(button:GetAttribute("macrotext"):find("Durotar Tiger", 1, true), "the tiger once combat ends")
 
-    world.nearbyUnits = {}
-    local errors = #world.errors
+    world:Bind("T", world.ns:GetFeature("combat", "targeting").BINDING)
     world:PressKey("T")
-    world:NextFrame()
-    equal(world.target, nil, "none left targeted")
-    equal(world.errors[errors + 1], Text(world, "petTarget.notFound"):format("Durotar Tiger"), "said so")
-
-    world:Setting("interface.encyclopedia.petAlerts"):SetValue(false)
-    equal(button:GetAttribute("macrotext"), nil, "no macro with the alerts off")
+    equal(world.target, wolf, "the key targets it")
+    equal(world.raidTargets[wolf], 8, "with a skull")
 end)
 
 test("the generated database's beasts are listed by zone over frames", function(world)

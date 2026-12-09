@@ -10,7 +10,9 @@
 -- and out of nameplate range isn't said again. Nameplates are the player's to show: with
 -- enemy nameplates off, only the target and the mouseover are read. GUIDs, names and
 -- deaths are readable in combat (modules/combat/AGENTS.md), so it alerts there too.
--- The last one seen is the target key's (targetbutton.lua).
+-- Its name then goes on combat.targeting's list, by its whole name, while that feature is
+-- on (Targeting:Add): the player's targeting key finds it (and marks it, with "mark").
+-- Nothing past that list's MAX_MOBS.
 --
 -- Near a spawn ("petAlertsSpawns"): every TICK_SECONDS while the wishlist holds a beast
 -- (no ticker otherwise), the player's place on the world
@@ -39,9 +41,6 @@ local FAR = (2 * SPAWN_YARDS) * (2 * SPAWN_YARDS)
 -- GUIDs said this session; the beasts whose spawns the player is near ({ [npcID] = true }).
 local alerted, near = {}, {}
 local ticker
--- The name of the last beast of the wishlist seen, for the target key.
-local lastSeen
-local seenCallbacks = {}
 
 local function IsActive()
     return Encyclopedia:IsPartActive("petAlerts") and Wishlist:IsHunter()
@@ -78,9 +77,9 @@ local function Observe(unit)
     if Encyclopedia.db.petAlertsSound then
         PlaySound(SOUNDKIT.RAID_WARNING)
     end
-    lastSeen = name
-    for _, callback in ipairs(seenCallbacks) do
-        securecallfunction(callback, name)
+    local Targeting = ns:GetFeature("combat", "targeting")
+    if Targeting:IsActive() then
+        Targeting:Add(name, true)
     end
 end
 
@@ -123,16 +122,6 @@ local listener = ns:CreateEventListener({
     end,
 })
 
--- The name of the last beast of the wishlist seen this session, nil for none.
-function PetAlerts:GetLastSeen()
-    return lastSeen
-end
-
--- callback(name): a beast of the wishlist was seen (and said).
-function PetAlerts:OnSeen(callback)
-    table.insert(seenCallbacks, callback)
-end
-
 -- The spawns watched while there's one to watch: the part on a hunter, "petAlertsSpawns"
 -- on, a beast on the wishlist.
 local function SyncTicker()
@@ -150,15 +139,12 @@ function PetAlerts:Enable()
     listener:Start()
     Scan()
     SyncTicker()
-    Encyclopedia.PetTarget:Enable()
 end
 
 function PetAlerts:Disable()
     listener:Stop()
     SyncTicker()
     alerted, near = {}, {}
-    lastSeen = nil
-    Encyclopedia.PetTarget:Disable()
 end
 
 -- "petAlertsSpawns" changed.
