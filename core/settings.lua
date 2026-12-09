@@ -5,8 +5,9 @@
 --
 -- Root page: language, then the Quick setup rows (core/quicksetup.lua).
 -- One subcategory per page of ns.PAGES (core/pages.lua), holding the features
--- that name it, in their order: first the features without settings, each a
--- single checkbox named after the feature; then per feature with settings, a
+-- that name it, in their order: first the features without settings, under a
+-- General header, each a single checkbox named after the feature; then per
+-- feature with settings, a
 -- section header, an "Enable" checkbox, and the feature's schema entries as
 -- its children (the `controls` table below documents each entry type; a
 -- feature's `settings` may be a function: ns:RegisterFeature, core/addon.lua).
@@ -785,13 +786,18 @@ local function AddFeature(category, feature)
     end
 end
 
--- Features without settings come first, outside any section: under a header
--- they would read as settings of that header's feature.
+-- Features without settings come first, under a General header of their own:
+-- under a feature's header they would read as that feature's settings.
 local function AddPage(page)
     local category = Settings.RegisterVerticalLayoutSubcategory(rootCategory, L["core.pages." .. page.id])
     categoriesByPage[page.id] = category
+    local hasGeneral = false
     for _, feature in ipairs(page.sortedFeatures) do
         if #feature.settings == 0 then
+            if not hasGeneral then
+                AddSectionHeader(category, L["core.general"])
+                hasGeneral = true
+            end
             AddFeatureToggle(category, feature, L[feature:GetLocaleKey("title")])
         end
     end

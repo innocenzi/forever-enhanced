@@ -211,19 +211,31 @@ test("looking up a feature that isn't registered fails, naming it", function(wor
     equal(Locking(world).id, "locking", "a registered one is found")
 end)
 
-test("a feature without settings is one checkbox at the top of its page", function(world)
+test("a feature without settings is one checkbox at the top of its page, under General", function(world)
     local actionBars = Page(world, "actionbars")
     expect(actionBars, "page")
 
-    local ranks = actionBars.items[1]
-    equal(ranks.setting, world:Setting("combat.ranks.enabled"), "first row")
+    equal(actionBars.items[1].header, world.L["core.general"], "General header first")
+    local ranks = actionBars.items[2]
+    equal(ranks.setting, world:Setting("combat.ranks.enabled"), "first feature")
     equal(ranks.setting.name, world.L["combat.ranks.title"], "named after the feature")
     equal(ranks.tooltip, world.L["combat.ranks.description"], "its description as tooltip")
     equal(
-        actionBars.items[2].setting,
+        actionBars.items[3].setting,
         world:Setting("combat.swaps.enabled"),
-        "second row, before Food on action bars and its settings"
+        "second feature, before Food on action bars and its settings"
     )
+
+    for _, page in ipairs(world.ns.PAGES) do
+        local category = Page(world, page)
+        local generals = 0
+        for _, item in ipairs(category.items) do
+            if item.header == world.L["core.general"] then
+                generals = generals + 1
+            end
+        end
+        expect(generals <= 1, page .. " has one General header at most")
+    end
 end)
 
 test("a feature's action is a button beside its checkbox", function(world)
