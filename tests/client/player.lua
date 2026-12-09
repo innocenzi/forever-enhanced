@@ -322,9 +322,16 @@ function GetNormalizedRealmName()
     return world.player.realm
 end
 
+-- Other players' factions, by GUID (world:AddPlayer, units.lua); creatures have none.
+world.unitFactions = {}
+
 function UnitFactionGroup(unit)
-    assert(unit == "player", "only the player is modelled")
-    return world.player.faction, world.player.faction
+    if unit == "player" then
+        return world.player.faction, world.player.faction
+    end
+    local guid = UnitGUIDOf(unit)
+    local faction = guid and world.unitFactions[guid]
+    return faction, faction
 end
 
 -- Whole seconds, moving with the clock.

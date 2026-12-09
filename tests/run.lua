@@ -53,6 +53,7 @@ local TEST_FILES = {
 
     "tests/combat/ranks_test.lua",
     "tests/combat/range_test.lua",
+    "tests/combat/players_test.lua",
     "tests/combat/combopoints_test.lua",
     "tests/combat/dots_test.lua",
     "tests/combat/swaps_test.lua",

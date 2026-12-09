@@ -1,5 +1,5 @@
--- The fake client's units: the target, targeting by name, raid marks, combo points, health, auras,
--- nameplates, soft interact, layers.
+-- The fake client's units: the target, targeting by name, other players, raid marks, combo points,
+-- health, auras, nameplates, soft interact, layers.
 -- Loaded by tests/wow.lua (see its header), in the environment of the test's client.
 --
 -- The player can target a unit (world.target, a GUID), or one of the
@@ -462,6 +462,14 @@ local function UpdateTargetHighlights()
     end
 end
 
+-- Like the client's, a plate shows its raid mark while its unit is marked
+-- (Blizzard's handler runs before addons hear of a mark).
+local function UpdateRaidTargetFrames()
+    for _, namePlate in pairs(world.namePlates) do
+        namePlate.frame.UnitFrame.RaidTargetFrame:SetShown(world.raidTargets[namePlate.guid] ~= nil)
+    end
+end
+
 function world:Target(guid)
     self.target = guid
     UpdateHealthBars(guid)
@@ -485,6 +493,19 @@ function world:AddUnit(name, friendly)
     self.unitNames[guid] = name
     self.hostile[guid] = not friendly
     table.insert(self.nearbyUnits, guid)
+    return guid
+end
+
+local playerCount = 0
+
+-- Another player named `name`, of `faction` ("Alliance" or "Horde"), that the
+-- player can attack if `attackable` (flagged for PvP, a duel); returns its GUID.
+function world:AddPlayer(name, faction, attackable)
+    playerCount = playerCount + 1
+    local guid = ("Player-1-%08X"):format(playerCount)
+    self.unitNames[guid] = name
+    self.unitFactions[guid] = faction
+    self.hostile[guid] = attackable == true
     return guid
 end
 
@@ -519,13 +540,19 @@ end
 -- client's, an icon marks one unit at a time: set on another, it moves.
 function SetRaidTarget(unit, index)
     assert(not AddonCodeAboveBoundary(), "ADDON_ACTION_FORBIDDEN: SetRaidTarget")
-    local guid = assert(world:Reveal(UnitGUID(unit)), "no unit " .. unit)
-    for other, icon in pairs(world.raidTargets) do
+    world:SetRaidTarget(assert(world:Reveal(UnitGUID(unit)), "no unit " .. unit), index)
+end
+
+-- Marks the unit with a raid target icon (0: clears it), the way a macro's /tm would.
+function world:SetRaidTarget(guid, index)
+    for other, icon in pairs(self.raidTargets) do
         if icon == index then
-            world.raidTargets[other] = nil
+            self.raidTargets[other] = nil
         end
     end
-    world.raidTargets[guid] = index ~= 0 and index or nil
+    self.raidTargets[guid] = index ~= 0 and index or nil
+    UpdateRaidTargetFrames()
+    self:Fire("RAID_TARGET_UPDATE")
 end
 
 -- Builds or spends points on the target; other units keep theirs.
@@ -582,6 +609,12 @@ local function NewUnitFrame()
     badge.selectedBorder:SetPoint("TOPLEFT", badge, "TOPLEFT", -3, 3)
     badge.selectedBorder:SetPoint("BOTTOMRIGHT", badge, "BOTTOMRIGHT", 3, -4)
     unitFrame.PlayerLevelDiffFrame = badge
+    -- The raid mark, left of the health bar, shown only while the unit has one.
+    local raidTarget = CreateFrame("Frame", nil, unitFrame)
+    raidTarget:SetSize(22, 22)
+    raidTarget:SetPoint("RIGHT", healthBars, "LEFT", 0, 0)
+    raidTarget:Hide()
+    unitFrame.RaidTargetFrame = raidTarget
     unitFrame.CastBarsContainer = castBars
     unitFrame.HealthBarsContainer = healthBars
     return unitFrame
@@ -615,6 +648,7 @@ function world:ShowNamePlate(guid, gameObject)
     self.namePlates[token] = { guid = guid, frame = frame, gameObject = gameObject == true }
     UpdateHealthBars(guid)
     UpdateTargetHighlights()
+    UpdateRaidTargetFrames()
     self:Fire("NAME_PLATE_UNIT_ADDED", token)
     return frame
 end
