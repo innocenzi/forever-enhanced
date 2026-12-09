@@ -823,6 +823,16 @@ function Region:SetVertexColor(r, g, b, a)
     end
 end
 
+-- White until tinted, like the client's.
+function Region:GetVertexColor()
+    if self.tint == nil or self.tint == "white" then
+        return 1, 1, 1, self.tintAlpha or 1
+    elseif self.tint == "blue" then
+        return 0.5, 0.5, 1, self.tintAlpha or 1
+    end
+    return self.tint[1], self.tint[2], self.tint[3], self.tintAlpha or 1
+end
+
 Region.SetMouseMotionEnabled = NoOp
 
 -- The clicks a frame takes ("AnyUp", "LeftButtonDown"...) from keys: without

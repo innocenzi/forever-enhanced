@@ -1,8 +1,9 @@
--- Auto Attack Range: the target's highlight (around its health bar and level
--- badge) turns red while no auto attack reaches it (melee, approximated by the duel distance, about 10 yd;
--- Auto Shot with a ranged weapon; Shoot with a wand), hidden in range, on a
--- target that can't be attacked or is dead, and when disabled; it follows the
--- target and its plate.
+-- Auto Attack Range: the target's highlight (Blizzard's borders around its
+-- health bar and level badge) turns red while no auto attack reaches it
+-- (melee, approximated by the duel distance, about 10 yd; Auto Shot with a
+-- ranged weapon; Shoot with a wand), and gets its color back in range, on a
+-- target that can't be attacked or is dead, when the plate goes away and
+-- when disabled.
 
 local RANGE = "combat.range"
 local TICK = 0.1
@@ -34,38 +35,22 @@ local function Priest(world)
     world.playerSpells[5019] = true
 end
 
--- The red highlight on the plate, if shown: the textures of ours covering
--- Blizzard's highlights, { bar = (the health bar's), badge = (the level
--- badge's) }, each nil when not shown.
-local function Highlight(world, plate)
-    local frame
-    for _, candidate in ipairs(world.frames) do
-        if candidate:GetParent() == plate and candidate ~= plate.UnitFrame and candidate:IsVisible() then
-            assert(not frame, "two frames on the plate")
-            frame = candidate
-        end
-    end
-    if not frame then
-        return nil
-    end
-    local unitFrame = plate.UnitFrame
-    local originals = {
-        bar = unitFrame.HealthBarsContainer.healthBar.selectedBorder,
-        badge = unitFrame.PlayerLevelDiffFrame.selectedBorder,
-    }
-    local covers = {}
-    for _, texture in ipairs(world.textures) do
-        if texture.owner == frame and texture.shown then
-            local _, relativeTo = texture:GetPoint(1)
-            for key, original in pairs(originals) do
-                if relativeTo == original then
-                    assert(not covers[key], "two textures over one highlight")
-                    covers[key] = texture
-                end
-            end
-        end
-    end
-    return covers
+local function IsRed(texture)
+    local r, g, b = texture:GetVertexColor()
+    local red = RED_FONT_COLOR
+    return r == red.r and g == red.g and b == red.b
+end
+
+-- The borders of a unit frame's target highlight.
+local function Borders(unitFrame)
+    return unitFrame.HealthBarsContainer.healthBar.selectedBorder, unitFrame.PlayerLevelDiffFrame.selectedBorder
+end
+
+-- Whether the plate's target highlight is red (both its borders).
+local function Highlight(plate)
+    local bar, badge = Borders(plate.UnitFrame)
+    equal(IsRed(bar), IsRed(badge), "both borders together")
+    return IsRed(bar)
 end
 
 local function Move(world, guid, yards)
@@ -75,47 +60,34 @@ end
 
 test("turns the highlight red while the target is out of melee range", function(world)
     local guid, plate = Target(world, 3)
-    expect(not Highlight(world, plate), "in melee range")
+    expect(not Highlight(plate), "in melee range")
 
     Move(world, guid, 8)
-    expect(not Highlight(world, plate), "melee is approximated by the duel distance")
+    expect(not Highlight(plate), "melee is approximated by the duel distance")
 
     Move(world, guid, 12)
-    local highlight = Highlight(world, plate)
-    expect(highlight, "out of melee range")
-    for key, original in pairs({
-        bar = plate.UnitFrame.HealthBarsContainer.healthBar.selectedBorder,
-        badge = plate.UnitFrame.PlayerLevelDiffFrame.selectedBorder,
-    }) do
-        local cover = highlight[key]
-        expect(cover, key .. ": covered")
-        equal(cover:GetAtlas(), original:GetAtlas(), key .. ": Blizzard's art")
-        equal(cover.tint[1], RED_FONT_COLOR.r, key .. ": tinted red")
-        equal(cover.tint[2], RED_FONT_COLOR.g, key .. ": tinted red")
-        local _, _, relativePoint = cover:GetPoint(1)
-        equal(relativePoint, "TOPLEFT", key .. ": from its corner")
-        local _, relativeTo, bottomRight = cover:GetPoint(2)
-        equal(relativeTo, original, key .. ": to the other corner")
-        equal(bottomRight, "BOTTOMRIGHT", key .. ": to the other corner")
-    end
+    expect(Highlight(plate), "out of melee range")
 
     Move(world, guid, 4)
-    expect(not Highlight(world, plate), "back in melee range")
+    expect(not Highlight(plate), "back in melee range")
+    for _, border in ipairs({ Borders(plate.UnitFrame) }) do
+        equal(table.concat({ border:GetVertexColor() }, " "), "1 1 1 1", "the color it had")
+    end
 end)
 
 test("counts Auto Shot for hunters", function(world)
     Hunter(world)
     local guid, plate = Target(world, 20)
-    expect(not Highlight(world, plate), "in Auto Shot range")
+    expect(not Highlight(plate), "in Auto Shot range")
 
     Move(world, guid, 6)
-    expect(not Highlight(world, plate), "the dead zone can't be told from melee")
+    expect(not Highlight(plate), "the dead zone can't be told from melee")
 
     Move(world, guid, 2)
-    expect(not Highlight(world, plate), "in melee range")
+    expect(not Highlight(plate), "in melee range")
 
     Move(world, guid, 40)
-    expect(Highlight(world, plate), "past Auto Shot range")
+    expect(Highlight(plate), "past Auto Shot range")
 end)
 
 test("counts Auto Shot only with a ranged weapon", function(world)
@@ -123,20 +95,20 @@ test("counts Auto Shot only with a ranged weapon", function(world)
     world.equipped[INVSLOT_RANGED] = nil
     local _, plate = Target(world, 20)
     world:Elapse(TICK)
-    expect(Highlight(world, plate), "nothing to shoot with")
+    expect(Highlight(plate), "nothing to shoot with")
 end)
 
 test("counts a wand's Shoot only with a wand", function(world)
     Priest(world)
     local guid, plate = Target(world, 20)
-    expect(Highlight(world, plate), "no wand")
+    expect(Highlight(plate), "no wand")
 
     EquipRanged(world, Enum.ItemWeaponSubclass.Wand)
     world:Elapse(TICK)
-    expect(not Highlight(world, plate), "in wand range")
+    expect(not Highlight(plate), "in wand range")
 
     Move(world, guid, 34)
-    expect(Highlight(world, plate), "past wand range")
+    expect(Highlight(plate), "past wand range")
 end)
 
 test("shows nothing on a target that can't be attacked or is dead", function(world)
@@ -144,58 +116,49 @@ test("shows nothing on a target that can't be attacked or is dead", function(wor
     local friendPlate = world:ShowNamePlate(friend)
     world:SetDistance(friend, 20)
     world:Target(friend)
-    expect(not Highlight(world, friendPlate), "friendly")
+    expect(not Highlight(friendPlate), "friendly")
 
     local guid, plate = Target(world, 20)
-    expect(Highlight(world, plate), "hostile")
+    expect(Highlight(plate), "hostile")
     world:Kill(guid)
     world:Elapse(TICK)
-    expect(not Highlight(world, plate), "dead")
+    expect(not Highlight(plate), "dead")
 end)
 
 test("follows the target to another plate", function(world)
     local first, firstPlate = Target(world, 20)
     local _, secondPlate = Target(world, 20)
-    expect(not Highlight(world, firstPlate), "left the old target")
-    expect(Highlight(world, secondPlate), "on the new target")
+    expect(not Highlight(firstPlate), "left the old target")
+    expect(Highlight(secondPlate), "on the new target")
 
     world:Target(first)
-    expect(Highlight(world, firstPlate), "back on the first")
-    expect(not Highlight(world, secondPlate), "only on the target")
+    expect(Highlight(firstPlate), "back on the first")
+    expect(not Highlight(secondPlate), "only on the target")
 end)
 
-test("leaves a plate removed, and comes back with it", function(world)
+test("gives the borders their color back when the plate goes away", function(world)
     local guid, plate = Target(world, 20)
+    local unitFrame = plate.UnitFrame
     world:HideNamePlate(guid)
-    world:Elapse(TICK)
-    for _, frame in ipairs(world.frames) do
-        expect(not (frame:IsVisible() and frame:GetParent() == plate), "nothing left on the recycled plate")
+    for _, border in ipairs({ Borders(unitFrame) }) do
+        expect(not IsRed(border), "the unit frame goes on to another unit")
     end
 
     local newPlate = world:ShowNamePlate(guid)
     world:Elapse(TICK)
-    expect(Highlight(world, newPlate), "back with the plate")
-end)
-
-test("covers only the health bar without a level badge", function(world)
-    local _, plate = Target(world, 20)
-    plate.UnitFrame.PlayerLevelDiffFrame:Hide()
-    world:Elapse(TICK)
-    local highlight = Highlight(world, plate)
-    expect(highlight.bar, "the health bar's")
-    expect(not highlight.badge, "no badge to cover")
+    expect(Highlight(newPlate), "back with the plate")
 end)
 
 test("hides the red highlight when disabled", function(world)
     local _, plate = Target(world, 20)
-    expect(Highlight(world, plate), "shown")
+    expect(Highlight(plate), "shown")
     world:Setting(RANGE .. ".enabled"):SetValue(false)
-    expect(not Highlight(world, plate), "hidden")
+    expect(not Highlight(plate), "hidden")
     world:Elapse(TICK)
-    expect(not Highlight(world, plate), "stays hidden")
+    expect(not Highlight(plate), "stays hidden")
 
     world:Setting(RANGE .. ".enabled"):SetValue(true)
-    expect(Highlight(world, plate), "shown again")
+    expect(Highlight(plate), "shown again")
 end)
 
 test("checks no range once the target is gone in combat", function(world)

@@ -1,14 +1,17 @@
 -- The red target highlight: while no auto attack reaches the target, its
 -- nameplate's highlight (the border around its health bar, and the one around
--- its level badge) turns red, the way Blizzard tints the focus target's
--- orange (FOCUS_TARGET_BORDER_COLOR over the same yellow art). Blizzard's own
--- textures are left alone: ours, with the same atlases, are laid over them
--- and tinted. Range changes without an event, so while the player has a
--- target it is checked on a short ticker.
--- The overlay is parented to the plate and anchored to its unit frame, which
--- Blizzard pools apart from plates: it is given back to UIParent as the
--- plate's unit is removed, before the unit frame can move on to another plate.
--- Anchors only: plate regions can't be measured in combat.
+-- its level badge) turns red. Blizzard's own borders are tinted, the way
+-- Blizzard tints the same yellow art orange for the focus target: a copy of
+-- ours one frame level up hid the name (measured), and none can draw between
+-- the two, since the name shares the border's frame level, draw layer and
+-- sublevel (OVERLAY 0) and wins their tie.
+-- Each border gets the color it had back as soon as the target is in range
+-- again, is no longer the target, or its plate goes away (unit frames are
+-- pooled apart from plates: a border would stay red on the next unit it
+-- shows). Blizzard sets the health bar border's color again whenever the
+-- target or focus changes, and the ticker tints it again.
+-- Range changes without an event, so while the player has a target it is
+-- checked on a short ticker. Tinting a plate's textures in combat: unmeasured.
 
 local _, ns = ...
 
@@ -19,72 +22,56 @@ Range.Highlight = Highlight
 
 local TICK_SECONDS = 0.1
 
-local frame, barBorder, badgeBorder, ticker
--- The plate the overlay is on.
-local plate
+local ticker
+-- The borders tinted, with the color each had before: { r, g, b, a }.
+local tinted = {}
 
-local function Build()
-    frame = CreateFrame("Frame", nil, UIParent)
-    frame:Hide()
-    local color = RED_FONT_COLOR
-    barBorder = frame:CreateTexture(nil, "OVERLAY")
-    barBorder:SetVertexColor(color.r, color.g, color.b)
-    badgeBorder = frame:CreateTexture(nil, "OVERLAY")
-    badgeBorder:SetVertexColor(color.r, color.g, color.b)
+local function Restore()
+    for texture, color in pairs(tinted) do
+        texture:SetVertexColor(unpack(color))
+    end
+    wipe(tinted)
 end
 
-local function Detach()
-    if not plate then
+local function Tint(texture)
+    if not texture then
         return
     end
-    frame:Hide()
-    for _, texture in ipairs({ barBorder, badgeBorder }) do
-        texture:ClearAllPoints()
+    if not tinted[texture] then
+        tinted[texture] = { texture:GetVertexColor() }
     end
-    frame:SetParent(UIParent)
-    plate = nil
+    local color = RED_FONT_COLOR
+    texture:SetVertexColor(color.r, color.g, color.b)
 end
 
--- Our copy of one of Blizzard's highlight textures, over it; hidden while theirs is.
-local function Cover(texture, original)
-    local shown = original ~= nil and original:IsVisible()
-    texture:SetShown(shown)
-    if shown then
-        texture:SetAtlas(original:GetAtlas(), false)
-        texture:ClearAllPoints()
-        texture:SetPoint("TOPLEFT", original, "TOPLEFT")
-        texture:SetPoint("BOTTOMRIGHT", original, "BOTTOMRIGHT")
-    end
-end
-
-local function Attach(targetPlate)
-    local unitFrame = targetPlate.UnitFrame
-    local healthBar = unitFrame.HealthBarsContainer.healthBar
+-- The target's highlight textures, on its plate.
+local function Borders(plate)
+    local unitFrame = plate.UnitFrame
     local badge = unitFrame.PlayerLevelDiffFrame
-    if targetPlate ~= plate then
-        plate = targetPlate
-        frame:SetParent(plate)
-        frame:SetAllPoints(unitFrame)
-        -- Over the health bar and the level badge (which has a level of its own).
-        frame:SetFrameLevel(math.max(healthBar:GetFrameLevel(), badge and badge:GetFrameLevel() or 0) + 1)
-    end
-    Cover(barBorder, healthBar.selectedBorder)
-    Cover(badgeBorder, badge and badge.selectedBorder)
+    return unitFrame.HealthBarsContainer.healthBar.selectedBorder, badge and badge.selectedBorder
 end
 
 local function Update()
-    local targetPlate = C_NamePlate.GetNamePlateForUnit("target")
-    local shown = targetPlate ~= nil
-        and targetPlate.UnitFrame ~= nil
+    local plate = C_NamePlate.GetNamePlateForUnit("target")
+    local outOfRange = plate ~= nil
+        and plate.UnitFrame ~= nil
         and UnitCanAttack("player", "target")
         and not UnitIsDead("target")
         and not Range.Reach:Get("target")
-    if not shown then
-        Detach()
+    if not outOfRange then
+        Restore()
         return
     end
-    Attach(targetPlate)
-    frame:Show()
+    local bar, badge = Borders(plate)
+    -- Borders of another plate (the target's previous one) get their color back.
+    for texture in pairs(tinted) do
+        if texture ~= bar and texture ~= badge then
+            texture:SetVertexColor(unpack(tinted[texture]))
+            tinted[texture] = nil
+        end
+    end
+    Tint(bar)
+    Tint(badge)
 end
 
 local function StopTicker()
@@ -108,18 +95,14 @@ local listener = ns:CreateEventListener({
     NAME_PLATE_UNIT_ADDED = function()
         Update()
     end,
-    -- The plate is about to be recycled, and its unit frame given back.
-    NAME_PLATE_UNIT_REMOVED = function(_, unit)
-        if plate and C_NamePlate.GetNamePlateForUnit(unit) == plate then
-            Detach()
-        end
+    -- The plate's unit frame has been given back: its borders get their color back.
+    NAME_PLATE_UNIT_REMOVED = function()
+        Restore()
+        Update()
     end,
 })
 
 function Highlight:Enable()
-    if not frame then
-        Build()
-    end
     listener:Start()
     OnTargetChanged()
 end
@@ -127,7 +110,5 @@ end
 function Highlight:Disable()
     listener:Stop()
     StopTicker()
-    if frame then
-        Detach()
-    end
+    Restore()
 end
