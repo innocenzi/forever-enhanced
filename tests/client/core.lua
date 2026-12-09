@@ -253,7 +253,7 @@ Enum = {
         WorldQuest = 10,
     },
     ItemClass = { Weapon = 2, Armor = 4, Projectile = 6, Questitem = 12, Miscellaneous = 15 },
-    ItemWeaponSubclass = { Sword1H = 7, Dagger = 15, Fishingpole = 20 },
+    ItemWeaponSubclass = { Bows = 2, Sword1H = 7, Dagger = 15, Wand = 19, Fishingpole = 20 },
 }
 Constants = {
     QuestWatchConsts = { MAX_QUEST_WATCHES = 25 },

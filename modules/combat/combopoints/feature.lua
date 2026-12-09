@@ -11,7 +11,7 @@ local _, ns = ...
 
 local ComboPoints = ns:RegisterFeature("combat", "combopoints", {
     page = "combat",
-    order = 2,
+    order = 3,
 })
 
 function ComboPoints:OnEnable()

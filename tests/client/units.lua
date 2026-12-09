@@ -427,9 +427,45 @@ function world:Transfer(announced)
     self:Fire("SHARD_TRANSFER")
 end
 
+-- How far each unit stands from the player, in yards (world.distances, by
+-- GUID): units the test didn't place are next to the player.
+world.distances = {}
+
+function world:SetDistance(guid, yards)
+    self.distances[guid] = yards
+end
+
+-- The interact distances' reach in yards, by index: 1 and 4 about 28, 2, 3
+-- and 5 about 10 (measured: they turned true together, at the edge of Auto
+-- Shot's 8 yd dead zone; the numbers are the classic client's, unmeasured).
+-- Like the client (measured), checking a unit that doesn't exist in combat
+-- is a blocked action.
+local INTERACT_DISTANCES = { 28, 10, 10, 28, 10 }
+
+function CheckInteractDistance(unit, index)
+    local guid = world:Reveal(UnitGUID(unit))
+    assert(guid or not world.inCombat, "ADDON_ACTION_BLOCKED: CheckInteractDistance")
+    if not guid then
+        return false
+    end
+    return (world.distances[guid] or 0) <= INTERACT_DISTANCES[index]
+end
+
+-- Like the client's, the target's plate shows its highlights (around the
+-- health bar and the level badge), other plates don't.
+local function UpdateTargetHighlights()
+    for _, namePlate in pairs(world.namePlates) do
+        local unitFrame = namePlate.frame.UnitFrame
+        local targeted = namePlate.guid == world.target
+        unitFrame.HealthBarsContainer.healthBar.selectedBorder:SetShown(targeted)
+        unitFrame.PlayerLevelDiffFrame.selectedBorder:SetShown(targeted)
+    end
+end
+
 function world:Target(guid)
     self.target = guid
     UpdateHealthBars(guid)
+    UpdateTargetHighlights()
     self:Fire("PLAYER_TARGET_CHANGED")
 end
 
@@ -531,9 +567,21 @@ local function NewUnitFrame()
     -- The target highlight around the health bar's border, past its frame.
     healthBars.healthBar = CreateFrame("StatusBar", nil, healthBars)
     local highlight = healthBars.healthBar:CreateTexture()
+    highlight:SetAtlas("UI-HUD-CoolDownManager-Selected-yellow")
     highlight:SetSize(96 + 2 * world.HIGHLIGHT_OVERFLOW, 12 + 2 * world.HIGHLIGHT_OVERFLOW)
     highlight:SetPoint("CENTER", healthBars, "CENTER", 0, 0)
     healthBars.healthBar.selectedBorder = highlight
+    -- The level badge right of the health bar (Blizzard's NameplateLevelFrame),
+    -- shown on creatures' plates only.
+    local badge = CreateFrame("Frame", nil, unitFrame)
+    badge:SetSize(16, 14)
+    badge:SetPoint("LEFT", healthBars.healthBar, "RIGHT", 5, 0)
+    badge:Hide()
+    badge.selectedBorder = badge:CreateTexture()
+    badge.selectedBorder:SetAtlas("ui-hud-nameplates-levelindicator-rectangle-selected")
+    badge.selectedBorder:SetPoint("TOPLEFT", badge, "TOPLEFT", -3, 3)
+    badge.selectedBorder:SetPoint("BOTTOMRIGHT", badge, "BOTTOMRIGHT", 3, -4)
+    unitFrame.PlayerLevelDiffFrame = badge
     unitFrame.CastBarsContainer = castBars
     unitFrame.HealthBarsContainer = healthBars
     return unitFrame
@@ -560,11 +608,13 @@ function world:ShowNamePlate(guid, gameObject)
     unitFrame:ClearAllPoints()
     unitFrame:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
     unitFrame:Show()
+    unitFrame.PlayerLevelDiffFrame:SetShown(gameObject ~= true)
     frame.UnitFrame = unitFrame
     local token = "nameplate" .. namePlateCount
     frame.unitToken = token
     self.namePlates[token] = { guid = guid, frame = frame, gameObject = gameObject == true }
     UpdateHealthBars(guid)
+    UpdateTargetHighlights()
     self:Fire("NAME_PLATE_UNIT_ADDED", token)
     return frame
 end

@@ -265,8 +265,10 @@ function Region:SetMotionScriptsWhileDisabled(motionScripts)
 end
 
 -- Shown along with all its parents.
+-- Like the client's, a texture is visible only while its frame is.
 function Region:IsVisible()
-    return self.shown and (self.parent == nil or self.parent:IsVisible())
+    local parent = self.parent or self.owner
+    return self.shown and (parent == nil or parent:IsVisible())
 end
 
 function Region:SetScale(scale)

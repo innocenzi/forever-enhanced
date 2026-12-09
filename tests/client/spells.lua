@@ -160,6 +160,14 @@ end
 
 -- Spells ------------------------------------------------------------------------------
 
+-- The reach of the ranged auto attacks, { min, max } in yards: Auto Shot
+-- (measured: true from 8 to 35 yd, false in the dead zone under 8), Shoot
+-- (wands, from the spell's data, unmeasured).
+local SPELL_RANGES = { [75] = { 8, 35 }, [5019] = { 0, 30 } }
+-- Like the client (measured), melee spells' range checks are true at any
+-- distance (their range reads 0 to 0), and Attack's is nil ("Self Only").
+local MELEE_SPELLS = { [2973] = true }
+
 C_Spell = {
     GetSpellDescription = function(spellID)
         return SPELL_DESCRIPTIONS[TEST_LOCALE][spellID] or ""
@@ -234,6 +242,24 @@ C_Spell = {
     GetSpellLink = function(spellID)
         local name = C_Spell.GetSpellName(spellID)
         return name and ("|cff71d5ff|Hspell:%d:0|h[%s]|h|r"):format(spellID, name)
+    end,
+    -- Whether the unit (the target by default) stands within the spell's reach
+    -- (world.distances, units.lua); nil without such a unit, or for a spell
+    -- with no reach modelled or that the player doesn't know.
+    IsSpellInRange = function(spellID, unit)
+        local guid = world:Reveal(UnitGUID(unit or "target"))
+        if not guid or not IsPlayerSpell(spellID) then
+            return nil
+        end
+        if MELEE_SPELLS[spellID] then
+            return true
+        end
+        local range = SPELL_RANGES[spellID]
+        if not range then
+            return nil
+        end
+        local yards = world.distances[guid] or 0
+        return yards >= range[1] and yards <= range[2]
     end,
 }
 

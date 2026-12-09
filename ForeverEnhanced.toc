@@ -162,6 +162,10 @@ modules\professions\tracking\locales.lua
 modules\combat\module.lua
 modules\combat\ranks\feature.lua
 modules\combat\ranks\locales.lua
+modules\combat\range\feature.lua
+modules\combat\range\locales.lua
+modules\combat\range\reach.lua
+modules\combat\range\highlight.lua
 modules\combat\combopoints\feature.lua
 modules\combat\combopoints\locales.lua
 modules\combat\combopoints\bar.lua
