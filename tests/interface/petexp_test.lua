@@ -4,7 +4,7 @@
 
 local PET = "Creature-0-0-0-0-3122-0000000001"
 local BUFFS = "TOPLEFT PetFrame TOPLEFT 48 -42"
-local BUFFS_LOWER = "TOPLEFT PetFrame TOPLEFT 48 -47"
+local BUFFS_LOWER = "TOPLEFT PetFrame TOPLEFT 48 -50"
 
 local function Bar(world)
     return world.ns:GetFeature("interface", "petexp").Bar:GetFrame()

@@ -4,8 +4,8 @@
 -- The frame's art leaves it no room (its atlas, ui-hud-unitframe-targetoftarget-portraiton-c60,
 -- 120 by 49, read from the game files, build 71346): the mana (focus) bar, 4 px tall, sits on
 -- a 4 px gold border, the frame's bottom edge, and only the portrait's ring goes lower. So the
--- bar hangs right under that border, as wide as the mana bar, a dark edge around the
--- experience bar's own art (Blizzard_StatusTrackingBar's PetExpBar.lua and
+-- bar hangs right under that border, as wide as the mana bar, drawn like Forever's own
+-- experience bar: its background, fill and frame (Blizzard_StatusTrackingBar's PetExpBar.lua and
 -- StatusTrackingBarTemplate.xml). The pet's buffs (PetFrame.AuraFrameContainer, a plain
 -- frame, anchored 42 px under the frame's top) would lie under it: while the bar shows,
 -- they move down by its height, and back when it hides or the feature turns off. Their
@@ -32,14 +32,24 @@ local PetExp = ns:GetFeature("interface", "petexp")
 local Bar = {}
 PetExp.Bar = Bar
 
-local FILL_ATLAS = "UI-HUD-ExperienceBar-Fill-Experience"
-local BACKGROUND_ATLAS = "UI-HUD-ExperienceBar-Background"
+-- Forever's experience bar art (the -c60 atlases its status bars draw, read from the game
+-- files, build 71346): a dark rounded background, the purple fill, and a bevelled frame
+-- over both, all 1020 by 13.
+local FILL_ATLAS = "ui-hud-experiencebar-fill-experience-c60"
+local BACKGROUND_ATLAS = "ui-hud-experiencebar-background-c60"
+-- The frame's atlas in its file (8141489, 1024 by 256): x 1 to 1021, y 181 to 194. Drawn in
+-- three pieces, its rounded ends (CAP px of the art) kept, its middle stretched.
+local FRAME_FILE = 8141489
+local FRAME_LEFT, FRAME_RIGHT, FRAME_TOP, FRAME_BOTTOM = 1, 1021, 181, 194
+local FILE_WIDTH, FILE_HEIGHT = 1024, 256
+local ART_HEIGHT = 13
+local CAP = 6
 -- The frame's bottom border, under the mana bar.
 local BORDER = 4
--- The bar's height, its dark edge included (1 px around).
-local HEIGHT = 6
+-- The bar's height: the art scaled down from 13 px.
+local HEIGHT = 9
 -- How far the pet's buffs move down: to 1 px under the bar.
-local BUFFS_SHIFT = 5
+local BUFFS_SHIFT = HEIGHT - 1
 
 local holder, bar
 local hooked = false
@@ -86,6 +96,14 @@ local function Update()
     SyncBuffs()
 end
 
+-- A piece of the frame's art, x from `left` to `right` in the atlas's file.
+local function FramePiece(parent, left, right)
+    local piece = parent:CreateTexture(nil, "OVERLAY")
+    piece:SetTexture(FRAME_FILE)
+    piece:SetTexCoord(left / FILE_WIDTH, right / FILE_WIDTH, FRAME_TOP / FILE_HEIGHT, FRAME_BOTTOM / FILE_HEIGHT)
+    return piece
+end
+
 local function Create()
     holder = CreateFrame("Frame", nil, PetFrame)
     holder:SetFrameLevel(PetFrameManaBar:GetFrameLevel())
@@ -93,18 +111,31 @@ local function Create()
     holder:SetPoint("TOPRIGHT", PetFrameManaBar, "BOTTOMRIGHT", 0, -BORDER)
     holder:SetHeight(HEIGHT)
     holder:EnableMouse(false)
-    local edge = holder:CreateTexture(nil, "BACKGROUND")
-    edge:SetColorTexture(0, 0, 0, 0.85)
-    edge:SetAllPoints()
 
     bar = CreateFrame("StatusBar", nil, holder)
-    bar:SetPoint("TOPLEFT", 1, -1)
-    bar:SetPoint("BOTTOMRIGHT", -1, 1)
+    bar:SetAllPoints()
     bar:SetStatusBarTexture(FILL_ATLAS)
     bar:EnableMouse(false)
     local background = bar:CreateTexture(nil, "BACKGROUND")
     background:SetAtlas(BACKGROUND_ATLAS)
     background:SetAllPoints()
+
+    -- The frame over the fill.
+    local frame = CreateFrame("Frame", nil, holder)
+    frame:SetFrameLevel(bar:GetFrameLevel() + 1)
+    frame:SetAllPoints()
+    local capWidth = CAP * HEIGHT / ART_HEIGHT
+    local left = FramePiece(frame, FRAME_LEFT, FRAME_LEFT + CAP)
+    left:SetPoint("TOPLEFT")
+    left:SetPoint("BOTTOMLEFT")
+    left:SetWidth(capWidth)
+    local right = FramePiece(frame, FRAME_RIGHT - CAP, FRAME_RIGHT)
+    right:SetPoint("TOPRIGHT")
+    right:SetPoint("BOTTOMRIGHT")
+    right:SetWidth(capWidth)
+    local middle = FramePiece(frame, FRAME_LEFT + CAP, FRAME_RIGHT - CAP)
+    middle:SetPoint("TOPLEFT", left, "TOPRIGHT")
+    middle:SetPoint("BOTTOMRIGHT", right, "BOTTOMLEFT")
     holder:Hide()
 end
 
