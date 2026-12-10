@@ -130,13 +130,16 @@ do
 end
 
 -- The pet frame (Blizzard_UnitFrame's PetFrame.xml): shown while the player has a pet (the
--- client's unit watch, on UNIT_PET), its mana bar under its health bar. Hovering it shows the
--- pet's tooltip (UnitFrame_OnEnter): world:HoverPetFrame() returns its lines.
+-- client's unit watch, on UNIT_PET), its mana bar under its health bar, the pet's buffs
+-- 42 px under its top (AuraFrameContainer). Hovering it shows the pet's tooltip
+-- (UnitFrame_OnEnter): world:HoverPetFrame() returns its lines.
 PetFrame = CreateFrame("Button", "PetFrame", UIParent)
 PetFrame:SetSize(120, 49)
 PetFrame:Hide()
 PetFrameManaBar = CreateFrame("StatusBar", "PetFrameManaBar", PetFrame)
-PetFrameManaBar:SetSize(74, 7)
+PetFrameManaBar:SetSize(77, 4)
+PetFrame.AuraFrameContainer = CreateFrame("Frame", "PetFrameAuraFrameContainer", PetFrame)
+PetFrame.AuraFrameContainer:SetPoint("TOPLEFT", PetFrame, "TOPLEFT", 48, -42)
 PetFrame:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self)
     GameTooltip:SetText(UnitName("pet"))

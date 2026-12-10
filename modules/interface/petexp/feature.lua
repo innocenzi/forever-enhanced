@@ -1,5 +1,5 @@
--- Pet experience bar: the pet's experience, always in view, on a thin bar under the pet
--- frame's mana bar, and its numbers in the pet frame's tooltip. Only for a pet that gains
+-- Pet experience bar: the pet's experience, always in view, on a thin bar hanging under the
+-- pet frame, and its numbers in the pet frame's tooltip. Only for a pet that gains
 -- experience (a hunter's): GetPetExperience says none for another.
 --
 -- Not stacked with the experience and reputation bars: Blizzard stacks the bottom action
@@ -9,7 +9,7 @@
 -- Files of this slice:
 --   feature.lua  registration and lifecycle (this file)
 --   locales.lua  strings
---   bar.lua      the bar under the pet frame's mana bar, and the tooltip line
+--   bar.lua      the bar under the pet frame, the pet's buffs moved below it, and the tooltip line
 
 local _, ns = ...
 
