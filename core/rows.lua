@@ -29,11 +29,12 @@ local MARK_SCALE = 0.62
 -- The corner check, as a share of the icon's size, and how far past its
 -- corner it sits.
 local KNOWN_SCALE, KNOWN_OVERHANG = 0.5, 3
--- The star in the same corner, the same way: the auction house's favorite star, 40 by 36
--- (in the client's atlases, build 71346, unseen in game; the pet journal's, 25 by 25,
--- looked blurred scaled up: seen in game).
-local FAVORITE_ATLAS = "auctionhouse-icon-favorite"
-local FAVORITE_SCALE, FAVORITE_RATIO, FAVORITE_OVERHANG = 0.6, 36 / 40, 4
+-- The star in the same corner, centered where the check is: the pet journal's favorite
+-- star at its own size, as the pet journal draws it on its 38 px icons (25 by 25, the star
+-- about 15 px of it with a dark outline: read from the client's atlas, build 71346).
+-- Scaled, it blurs (seen in game, at 80% of the 44 px portrait); the auction house's
+-- star fills its 40 by 36 without an outline and looked flat and wide (seen in game).
+local FAVORITE_ATLAS = "PetJournal-FavoritesIcon"
 
 -- What lights a row (or a button like one) under the mouse.
 EntryRows.HIGHLIGHT_TEXTURE = "Interface\\FriendsFrame\\UI-FriendsFrame-HighlightBar"
@@ -128,9 +129,8 @@ function EntryRows:CreateFramedIcon(frame, size, x)
     known:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", KNOWN_OVERHANG, -KNOWN_OVERHANG)
     known:Hide()
     local favorite = frame:CreateTexture(nil, "OVERLAY", nil, 1)
-    favorite:SetAtlas(FAVORITE_ATLAS)
-    favorite:SetSize(size * FAVORITE_SCALE, size * FAVORITE_SCALE * FAVORITE_RATIO)
-    favorite:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", FAVORITE_OVERHANG, -FAVORITE_OVERHANG)
+    favorite:SetAtlas(FAVORITE_ATLAS, true)
+    favorite:SetPoint("CENTER", known)
     favorite:Hide()
     frame.Icon, frame.Ring, frame.Border, frame.Mark, frame.Known = icon, ring, border, mark, known
     frame.Favorite = favorite
