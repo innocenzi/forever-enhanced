@@ -11,9 +11,9 @@
 --
 -- GetPetExperience gives the experience and what the next level needs, 0 and 0 without a
 -- pet or for one that gains none (Blizzard's PaperDollFrame.lua hides the pet's bar then):
--- the bar shows only while the second is above 0. Unmeasured: whether the values are secret
--- in combat. The bar takes them as they are (status bars accept secret values), and keeps
--- whether it shows until they can be read.
+-- the bar shows only while the second is above 0. Measured (build 71346): both readable in
+-- combat, and UNIT_PET_EXPERIENCE fires on a kill, in combat; the bar 77 by 4, as wide as
+-- the mana bar, inside PetFrame's hit rect.
 
 local _, ns = ...
 
@@ -31,22 +31,11 @@ local GAP = 1
 local bar
 local hooked = false
 
--- The pet's experience and what its next level needs; nil while secret.
-local function Experience()
-    local current, nextXP = GetPetExperience()
-    if ns:IsAnySecret(current, nextXP) then
-        return nil
-    end
-    return current, nextXP
-end
-
 local function Update()
     local current, nextXP = GetPetExperience()
     bar:SetMinMaxValues(0, nextXP)
     bar:SetValue(current)
-    if not ns:IsAnySecret(nextXP) then
-        bar:SetShown(nextXP > 0)
-    end
+    bar:SetShown(nextXP > 0)
 end
 
 local function Create()
@@ -68,8 +57,8 @@ local function AddTooltipLine()
     if not PetExp:IsActive() then
         return
     end
-    local current, nextXP = Experience()
-    if current and nextXP > 0 then
+    local current, nextXP = GetPetExperience()
+    if nextXP > 0 then
         GameTooltip:AddLine(XP_STATUS_BAR_TEXT:format(current, nextXP))
         GameTooltip:Show()
     end
