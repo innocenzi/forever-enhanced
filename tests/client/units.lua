@@ -140,13 +140,26 @@ PetFrameManaBar = CreateFrame("StatusBar", "PetFrameManaBar", PetFrame)
 PetFrameManaBar:SetSize(77, 4)
 PetFrame.AuraFrameContainer = CreateFrame("Frame", "PetFrameAuraFrameContainer", PetFrame)
 PetFrame.AuraFrameContainer:SetPoint("TOPLEFT", PetFrame, "TOPLEFT", 48, -42)
+-- Its tooltip is the pet's unit tooltip (UnitFrame_OnEnter: GameTooltip:SetUnit), which the
+-- client builds again as the unit's data refreshes, a few ms after it shows (measured, build
+-- 71346: a line added once after OnEnter was gone at once): each build clears the lines and
+-- runs the unit post-calls again, not OnEnter's hooks.
+local function BuildPetTooltip()
+    GameTooltip:SetText(UnitName("pet"))
+    local data = { type = Enum.TooltipDataType.Unit, lines = { { leftText = UnitName("pet") } } }
+    for _, callback in ipairs(world.unitTooltipPostCalls) do
+        callback(GameTooltip, data)
+    end
+end
 PetFrame:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self)
-    GameTooltip:SetText(UnitName("pet"))
+    GameTooltip.owner = self
+    BuildPetTooltip()
     GameTooltip:Show()
 end)
 PetFrame:SetScript("OnLeave", function()
     GameTooltip:Hide()
+    GameTooltip.owner = nil
 end)
 do
     local watch = CreateFrame("Frame")
@@ -156,8 +169,10 @@ do
     end)
 end
 
+-- The pet frame's tooltip lines, once the client built it again after it showed.
 function world:HoverPetFrame()
     PetFrame:RunScript("OnEnter")
+    BuildPetTooltip()
     local lines = self.tooltipLines
     PetFrame:RunScript("OnLeave")
     return lines

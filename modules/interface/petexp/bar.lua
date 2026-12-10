@@ -15,7 +15,10 @@
 -- Our frames are parented to PetFrame, so they show, hide and move with it (edit mode
 -- included), and take no mouse: they lie inside PetFrame's hit rect, and would take the
 -- clicks targeting the pet. The numbers are a line of the pet frame's tooltip instead, in
--- the experience bar's own words (XP_STATUS_BAR_TEXT), added after its OnEnter.
+-- the experience bar's own words (XP_STATUS_BAR_TEXT), from a unit tooltip post-call when
+-- the tooltip's owner is PetFrame. Not from a hook on its OnEnter: the client builds the
+-- pet's unit tooltip again as its data refreshes, a few ms after it shows, and a line added
+-- once is gone (measured, build 71346); each build runs the post-calls.
 --
 -- GetPetExperience gives the experience and what the next level needs, 0 and 0 without a
 -- pet or for one that gains none (Blizzard's PaperDollFrame.lua hides the pet's bar then):
@@ -105,15 +108,15 @@ local function Create()
     holder:Hide()
 end
 
--- The pet frame's tooltip: the experience line, for a pet that gains some.
-local function AddTooltipLine()
-    if not PetExp:IsActive() then
+-- The pet frame's tooltip, each time the client builds it: the experience line, for a pet
+-- that gains some.
+local function AddTooltipLine(tooltip)
+    if not PetExp:IsActive() or tooltip ~= GameTooltip or tooltip:GetOwner() ~= PetFrame then
         return
     end
     local current, nextXP = GetPetExperience()
     if nextXP > 0 then
-        GameTooltip:AddLine(XP_STATUS_BAR_TEXT:format(current, nextXP))
-        GameTooltip:Show()
+        tooltip:AddLine(XP_STATUS_BAR_TEXT:format(current, nextXP))
     end
 end
 
@@ -138,9 +141,7 @@ function Bar:Enable()
     end
     if not hooked then
         hooked = true
-        PetFrame:HookScript("OnEnter", function()
-            securecallfunction(AddTooltipLine)
-        end)
+        TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, AddTooltipLine)
     end
     listener:Start()
     Update()
