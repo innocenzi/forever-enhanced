@@ -3,16 +3,21 @@
 -- top: core/questmenus.lua): Right Click on it in the quest log beside the
 -- world map, in Blizzard's objective tracker, or the quest details window's
 -- options, and in an NPC's unit menu (part "unitMenu"): Right Click on the
--- target, focus or boss frame. The window opens on that item, quest or NPC, in
--- its Encyclopedia tab.
+-- target, focus or boss frame, or on the hunter's pet (the beast it was tamed
+-- from). The window opens on that item, quest or NPC, in its Encyclopedia tab.
 --
 -- From Blizzard's code on the `forever` branch, unmeasured: on a creature, the
--- target frame opens MENU_UNIT_TARGET (players, pets and vehicles get other
--- menus), the focus frame MENU_UNIT_FOCUS, a boss frame MENU_UNIT_BOSS, with
+-- target frame opens MENU_UNIT_TARGET (players, other players' pets and
+-- vehicles get other menus), the focus frame MENU_UNIT_FOCUS, a boss frame
+-- MENU_UNIT_BOSS; the pet frame, and the target frame on the player's pet,
+-- MENU_UNIT_PET (PetFrame.lua, TargetFrame_OpenMenu); all with
 -- contextData.unit. Their entries: a title without text (its initializer
 -- writes the name), Interact on a gamepad, then Raid Target Icon (always
--- shown), Set Focus... The entry goes right under Raid Target Icon. In an
--- instance the unit's GUID is secret and its NPC unknown: no entry there.
+-- shown), Set Focus... The entry goes right under Raid Target Icon (seen in
+-- game on the pet's: then Set Focus, Interact, Rename...). In an instance the
+-- unit's GUID is secret and its NPC unknown: no entry there. A pet tamed with
+-- Tame Beast has a Pet GUID without its beast's NPC: read from the stable's
+-- list (OwnedPets:GetPetNPCID); a Taming Rod's keeps the beast's.
 
 local _, ns = ...
 
@@ -77,7 +82,7 @@ function QuestMenu:Disable() end
 
 -- Unit menus ----------------------------------------------------------------------
 
-local UNIT_MENUS = { "MENU_UNIT_TARGET", "MENU_UNIT_FOCUS", "MENU_UNIT_BOSS" }
+local UNIT_MENUS = { "MENU_UNIT_TARGET", "MENU_UNIT_FOCUS", "MENU_UNIT_BOSS", "MENU_UNIT_PET" }
 
 local installed = false
 
@@ -95,7 +100,11 @@ local function AddMenuEntry(_, rootDescription, contextData)
     if not Encyclopedia:IsPartActive("unitMenu") or not contextData or type(contextData.unit) ~= "string" then
         return
     end
-    local npcID = ns:GetNPCID(UnitGUID(contextData.unit))
+    local guid = UnitGUID(contextData.unit)
+    local npcID = ns:GetNPCID(guid)
+    if not npcID and guid and not ns:IsAnySecret(guid) and guid == UnitGUID("pet") then
+        npcID = Encyclopedia.OwnedPets:GetPetNPCID()
+    end
     if not npcID then
         return
     end

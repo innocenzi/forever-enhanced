@@ -376,17 +376,21 @@ function GetPetExperience()
 end
 
 -- The hunter's stable: world.stable.active and world.stable.stabled, the creature IDs of
--- the pets tamed (C_StableInfo's PetInfo, its creatureID). Measured (build 71346): a pet
+-- the pets tamed (C_StableInfo's PetInfo, its creatureID), or { creatureID, name, level }
+-- (the pet out's as UnitName and UnitLevel give them: world.unitNames, world.npcLevels). Measured (build 71346): a pet
 -- tamed with Tame Beast is in the active list at once, away from the stable, with a "Pet-"
 -- GUID (world:SetPet); a Taming Rod's pet is in neither list.
 -- world:OpenStable(active, stabled) is the player at the stable master, the stable's lists
 -- those (PET_STABLE_SHOW); world:CloseStable() leaves it (PET_STABLE_CLOSED).
 world.stable = { active = {}, stabled = {}, open = false }
 
-local function PetInfos(creatureIDs)
+-- (each a creature ID, or { creatureID, name, level })
+local function PetInfos(pets)
     local infos = {}
-    for index, creatureID in ipairs(creatureIDs) do
-        infos[index] = { slotID = index, creatureID = creatureID, name = "Pet " .. index }
+    for index, pet in ipairs(pets) do
+        pet = type(pet) == "table" and pet or { creatureID = pet }
+        infos[index] =
+            { slotID = index, creatureID = pet.creatureID, name = pet.name or "Pet " .. index, level = pet.level or 1 }
     end
     return infos
 end

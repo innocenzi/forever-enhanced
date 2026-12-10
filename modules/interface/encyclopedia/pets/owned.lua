@@ -46,6 +46,28 @@ function OwnedPets:IsOwned(npcID)
     return npcID ~= nil and type(store.ownedPets) == "table" and WHERE[store.ownedPets[npcID]] == true
 end
 
+-- The beast the pet out was tamed from: its NPC ID, nil if unknown. A pet tamed with Tame
+-- Beast has a Pet GUID without it: read from the active list, the pets of its name and
+-- level (each pet's name its family's until renamed, so two pets may share one: then
+-- only if they were tamed from the same beast). Unmeasured: the list's name of a pet
+-- renamed (the pet frame's, presumably).
+function OwnedPets:GetPetNPCID()
+    local name, level = UnitName("pet"), UnitLevel("pet")
+    if not name or ns:IsAnySecret(name, level) then
+        return nil
+    end
+    local npcID
+    for _, pet in ipairs(C_StableInfo.GetActivePetList() or {}) do
+        if pet.name == name and pet.level == level then
+            if npcID and npcID ~= pet.creatureID then
+                return nil
+            end
+            npcID = pet.creatureID
+        end
+    end
+    return npcID
+end
+
 -- callback(added): the pets owned changed; `added`, the beasts newly owned ({ [npcID] = true }).
 function OwnedPets:OnChange(callback)
     table.insert(changeCallbacks, callback)

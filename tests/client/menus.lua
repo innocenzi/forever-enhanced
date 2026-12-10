@@ -119,6 +119,7 @@ SET_FOCUS = "Set Focus"
 -- the forever branch, without a gamepad): a title without text, then theirs.
 local UNIT_MENU_ENTRIES = {
     MENU_UNIT_TARGET = { RAID_TARGET_ICON, SET_FOCUS },
+    MENU_UNIT_PET = { RAID_TARGET_ICON, SET_FOCUS },
 }
 
 function world:OpenUnitMenu(tag, contextData)

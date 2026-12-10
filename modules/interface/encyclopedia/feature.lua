@@ -68,7 +68,8 @@
 --                 quests, and NPCs found for other features' plugins
 --                 (Encyclopedia:GetNPCResults)
 --   menus.lua     "Open in encyclopedia" in the item menu, quests' menus and
---                 NPCs' unit menus (parts "itemMenu", "questMenu" and "unitMenu")
+--                 unit menus of NPCs and the pet (parts "itemMenu", "questMenu",
+--                 "unitMenu")
 --   quests/       the Quests tab (part "quests"), a slice of its own:
 --     locales.lua   its strings
 --     catalog.lua   every quest in short, by zone and category, and its

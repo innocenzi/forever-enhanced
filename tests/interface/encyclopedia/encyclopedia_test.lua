@@ -1365,6 +1365,45 @@ test("the target menu has no entry on a player, a secret GUID, or with its setti
     expect(not Entry(), "none with the feature off")
 end)
 
+test("Open in encyclopedia in the pet's menu opens the beast it was tamed from", function(world)
+    UseData(world)
+    world.player.class = "HUNTER"
+    local open = world.L["interface.encyclopedia.open"]
+    local function Opened(menu)
+        local entry = world:MenuEntry(menu, open)
+        if not entry then
+            return nil
+        end
+        world:ClickMenuEntry(entry)
+        local shown = Details(world):GetShown()
+        Window(world):Close()
+        return shown.kind .. ":" .. shown.id
+    end
+    local function PetMenu()
+        return world:OpenUnitMenu("MENU_UNIT_PET", { unit = "pet" })
+    end
+
+    -- Tamed with Tame Beast: a Pet GUID, its beast read from the stable's list.
+    local pet = "Pet-0-1-1-1-1-0000000001"
+    world.unitNames[pet], world.npcLevels[pet] = "Lucie", 8
+    world.stable.active = { { creatureID = 639, name = "Lucie", level = 8 }, { creatureID = 1, name = "Other" } }
+    world:SetPet(pet)
+    local menu = PetMenu()
+    equal(menu[3], world:MenuEntry(menu, open), "right under Raid Target Icon")
+    equal(Opened(menu), "npc:639", "from the pet frame")
+    world:Target(pet)
+    equal(Opened(world:OpenUnitMenu("MENU_UNIT_PET", { unit = "target" })), "npc:639", "from the target frame")
+
+    world.stable.active[2] = { creatureID = 1, name = "Lucie", level = 8 }
+    equal(Opened(PetMenu()), nil, "none when two pets of that name and level were other beasts")
+    world.stable.active = {}
+    equal(Opened(PetMenu()), nil, "none for a pet in no list")
+
+    -- A Taming Rod's: the beast's own GUID.
+    world:SetPet(VAN_CLEEF_GUID)
+    equal(Opened(PetMenu()), "npc:639", "a Taming Rod's pet")
+end)
+
 test("turning it off closes the window and forgets the index", function(world)
     Open(world)
     world:Setting("interface.encyclopedia.enabled"):SetValue(false)
