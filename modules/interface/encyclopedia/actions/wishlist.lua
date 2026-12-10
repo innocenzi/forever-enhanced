@@ -28,7 +28,13 @@ end
 
 Window:RegisterAction(WishlistAction)
 
--- Whoever changed it, the button follows (the Pets tab's rows: pets/tab.lua).
-Wishlist:OnChange(function()
+-- Whoever changed it, the button follows, and the beast's star on its page's portrait and on
+-- the rows of the tab shown (the Pets tab's own: pets/tab.lua).
+Wishlist:OnChange(function(npcID)
     Window:RefreshActions()
+    local shown = Encyclopedia.Details:GetShown()
+    if shown and shown.kind == "npc" and shown.id == npcID then
+        Encyclopedia.Details:Redraw()
+    end
+    Window:Redraw("npc", npcID)
 end)

@@ -2,7 +2,8 @@
 -- WowStyle1FilterDropdownTemplate, its text the game's "Filter"): a checkbox per filter
 -- (state.lua's FILTERS), then a Families submenu, Check All and Uncheck All above a
 -- checkbox per pet family, by name, then the Sort By submenu (the game's "Sort By", as the
--- Pet Journal's filter dropdown has one): Level, Name, Attack speed. The template's reset
+-- Pet Journal's filter dropdown has one): Level, Name, Attack speed, Proximity (the
+-- objective tracker's word). The template's reset
 -- button, by the dropdown while a filter differs from the defaults, puts them back (the
 -- scope and the order stay, as in the Pet Journal).
 
@@ -48,6 +49,8 @@ local function SortName(key)
         return LEVEL
     elseif key == "name" then
         return NAME
+    elseif key == "proximity" then
+        return TRACKER_SORT_PROXIMITY
     end
     return L["interface.encyclopedia.facts.attackSpeed"]
 end

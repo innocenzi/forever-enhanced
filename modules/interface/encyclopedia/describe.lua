@@ -152,6 +152,8 @@ function Describe:DrawFramedIcon(frame, kind, record, round, status)
         known = Encyclopedia.DungeonCompletion:IsCompleted(record.id)
     end
     EntryRows:ShowKnown(frame, known)
+    -- The favorite star in the other: a beast on the hunter's wishlist (pets/wishlist.lua).
+    EntryRows:ShowFavorite(frame, kind == "npc" and record ~= nil and Encyclopedia.Wishlist:IsWished(record.id))
     local portrait = round or (record and record.displayID ~= nil)
     if round then
         EntryRows:SetRound(frame.Icon, true)

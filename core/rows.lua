@@ -32,7 +32,7 @@ local KNOWN_SCALE, KNOWN_OVERHANG = 0.5, 3
 -- The favorite star (the pet journal's, in its top left corner), the same way (the atlas
 -- exists on Forever, 25 by 25: measured, build 71346).
 local FAVORITE_ATLAS = "PetJournal-FavoritesIcon"
-local FAVORITE_SCALE, FAVORITE_OVERHANG = 0.55, 4
+local FAVORITE_SCALE, FAVORITE_OVERHANG = 0.8, 6
 
 -- What lights a row (or a button like one) under the mouse.
 EntryRows.HIGHLIGHT_TEXTURE = "Interface\\FriendsFrame\\UI-FriendsFrame-HighlightBar"

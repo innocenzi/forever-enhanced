@@ -38,15 +38,17 @@ end
 
 -- An NPCS line (database.lua): its levels, its creature type and family, where it is
 -- (Elwynn Forest, the fake client's map 1, unless `mapID`) and its rank (4: rare).
-local function NPC(id, name, level, creatureType, family, mapID, rank)
+-- `spot`: where it stands on its map, "x,y" (45,43 by default).
+local function NPC(id, name, level, creatureType, family, mapID, rank, spot)
     mapID = tostring(mapID or 1)
     local fields = { tostring(id), name, "", tostring(level), tostring(level + 1), tostring(rank or 0), mapID }
-    fields[8] = mapID .. "@45,43"
+    fields[8] = mapID .. "@" .. (spot or "45,43")
     fields[16], fields[17] = tostring(creatureType), family and tostring(family)
     return Line(fields, 17)
 end
 
--- Two wolves, a humanoid and one of Forever's own foxes; Bite's two ranks and Dash on the
+-- Two wolves, a humanoid and one of Forever's own foxes (on Elwynn Forest: the tracker at
+-- 80,80, the fox at 20,20, the others at 45,43); Bite's two ranks and Dash on the
 -- wolves' line, Claw on the cats' (who learn Bite too), a mage's spell. The Winter Wolf's
 -- pet attacks every 1.30 s (Faster Attack V), the tracker's every 2.00 s, the fox's unknown.
 local function UseData(world)
@@ -55,8 +57,8 @@ local function UseData(world)
     data.NPCS = Lines({
         NPC(PILLAGER, "Defias Pillager", 14, 7),
         NPC(WINTER_WOLF, "Winter Wolf", 7, 1, WOLF),
-        NPC(TRACKER_WOLF, "Snow Tracker Wolf", 6, 1, WOLF),
-        NPC(FOX, "Vuldren", 12, 1, FOX_FAMILY),
+        NPC(TRACKER_WOLF, "Snow Tracker Wolf", 6, 1, WOLF, nil, nil, "80,80"),
+        NPC(FOX, "Vuldren", 12, 1, FOX_FAMILY, nil, nil, "20,20"),
     })
     data.SPELLS = Lines({
         FROSTBOLT .. "\t6\t128\t4",
@@ -625,21 +627,57 @@ test("a tameable beast's page adds it to the wishlist: starred, filtered, saved 
     expect(button:IsVisible(), "under a tameable beast's page")
     equal(button:GetText(), Text(world, "wishlist.add"), "to add it")
     expect(not Row(world, WINTER_WOLF).Favorite:IsShown(), "no star yet")
+    local portrait = Encyclopedia(world).Details.IconButton.Favorite
+    expect(not portrait:IsShown(), "nor on its page's portrait")
 
     button:RunScript("OnClick", "LeftButton")
     equal(button:GetText(), Text(world, "wishlist.remove"), "to remove it now")
     expect(Row(world, WINTER_WOLF).Favorite:IsShown(), "starred on its row")
+    expect(portrait:IsShown(), "and on its page's portrait")
     expect(not Row(world, TRACKER_WOLF).Favorite:IsShown(), "not the others")
+    local section = "[" .. Text(world, "petsTab.wishlist") .. " 1] 1131"
+    equal(Listed(world), section .. " [Fox 1] 250868 [Wolf 1] 1138", "in a section on top, out of its family")
     local wished = Wishlist(world)[WINTER_WOLF]
     equal(wished.name, "Winter Wolf", "saved with its name")
     equal(#wished.points, 4, "and its spawn on the world")
 
     ClickFilter(world, Text(world, "petsTab.filters.wishlist"))
-    equal(Listed(world), "[Wolf 1] 1131", "the wishlist alone")
+    equal(Listed(world), section, "the wishlist alone")
     button:RunScript("OnClick", "LeftButton")
     equal(Listed(world), "", "removed")
     equal(Wishlist(world)[WINTER_WOLF], nil, "forgotten")
     equal(button:GetText(), Text(world, "wishlist.add"), "to add it again")
+    expect(not portrait:IsShown(), "its star gone")
+end)
+
+test("the Wishlist section lists the beasts wished for wherever they are, and folds", function(world)
+    ShowTab(world)
+    local Encyclopedia = Encyclopedia(world)
+    Encyclopedia.Wishlist:Toggle(Encyclopedia.Sources:Get("npc", TIGER))
+    local label = "[" .. Text(world, "petsTab.wishlist") .. " 1]"
+    equal(Listed(world), label .. " " .. TIGER .. " " .. ELWYNN, "the Durotar tiger over Elwynn Forest's beasts")
+    Search(world, "wolf")
+    equal(Listed(world), "[Wolf 2] 1138 1131", "kept by the search like the others")
+    Search(world, "")
+    Tab(world):GetRows()[1]:RunScript("OnClick", "LeftButton")
+    equal(Listed(world), label .. " " .. ELWYNN, "folded")
+    equal(Encyclopedia:GetCharacterStore().pets.folded[0], true, "saved")
+end)
+
+test("Sort By Proximity lists the nearest beasts first, their families too", function(world)
+    ShowTab(world)
+    world:StandAt(790, 790, 0)
+    ClickFilter(world, TRACKER_SORT_PROXIMITY, RAID_FRAME_SORT_LABEL)
+    equal(Listed(world), "[Wolf 2] 1138 1131 [Fox 1] 250868", "the tracker's spawn first, the fox's last")
+    equal(Encyclopedia(world):GetCharacterStore().pets.sort, "proximity", "saved")
+    world:StandAt(210, 210, 0)
+    Window(world):Close()
+    Window(world):Open(nil, nil, nil, false, "pets")
+    equal(Listed(world), "[Fox 1] 250868 [Wolf 2] 1131 1138", "measured again as the tab shows")
+
+    local dropdown = Tab(world).ScopeDropdown
+    world:PickDropdownEntry(dropdown, world:DropdownMenu(dropdown)[2])
+    equal(Listed(world), "[Fox 1] 250868 [Wolf 2] 1131 1138 [Cat 1] " .. TIGER, "one on another continent last")
 end)
 
 test("no wishlist button under other NPCs, nor on another class", function(world)

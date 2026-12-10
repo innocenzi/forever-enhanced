@@ -245,6 +245,7 @@ OTHER = ({ enUS = "Other", frFR = "Autre" })[TEST_LOCALE]
 CHECK_ALL = "Check All"
 UNCHECK_ALL = "Uncheck All"
 RAID_FRAME_SORT_LABEL = "Sort By"
+TRACKER_SORT_PROXIMITY = "Proximity"
 STATUS = "Status"
 LEVEL = "Level"
 NAME = "Name"

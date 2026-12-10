@@ -9,7 +9,8 @@
 -- A beast in short: { id, name, minLevel, maxLevel, rank, family (CreatureFamily),
 -- familyName, teaches (the pet's spells it teaches: PetData's), speed (the pet's seconds
 -- between attacks, nil when unknown: PetData's), zones (the maps it
--- belongs to: the one it is filed under, and those it stands on), names (what a search
+-- belongs to: the one it is filed under, and those it stands on), points (its spawns as
+-- world points, Places:GetWorldPoints: the tab's nearest first), names (what a search
 -- looks into, folded: its name, its family's, its abilities') }. `ids` lists them by
 -- level, then name; a zone's, the same way.
 
@@ -111,6 +112,7 @@ local function Build(built)
                 teaches = beast.teaches,
                 speed = beast.speed,
                 zones = ZonesOf(record),
+                points = Encyclopedia.Places:GetWorldPoints(record),
                 names = names,
             }
         end

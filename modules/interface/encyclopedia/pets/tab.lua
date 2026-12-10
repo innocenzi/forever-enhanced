@@ -6,15 +6,19 @@
 -- dropdown across it (Current zone, following the player, Everywhere, then a submenu per
 -- continent listing the zones with beasts: zones.lua; each with how many beasts it lists
 -- in parentheses); a search box (SearchBoxTemplate) and the filter dropdown
--- (filters.lua); then its list (list.lua): a collapsible label per family (the client's
--- name of it, by name), each its beasts in the order picked in the filter dropdown's Sort
--- By (state.lua's sort: by level, by name, or fastest first).
+-- (filters.lua); then its list (list.lua): on top, a collapsible Wishlist section, the
+-- beasts on the hunter's wishlist (wishlist.lua) wherever they are, then a collapsible
+-- label per family (the client's name of it, by name) with its beasts of the scope (but
+-- the wishlist's), each section in the order picked in the filter dropdown's Sort By
+-- (state.lua's sort: by level, by name, fastest first, or nearest first, the families
+-- then by their nearest beast; measured from where the player is as the list is drawn,
+-- not as they move).
 --
 -- A row (Describe:DrawEntryRow): the beast's name, its level on the right with its rank
 -- under it (Rare, Elite), and on its grey line the pet's attack speed and the pet
 -- abilities it teaches once tamed ("Speed 1.50, Bite (Rank 2), Dash (Rank 1)", whole in
 -- the row's tooltip), else where it is; the pet journal's favorite star on its portrait
--- while it is on the hunter's wishlist (wishlist.lua).
+-- while it is on the hunter's wishlist (Describe:DrawFramedIcon, its page's too).
 --
 -- The search box narrows the scope's beasts to those whose name, family or one of the
 -- abilities they teach holds the text typed (ns:ScoreSearch), a folded family searched
@@ -115,7 +119,8 @@ local function ResolveScope(state)
     return { kind = kind, id = id, name = name }
 end
 
--- Orders a family's beasts (catalog.lua's, by level) other than by level.
+-- Orders a family's beasts (catalog.lua's, by level) other than by level. "proximity" is
+-- built for each pass (ProximitySort): it measures from where the player is.
 local SORTS = {
     name = function(a, b)
         if a.name ~= b.name then
@@ -139,6 +144,35 @@ local SORTS = {
     end,
 }
 
+-- Nearest first: the squared distance from where the player is to each beast's nearest
+-- spawn (its catalog's points), those with none on the player's continent (or in an
+-- instance, where the game gives no position) last, then by level. Returns the order, and
+-- how far a beast is (each measured once a pass), for the families' order.
+local function ProximitySort()
+    local position = ns:GetPlayerWorldPosition()
+    local distances = {}
+    local function Distance(beast)
+        local distance = distances[beast]
+        if distance == nil then
+            distance = Encyclopedia.Places:GetNearestPoint(beast.points, position) or math.huge
+            distances[beast] = distance
+        end
+        return distance
+    end
+    return function(a, b)
+        local aDistance, bDistance = Distance(a), Distance(b)
+        if aDistance ~= bDistance then
+            return aDistance < bDistance
+        elseif a.minLevel ~= b.minLevel then
+            return a.minLevel < b.minLevel
+        elseif a.name ~= b.name then
+            return a.name < b.name
+        end
+        return a.id < b.id
+    end,
+        Distance
+end
+
 -- The beasts of a scope, by level.
 local function ScopeIDs(catalog, scope)
     if scope.kind == "everywhere" then
@@ -147,49 +181,84 @@ local function ScopeIDs(catalog, scope)
     return scope.id and catalog.byZone[scope.id] or {}
 end
 
--- A label per family and its beasts (those kept; a family without any is left out),
--- and how many beasts that is.
+-- The wishlist's section: its label's fold key in state.folded (families' are their IDs,
+-- all above 0).
+local WISHLIST_SECTION = 0
+
+-- The items of a section (a family, or the wishlist): its label, then its beasts unless
+-- it is folded (a search looks into a folded one).
+local function AddSection(items, section, state, text)
+    local isFolded = text == nil and state.folded[section.id] == true
+    items[#items + 1] = {
+        label = true,
+        text = section.name,
+        count = #section.entries,
+        collapsed = isFolded,
+        family = section.id,
+    }
+    for _, beast in ipairs(isFolded and {} or section.entries) do
+        items[#items + 1] = { kind = "npc", id = beast.id }
+    end
+end
+
+-- The beasts on the wishlist (those kept), wherever they are, in a section on top; then a
+-- label per family and its beasts (those of the scope kept, but the wishlist's; a family
+-- without any is left out); and how many beasts the scope keeps.
 local function Items(catalog, scope, state)
     local text, level = SearchText(), UnitLevel("player")
+    local wished = { id = WISHLIST_SECTION, name = L["interface.encyclopedia.petsTab.wishlist"], entries = {} }
+    for _, npcID in ipairs(catalog.ids) do
+        local beast = catalog.beasts[npcID]
+        if Wishlist:IsWished(npcID) and Keeps(beast, state, text, level) then
+            wished.entries[#wished.entries + 1] = beast
+        end
+    end
     local byFamily, families = {}, {}
     local found = 0
     for _, npcID in ipairs(ScopeIDs(catalog, scope)) do
         local beast = catalog.beasts[npcID]
         if Keeps(beast, state, text, level) then
-            local family = byFamily[beast.family]
-            if not family then
-                family = { id = beast.family, name = beast.familyName, entries = {} }
-                byFamily[beast.family] = family
-                families[#families + 1] = family
-            end
-            family.entries[#family.entries + 1] = beast
             found = found + 1
+            if not Wishlist:IsWished(npcID) then
+                local family = byFamily[beast.family]
+                if not family then
+                    family = { id = beast.family, name = beast.familyName, entries = {} }
+                    byFamily[beast.family] = family
+                    families[#families + 1] = family
+                end
+                family.entries[#family.entries + 1] = beast
+            end
+        end
+    end
+    local Before, Distance = SORTS[state.sort], nil
+    if state.sort == "proximity" then
+        Before, Distance = ProximitySort()
+    end
+    if Before then
+        table.sort(wished.entries, Before)
+        for _, family in ipairs(families) do
+            table.sort(family.entries, Before)
         end
     end
     table.sort(families, function(a, b)
+        -- By proximity, the family of the nearest beast first (its first, once sorted).
+        if Distance then
+            local aDistance, bDistance = Distance(a.entries[1]), Distance(b.entries[1])
+            if aDistance ~= bDistance then
+                return aDistance < bDistance
+            end
+        end
         if a.name ~= b.name then
             return a.name < b.name
         end
         return a.id < b.id
     end)
-    local Before = SORTS[state.sort]
     local items = {}
+    if #wished.entries > 0 then
+        AddSection(items, wished, state, text)
+    end
     for _, family in ipairs(families) do
-        if Before then
-            table.sort(family.entries, Before)
-        end
-        -- (a search looks into a folded family)
-        local isFolded = text == nil and state.folded[family.id] == true
-        items[#items + 1] = {
-            label = true,
-            text = family.name,
-            count = #family.entries,
-            collapsed = isFolded,
-            family = family.id,
-        }
-        for _, beast in ipairs(isFolded and {} or family.entries) do
-            items[#items + 1] = { kind = "npc", id = beast.id }
-        end
+        AddSection(items, family, state, text)
     end
     return items, found
 end
@@ -239,7 +308,6 @@ local function DrawRow(row, entry)
     end
     local rank = record and Describe:GetRank(record)
     Describe:DrawEntryRow(row, entry.kind, record, level, color, rank, BeastLine(PetData:GetBeast(entry.id)))
-    ns.EntryRows:ShowFavorite(row, Wishlist:IsWished(entry.id))
 end
 
 -- Its speed and what the beast teaches, whole: its grey line may be cut short on the row.
@@ -275,7 +343,7 @@ local function Refresh(fromTop)
     end
     local items, found = Items(shown, scope, state)
     list:SetItems(items, fromTop)
-    list:SetStatus(found == 0 and L["interface.encyclopedia.petsTab.noBeasts"] or nil)
+    list:SetStatus(#items == 0 and L["interface.encyclopedia.petsTab.noBeasts"] or nil)
     scopeDropdown:OverrideText(Zones:WithCount(scope.name, found))
 end
 
@@ -476,16 +544,10 @@ Catalog:OnReady(function()
     end
 end)
 
--- A beast added to the wishlist or removed: its row starred or not, the beasts listed
--- again while only the wishlist's are.
-Wishlist:OnChange(function(npcID)
-    if IsShown() then
-        if State:Get().filters.wishlist then
-            Refresh(false)
-        else
-            list:Redraw("npc", npcID)
-        end
-    end
+-- A beast added to the wishlist or removed: listed again, in the Wishlist section or out
+-- of it.
+Wishlist:OnChange(function()
+    Refresh(false)
 end)
 
 -- The player's level changed: the levels colored again, the beasts listed again while
