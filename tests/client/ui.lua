@@ -254,6 +254,7 @@ DEAD = "Dead"
 MenuResponse = { Open = 1, Refresh = 2, Close = 3, CloseAll = 4 }
 
 ERR_NOT_IN_COMBAT = "You can't do that while in combat"
+XP_STATUS_BAR_TEXT = ({ enUS = "XP: %d/%d", frFR = "EXP : %d/%d" })[TEST_LOCALE]
 OBJECTIVES_VIEW_IN_QUESTLOG = "Open Quest Details"
 QUEST_LOG = "Quest Log"
 SEARCH = "Search"

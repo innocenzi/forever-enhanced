@@ -373,3 +373,6 @@ modules\interface\encyclopedia\pets\alerts.lua
 modules\interface\encyclopedia\actions\wishlist.lua
 modules\interface\encyclopedia\palette.lua
 modules\interface\encyclopedia\menus.lua
+modules\interface\petexp\feature.lua
+modules\interface\petexp\locales.lua
+modules\interface\petexp\bar.lua

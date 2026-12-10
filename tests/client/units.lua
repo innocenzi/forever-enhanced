@@ -1,5 +1,5 @@
--- The fake client's units: the target, targeting by name, other players, raid marks, combo points,
--- health, auras, nameplates, soft interact, layers.
+-- The fake client's units: the target, the pet frame, targeting by name, other players, raid
+-- marks, combo points, health, auras, nameplates, soft interact, layers.
 -- Loaded by tests/wow.lua (see its header), in the environment of the test's client.
 --
 -- The player can target a unit (world.target, a GUID), or one of the
@@ -127,6 +127,37 @@ do
     main.HealthBarsContainer = healthBars
     content.TargetFrameContentMain = main
     TargetFrame.TargetFrameContent = content
+end
+
+-- The pet frame (Blizzard_UnitFrame's PetFrame.xml): shown while the player has a pet (the
+-- client's unit watch, on UNIT_PET), its mana bar under its health bar. Hovering it shows the
+-- pet's tooltip (UnitFrame_OnEnter): world:HoverPetFrame() returns its lines.
+PetFrame = CreateFrame("Button", "PetFrame", UIParent)
+PetFrame:SetSize(120, 49)
+PetFrame:Hide()
+PetFrameManaBar = CreateFrame("StatusBar", "PetFrameManaBar", PetFrame)
+PetFrameManaBar:SetSize(74, 7)
+PetFrame:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self)
+    GameTooltip:SetText(UnitName("pet"))
+    GameTooltip:Show()
+end)
+PetFrame:SetScript("OnLeave", function()
+    GameTooltip:Hide()
+end)
+do
+    local watch = CreateFrame("Frame")
+    watch:RegisterEvent("UNIT_PET")
+    watch:SetScript("OnEvent", function()
+        PetFrame:SetShown(world.pet ~= nil)
+    end)
+end
+
+function world:HoverPetFrame()
+    PetFrame:RunScript("OnEnter")
+    local lines = self.tooltipLines
+    PetFrame:RunScript("OnLeave")
+    return lines
 end
 
 -- A unit's health, { current, max }: full at 100 unless set.

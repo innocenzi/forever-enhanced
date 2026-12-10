@@ -357,6 +357,24 @@ function world:SetPet(guid)
     self:Fire("UNIT_PET", "player")
 end
 
+-- The pet's experience: GetPetExperience's current and needed for its next level, 0 and 0
+-- without a pet or for one that gains none (like the client: Blizzard's PaperDollFrame.lua
+-- hides the pet's bar then). world:SetPetExperience(current, nextXP) changes it
+-- (UNIT_PET_EXPERIENCE).
+world.petExperience = { 0, 0 }
+
+function world:SetPetExperience(current, nextXP)
+    self.petExperience = { current, nextXP }
+    self:Fire("UNIT_PET_EXPERIENCE")
+end
+
+function GetPetExperience()
+    if not world.pet then
+        return 0, 0
+    end
+    return world.petExperience[1], world.petExperience[2]
+end
+
 -- The hunter's stable: world.stable.active and world.stable.stabled, the creature IDs of
 -- the pets tamed (C_StableInfo's PetInfo, its creatureID: Blizzard's API documentation,
 -- unmeasured for a pet tamed with Tame Beast). A Taming Rod's pet is in neither (measured:
