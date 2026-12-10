@@ -1329,6 +1329,42 @@ test("Open in encyclopedia in the quest log's menus opens the window on the ques
     )
 end)
 
+local VAN_CLEEF_GUID = "Creature-0-1-0-1-639-0000000001"
+
+local function TargetMenu(world, guid)
+    world:Target(guid)
+    return world:OpenUnitMenu("MENU_UNIT_TARGET", { unit = "target" })
+end
+
+test("Open in encyclopedia in an NPC's target menu opens the window on the NPC", function(world)
+    UseData(world)
+    local menu = TargetMenu(world, VAN_CLEEF_GUID)
+    local entry = world:MenuEntry(menu, world.L["interface.encyclopedia.open"])
+    expect(entry, "menu entry")
+    equal(menu[2].text, RAID_TARGET_ICON, "Raid Target Icon under the title")
+    equal(menu[3], entry, "the entry right under it")
+    world:ClickMenuEntry(entry)
+    expect(Window(world):IsShown(), "window shown")
+    local shown = Details(world):GetShown()
+    equal(shown.kind .. ":" .. shown.id, "npc:639", "that NPC")
+end)
+
+test("the target menu has no entry on a player, a secret GUID, or with its setting or the feature off", function(world)
+    local function Entry(guid)
+        return world:MenuEntry(TargetMenu(world, guid or VAN_CLEEF_GUID), world.L["interface.encyclopedia.open"])
+    end
+    expect(not Entry(world.player.guid), "none on a player")
+    world.secretIdentities[VAN_CLEEF_GUID] = true
+    expect(not Entry(), "none on a secret GUID (in an instance)")
+    world.secretIdentities[VAN_CLEEF_GUID] = nil
+    world:Setting("interface.encyclopedia.unitMenu"):SetValue(false)
+    expect(not Entry(), "none with the setting off")
+    world:Setting("interface.encyclopedia.unitMenu"):SetValue(true)
+    expect(Entry(), "back")
+    world:Setting("interface.encyclopedia.enabled"):SetValue(false)
+    expect(not Entry(), "none with the feature off")
+end)
+
 test("turning it off closes the window and forgets the index", function(world)
     Open(world)
     world:Setting("interface.encyclopedia.enabled"):SetValue(false)

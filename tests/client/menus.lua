@@ -23,6 +23,9 @@ local function NewMenuDescription()
         table.insert(self.children, index or #self.children + 1, entry)
         return entry
     end
+    function description:EnumerateElementDescriptions()
+        return ipairs(self.children)
+    end
     function description:CreateCheckbox(text, isSelected, setSelected)
         local entry = NewMenuDescription()
         entry.kind, entry.text, entry.isSelected, entry.select = "checkbox", text, isSelected, setSelected
@@ -63,6 +66,9 @@ local function CloseContextMenu()
 end
 
 MenuUtil = {
+    GetElementText = function(entry)
+        return entry.text
+    end,
     -- A button entry, in no menu until inserted.
     CreateButton = function(text, callback)
         local entry = NewMenuDescription()
@@ -95,9 +101,10 @@ end
 world.menuModifiers = {}
 
 -- Blizzard_Menu's menu modifiers: world:OpenUnitMenu(tag, contextData) runs
--- them on a new menu (contextData: what the unit menu knows of who it's
--- about, e.g. { name, chatType } for a name clicked in chat) and returns its
--- entries; world:ClickMenuEntry clicks one.
+-- them on a new menu, holding Blizzard's own entries where modelled
+-- (UNIT_MENU_ENTRIES), and returns its entries (contextData: what the unit
+-- menu knows of who it's about, e.g. { name, chatType } for a name clicked in
+-- chat, { unit } for a unit frame's); world:ClickMenuEntry clicks one.
 Menu = {
     ModifyMenu = function(tag, callback)
         world.menuModifiers[tag] = world.menuModifiers[tag] or {}
@@ -105,8 +112,23 @@ Menu = {
     end,
 }
 
+RAID_TARGET_ICON = "Raid Target Icon"
+SET_FOCUS = "Set Focus"
+
+-- Blizzard's own entries of the unit menus modelled (UnitPopupSharedMenus.lua on
+-- the forever branch, without a gamepad): a title without text, then theirs.
+local UNIT_MENU_ENTRIES = {
+    MENU_UNIT_TARGET = { RAID_TARGET_ICON, SET_FOCUS },
+}
+
 function world:OpenUnitMenu(tag, contextData)
     local root = NewMenuDescription()
+    if UNIT_MENU_ENTRIES[tag] then
+        root:CreateTitle()
+        for _, text in ipairs(UNIT_MENU_ENTRIES[tag]) do
+            root:CreateButton(text, NoOp)
+        end
+    end
     for _, callback in ipairs(self.menuModifiers[tag] or {}) do
         callback(nil, root, contextData or {})
     end

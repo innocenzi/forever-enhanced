@@ -1,8 +1,18 @@
 -- "Open in encyclopedia" in the item menu (Alt Right Click on a bag or bank
--- item, part "itemMenu") and in a quest's menu (part "questMenu", first at its
+-- item, part "itemMenu"), in a quest's menu (part "questMenu", first at its
 -- top: core/questmenus.lua): Right Click on it in the quest log beside the
 -- world map, in Blizzard's objective tracker, or the quest details window's
--- options. The window opens on that item or quest, in its Encyclopedia tab.
+-- options, and in an NPC's unit menu (part "unitMenu"): Right Click on the
+-- target, focus or boss frame. The window opens on that item, quest or NPC, in
+-- its Encyclopedia tab.
+--
+-- From Blizzard's code on the `forever` branch, unmeasured: on a creature, the
+-- target frame opens MENU_UNIT_TARGET (players, pets and vehicles get other
+-- menus), the focus frame MENU_UNIT_FOCUS, a boss frame MENU_UNIT_BOSS, with
+-- contextData.unit. Their entries: a title without text (its initializer
+-- writes the name), Interact on a gamepad, then Raid Target Icon (always
+-- shown), Set Focus... The entry goes right under Raid Target Icon. In an
+-- instance the unit's GUID is secret and its NPC unknown: no entry there.
 
 local _, ns = ...
 
@@ -13,6 +23,9 @@ Encyclopedia.ItemMenu = ItemMenu
 
 local QuestMenu = {}
 Encyclopedia.QuestMenu = QuestMenu
+
+local UnitMenu = {}
+Encyclopedia.UnitMenu = UnitMenu
 
 -- Item menu ---------------------------------------------------------------------
 
@@ -61,3 +74,50 @@ ns:AddQuestMenuHandler(Encyclopedia, {
 function QuestMenu:Enable() end
 
 function QuestMenu:Disable() end
+
+-- Unit menus ----------------------------------------------------------------------
+
+local UNIT_MENUS = { "MENU_UNIT_TARGET", "MENU_UNIT_FOCUS", "MENU_UNIT_BOSS" }
+
+local installed = false
+
+-- Where the entry goes: right under Raid Target Icon, else right under the title.
+local function EntryIndex(rootDescription)
+    for index, description in rootDescription:EnumerateElementDescriptions() do
+        if MenuUtil.GetElementText(description) == RAID_TARGET_ICON then
+            return index + 1
+        end
+    end
+    return 2
+end
+
+local function AddMenuEntry(_, rootDescription, contextData)
+    if not Encyclopedia:IsPartActive("unitMenu") or not contextData or type(contextData.unit) ~= "string" then
+        return
+    end
+    local npcID = ns:GetNPCID(UnitGUID(contextData.unit))
+    if not npcID then
+        return
+    end
+    local entry = MenuUtil.CreateButton(ns.L["interface.encyclopedia.open"], function()
+        Encyclopedia:Open("npc", npcID)
+    end)
+    rootDescription:Insert(entry, EntryIndex(rootDescription))
+end
+
+-- Menu modifiers can't be removed: installed on the first enable, the entry
+-- checks the part first, and runs through securecallfunction so its errors
+-- stay out of Blizzard's code.
+function UnitMenu:Enable()
+    if installed then
+        return
+    end
+    installed = true
+    for _, tag in ipairs(UNIT_MENUS) do
+        Menu.ModifyMenu(tag, function(...)
+            securecallfunction(AddMenuEntry, ...)
+        end)
+    end
+end
+
+function UnitMenu:Disable() end

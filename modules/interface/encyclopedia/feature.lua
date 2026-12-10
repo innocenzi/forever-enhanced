@@ -67,8 +67,8 @@
 --                 encyclopedia among the actions of other plugins' items and
 --                 quests, and NPCs found for other features' plugins
 --                 (Encyclopedia:GetNPCResults)
---   menus.lua     "Open in encyclopedia" in the item menu and quests' menus
---                 (parts "itemMenu" and "questMenu")
+--   menus.lua     "Open in encyclopedia" in the item menu, quests' menus and
+--                 NPCs' unit menus (parts "itemMenu", "questMenu" and "unitMenu")
 --   quests/       the Quests tab (part "quests"), a slice of its own:
 --     locales.lua   its strings
 --     catalog.lua   every quest in short, by zone and category, and its
@@ -133,6 +133,7 @@ local Encyclopedia = ns:RegisterFeature("interface", "encyclopedia", {
         { key = "petAlertsSpawns", type = "toggle", default = true, requires = { petAlerts = true } },
         { key = "itemMenu", type = "toggle", default = true },
         { key = "questMenu", type = "toggle", default = true },
+        { key = "unitMenu", type = "toggle", default = true },
     },
 })
 
@@ -147,6 +148,7 @@ Encyclopedia.Data = {}
 local function SyncParts(feature)
     feature:SyncPart("itemMenu", feature.ItemMenu)
     feature:SyncPart("questMenu", feature.QuestMenu)
+    feature:SyncPart("unitMenu", feature.UnitMenu)
     feature:SyncPart("quests", feature.QuestsTab)
     feature:SyncPart("dungeons", feature.DungeonsTab)
     feature:SyncPart("pets", feature.PetsTab)
