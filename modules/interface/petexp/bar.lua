@@ -32,13 +32,15 @@ local PetExp = ns:GetFeature("interface", "petexp")
 local Bar = {}
 PetExp.Bar = Bar
 
--- Forever's experience bar art (the -c60 atlases its status bars draw, read from the game
--- files, build 71346): a dark rounded background, the purple fill, and a bevelled frame
--- over both, all 1020 by 13.
-local FILL_ATLAS = "ui-hud-experiencebar-fill-experience-c60"
-local BACKGROUND_ATLAS = "ui-hud-experiencebar-background-c60"
--- The frame's atlas in its file (8141489, 1024 by 256): x 1 to 1021, y 181 to 194. Drawn in
--- three pieces, its rounded ends (CAP px of the art) kept, its middle stretched.
+-- Forever's experience bar art (read from the game files, build 71346): a dark rounded
+-- background, the purple fill, and a bevelled frame over both, all 1020 by 13, the -c60
+-- atlases. Those can't be named (measured: a status bar given the fill's -c60 name drew
+-- nothing): Blizzard's code names the plain atlases, which the client draws with Forever's
+-- art, and so do we.
+local FILL_ATLAS = "UI-HUD-ExperienceBar-Fill-Experience"
+local BACKGROUND_ATLAS = "UI-HUD-ExperienceBar-Background"
+-- The frame's -c60 art in its file (8141489, 1024 by 256): x 1 to 1021, y 181 to 194 (drawn
+-- in game). In three pieces, its rounded ends (CAP px of the art) kept, its middle stretched.
 local FRAME_FILE = 8141489
 local FRAME_LEFT, FRAME_RIGHT, FRAME_TOP, FRAME_BOTTOM = 1, 1021, 181, 194
 local FILE_WIDTH, FILE_HEIGHT = 1024, 256
