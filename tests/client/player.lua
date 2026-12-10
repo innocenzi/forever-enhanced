@@ -346,8 +346,9 @@ end
 world.playerControlled = {}
 
 -- The player's pet (world.pet, a GUID): a tamed beast keeps the wild one's GUID, a
--- Creature one with its NPC ID (measured: the Nightsaber Stalker targeted, then tamed,
--- build 71346). world:SetPet(guid) summons it, nil dismisses it (UNIT_PET).
+-- Creature one with its NPC ID (measured with the hunter quests' Taming Rod only, build
+-- 71346; with Tame Beast, unmeasured). world:SetPet(guid) summons it, nil dismisses it
+-- (UNIT_PET).
 function world:SetPet(guid)
     self.pet = guid
     if guid then

@@ -12,9 +12,11 @@
 --
 -- A beast tamed leaves the wishlist, with a chat line saying so, and the targeting key's
 -- list (combat.targeting, where the alerts put it: pets/alerts.lua) if listed there by its
--- whole name: the pet keeps the wild beast's GUID, its NPC ID with it (measured: the
--- Nightsaber Stalker targeted then tamed, build 71346), read as the pet comes (UNIT_PET)
--- and as the feature starts (one tamed before). Unless its GUID is secret (an instance).
+-- whole name: the pet's NPC ID read from its GUID as the pet comes (UNIT_PET) and as the
+-- feature starts (one tamed before), unless secret (an instance). Measured with the
+-- hunter quests' Taming Rod only (build 71346): its pet keeps the wild beast's Creature
+-- GUID. A beast tamed with Tame Beast, unmeasured: if its pet's GUID isn't a Creature one
+-- (a "Pet-" GUID), ns:GetNPCID gives nothing and it stays on the wishlist.
 
 local _, ns = ...
 
