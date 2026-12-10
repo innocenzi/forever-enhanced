@@ -12,11 +12,10 @@
 --
 -- A beast tamed leaves the wishlist, with a chat line saying so, and the targeting key's
 -- list (combat.targeting, where the alerts put it: pets/alerts.lua) if listed there by its
--- whole name: the pet's NPC ID read from its GUID as the pet comes (UNIT_PET) and as the
--- feature starts (one tamed before), unless secret (an instance). Measured with the
--- hunter quests' Taming Rod only (build 71346): its pet keeps the wild beast's Creature
--- GUID. A beast tamed with Tame Beast, unmeasured: if its pet's GUID isn't a Creature one
--- (a "Pet-" GUID), ns:GetNPCID gives nothing and it stays on the wishlist.
+-- whole name. Measured (build 71346): the hunter quests' Taming Rod's pet keeps the wild
+-- beast's Creature GUID, read as the pet comes (UNIT_PET) and as the feature starts,
+-- unless secret (an instance); a pet tamed with Tame Beast has a "Pet-" GUID without it,
+-- and is told by the stable's active list instead (pets/owned.lua, Wishlist:Tamed).
 
 local _, ns = ...
 
@@ -93,21 +92,16 @@ function Wishlist:OnChange(callback)
     table.insert(changeCallbacks, callback)
 end
 
--- The pet, if a beast of the wishlist: off the wishlist, and off the targeting key's list.
-local function CheckPet()
-    if not Wishlist:IsHunter() then
-        return
-    end
-    local npcID = ns:GetNPCID(UnitGUID("pet"))
-    local entry = npcID and Wishlist:IsWished(npcID) and Wishlist:GetAll()[npcID]
+-- The beast `npcID` was tamed: off the wishlist, and off the targeting key's list (listed
+-- under our name of it, or `petName`, the name the game gave it, which a Taming Rod's pet
+-- keeps; ours may differ). Does nothing for a beast not wished for.
+function Wishlist:Tamed(npcID, petName)
+    local entry = npcID and self:IsWished(npcID) and self:GetAll()[npcID]
     if not entry then
         return
     end
-    Wishlist:GetAll()[npcID] = nil
+    self:GetAll()[npcID] = nil
     ns:Print(ns.L["interface.encyclopedia.wishlist.tamed"]:format(entry.name))
-    -- Listed under the name the game gave the beast seen, which the pet keeps (ours may differ).
-    local petName = UnitName("pet")
-    petName = not ns:IsAnySecret(petName) and petName or nil
     local Targeting = ns:GetFeature("combat", "targeting")
     for index, mob in ipairs(Targeting:GetMobs()) do
         if mob.exact and (mob.name == entry.name or mob.name == petName) then
@@ -116,6 +110,19 @@ local function CheckPet()
         end
     end
     Changed(npcID)
+end
+
+-- The pet, if a Taming Rod's (a Creature GUID, its beast's NPC ID): Tamed. A pet tamed with
+-- Tame Beast has a Pet GUID instead, and is read from the stable's list (pets/owned.lua).
+local function CheckPet()
+    if not Wishlist:IsHunter() then
+        return
+    end
+    local npcID = ns:GetNPCID(UnitGUID("pet"))
+    if npcID then
+        local petName = UnitName("pet")
+        Wishlist:Tamed(npcID, not ns:IsAnySecret(petName) and petName or nil)
+    end
 end
 
 local listener = ns:CreateEventListener({

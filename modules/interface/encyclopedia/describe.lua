@@ -155,8 +155,9 @@ function Describe:DrawFramedIcon(frame, kind, record, round, status)
         known = Encyclopedia.OwnedPets:IsOwned(record.id)
     end
     EntryRows:ShowKnown(frame, known)
-    -- The favorite star in the other: a beast on the hunter's wishlist (pets/wishlist.lua).
-    EntryRows:ShowFavorite(frame, kind == "npc" and record ~= nil and Encyclopedia.Wishlist:IsWished(record.id))
+    -- Else a star there: a beast on the hunter's wishlist (pets/wishlist.lua).
+    local wished = kind == "npc" and record ~= nil and Encyclopedia.Wishlist:IsWished(record.id)
+    EntryRows:ShowFavorite(frame, wished and not known)
     local portrait = round or (record and record.displayID ~= nil)
     if round then
         EntryRows:SetRound(frame.Icon, true)

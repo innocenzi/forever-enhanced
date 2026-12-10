@@ -4,7 +4,8 @@
 --   scope    "zone" (the current zone, following the player), "everywhere", or "map" (a
 --            zone picked, `id` its map, kept until the player picks the current zone again)
 --   picked   the beast shown last (its NPC ID), shown again as the tab first shows
---   folded   { [familyID] = true }: the families collapsed, and the Wishlist section (0)
+--   folded   { [familyID] = true }: the families collapsed, the Wishlist section (0) and
+--            the Your pets one (-1)
 --   filters  { [key] = true }: FILTERS' keys, all off by default:
 --              wishlist only beasts on the hunter's wishlist (wishlist.lua)
 --              level    only beasts the character can tame at its level

@@ -7,9 +7,10 @@
 -- continent listing the zones with beasts: zones.lua; each with how many beasts it lists
 -- in parentheses); a search box (SearchBoxTemplate) and the filter dropdown
 -- (filters.lua); then its list (list.lua): on top, a collapsible Wishlist section, the
--- beasts on the hunter's wishlist (wishlist.lua) wherever they are, then a collapsible
--- label per family (the client's name of it, by name) with its beasts of the scope (but
--- the wishlist's), each section in the order picked in the filter dropdown's Sort By
+-- beasts on the hunter's wishlist (wishlist.lua) wherever they are, and a Your pets one,
+-- the beasts the hunter has a pet of (owned.lua, a beast owned there alone), then a
+-- collapsible label per family (the client's name of it, by name) with its beasts of the
+-- scope (but those on top), each section in the order picked in the filter dropdown's Sort By
 -- (state.lua's sort: by level, by name, fastest first, or nearest first, the families
 -- then by their nearest beast; measured from where the player is as the list is drawn,
 -- not as they move).
@@ -17,8 +18,9 @@
 -- A row (Describe:DrawEntryRow): the beast's name, its level on the right with its rank
 -- under it (Rare, Elite), and on its grey line the pet's attack speed and the pet
 -- abilities it teaches once tamed ("Speed 1.50, Bite (Rank 2), Dash (Rank 1)", whole in
--- the row's tooltip), else where it is; the pet journal's favorite star on its portrait
--- while it is on the hunter's wishlist (Describe:DrawFramedIcon, its page's too).
+-- the row's tooltip), else where it is; in its portrait's corner, a check while the hunter
+-- has a pet of it, else a star while it is on their wishlist (Describe:DrawFramedIcon,
+-- its page's too).
 --
 -- The search box narrows the scope's beasts to those whose name, family or one of the
 -- abilities they teach holds the text typed (ns:ScoreSearch), a folded family searched
@@ -46,6 +48,7 @@ local Catalog = PetsTab.Catalog
 local State = PetsTab.State
 local Filters = PetsTab.Filters
 local Wishlist = Encyclopedia.Wishlist
+local OwnedPets = Encyclopedia.OwnedPets
 
 -- The Quests tab's layout (quests/tab.lua, where it was measured).
 local SCOPE_LEFT, SCOPE_RIGHT, SCOPE_Y = 6, -7, -10
@@ -181,9 +184,9 @@ local function ScopeIDs(catalog, scope)
     return scope.id and catalog.byZone[scope.id] or {}
 end
 
--- The wishlist's section: its label's fold key in state.folded (families' are their IDs,
--- all above 0).
-local WISHLIST_SECTION = 0
+-- The wishlist's and the pets owned's sections: their labels' fold keys in state.folded
+-- (families' are their IDs, all above 0).
+local WISHLIST_SECTION, OWNED_SECTION = 0, -1
 
 -- The items of a section (a family, or the wishlist): its label, then its beasts unless
 -- it is folded (a search looks into a folded one).
@@ -201,16 +204,29 @@ local function AddSection(items, section, state, text)
     end
 end
 
--- The beasts on the wishlist (those kept), wherever they are, in a section on top; then a
--- label per family and its beasts (those of the scope kept, but the wishlist's; a family
--- without any is left out); and how many beasts the scope keeps.
+-- Its section on top of the list, if any: the wishlist's, then the pets owned's.
+local function TopSection(npcID)
+    if OwnedPets:IsOwned(npcID) then
+        return OWNED_SECTION
+    elseif Wishlist:IsWished(npcID) then
+        return WISHLIST_SECTION
+    end
+end
+
+-- The beasts on the wishlist and those the hunter has a pet of (those kept), wherever they
+-- are, in sections on top (a beast owned in its own alone); then a label per family and
+-- its beasts (those of the scope kept, but those on top; a family without any is left
+-- out); and how many beasts the scope keeps.
 local function Items(catalog, scope, state)
     local text, level = SearchText(), UnitLevel("player")
     local wished = { id = WISHLIST_SECTION, name = L["interface.encyclopedia.petsTab.wishlist"], entries = {} }
+    local owned = { id = OWNED_SECTION, name = L["interface.encyclopedia.petsTab.owned"], entries = {} }
+    local top = { [WISHLIST_SECTION] = wished, [OWNED_SECTION] = owned }
     for _, npcID in ipairs(catalog.ids) do
         local beast = catalog.beasts[npcID]
-        if Wishlist:IsWished(npcID) and Keeps(beast, state, text, level) then
-            wished.entries[#wished.entries + 1] = beast
+        local section = top[TopSection(npcID)]
+        if section and Keeps(beast, state, text, level) then
+            section.entries[#section.entries + 1] = beast
         end
     end
     local byFamily, families = {}, {}
@@ -219,7 +235,7 @@ local function Items(catalog, scope, state)
         local beast = catalog.beasts[npcID]
         if Keeps(beast, state, text, level) then
             found = found + 1
-            if not Wishlist:IsWished(npcID) then
+            if not TopSection(npcID) then
                 local family = byFamily[beast.family]
                 if not family then
                     family = { id = beast.family, name = beast.familyName, entries = {} }
@@ -236,6 +252,7 @@ local function Items(catalog, scope, state)
     end
     if Before then
         table.sort(wished.entries, Before)
+        table.sort(owned.entries, Before)
         for _, family in ipairs(families) do
             table.sort(family.entries, Before)
         end
@@ -254,8 +271,10 @@ local function Items(catalog, scope, state)
         return a.id < b.id
     end)
     local items = {}
-    if #wished.entries > 0 then
-        AddSection(items, wished, state, text)
+    for _, section in ipairs({ wished, owned }) do
+        if #section.entries > 0 then
+            AddSection(items, section, state, text)
+        end
     end
     for _, family in ipairs(families) do
         AddSection(items, family, state, text)
@@ -547,6 +566,11 @@ end)
 -- A beast added to the wishlist or removed: listed again, in the Wishlist section or out
 -- of it.
 Wishlist:OnChange(function()
+    Refresh(false)
+end)
+
+-- A pet tamed, stabled or let go: listed again, in the Your pets section or out of it.
+OwnedPets:OnChange(function()
     Refresh(false)
 end)
 

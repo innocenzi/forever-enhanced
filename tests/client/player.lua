@@ -376,9 +376,9 @@ function GetPetExperience()
 end
 
 -- The hunter's stable: world.stable.active and world.stable.stabled, the creature IDs of
--- the pets tamed (C_StableInfo's PetInfo, its creatureID: Blizzard's API documentation,
--- unmeasured for a pet tamed with Tame Beast). A Taming Rod's pet is in neither (measured:
--- both lists empty with one out, away from the stable, build 71346).
+-- the pets tamed (C_StableInfo's PetInfo, its creatureID). Measured (build 71346): a pet
+-- tamed with Tame Beast is in the active list at once, away from the stable, with a "Pet-"
+-- GUID (world:SetPet); a Taming Rod's pet is in neither list.
 -- world:OpenStable(active, stabled) is the player at the stable master, the stable's lists
 -- those (PET_STABLE_SHOW); world:CloseStable() leaves it (PET_STABLE_CLOSED).
 world.stable = { active = {}, stabled = {}, open = false }

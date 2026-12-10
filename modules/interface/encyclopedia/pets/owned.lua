@@ -1,17 +1,21 @@
 -- The hunter's pets: the beasts they own, active or in the stable, saved per character
--- (the encyclopedia's character store, `ownedPets`: { [npcID] = true }), on hunters only.
--- Drawn as a check in the corner of the beast's portrait, wherever it is drawn
--- (Describe:DrawFramedIcon): the Pets tab's rows, its page.
+-- (the encyclopedia's character store, `ownedPets`: { [npcID] = "active" | "stabled" }), on
+-- hunters only. Drawn as a check in the corner of the beast's portrait, wherever it is
+-- drawn (Describe:DrawFramedIcon), and listed in the Pets tab's Your pets section.
 --
 -- Read from the stable's lists (C_StableInfo.GetActivePetList, GetStabledPetList: each
--- pet's creatureID, the wild beast tamed, from Blizzard's API documentation on the forever
--- branch). At the stable master (PET_STABLE_SHOW, PET_STABLE_UPDATE) they hold every pet:
--- what they list then replaces what was saved, so a pet abandoned or released leaves.
--- Elsewhere (at login, UNIT_PET) what they list is only added.
+-- pet's creatureID, the wild beast tamed). The active pets (those Call Pet summons) are
+-- read again at login, as the pet comes or goes (UNIT_PET) and as the stable changes
+-- (PET_STABLE_UPDATE), and replace those saved. The stabled ones are read only at the stable
+-- master (PET_STABLE_SHOW, PET_STABLE_UPDATE there), and kept from one visit to the next.
+-- A beast newly owned leaves the wishlist (Wishlist:Tamed).
 --
--- Measured (build 71346): with a Taming Rod's pet out, away from the stable, both lists
--- were empty, so the hunter quests' temporary pets aren't counted. Unmeasured: what the
--- lists hold for a pet tamed with Tame Beast, at the stable and away from it.
+-- Measured (build 71346): a pet tamed with Tame Beast is in the active list at once, away
+-- from the stable (UNIT_PET and PET_STABLE_UPDATE fire as the channel ends), creatureID the
+-- wild beast's (an Elder Nightsaber, 2033), its name its family's until renamed; it stays
+-- listed across reloads. A Taming Rod's pet is in neither list. Unmeasured: whether a dead
+-- pet stays listed (it is still the hunter's, until abandoned), the stabled list away from
+-- the stable.
 
 local _, ns = ...
 
@@ -22,11 +26,13 @@ Encyclopedia.OwnedPets = OwnedPets
 
 local changeCallbacks = {}
 
+local WHERE = { active = true, stabled = true }
+
 local function Saved()
     local store = Encyclopedia:GetCharacterStore()
     local saved = type(store.ownedPets) == "table" and store.ownedPets or {}
-    for npcID, value in pairs(saved) do
-        if type(npcID) ~= "number" or value ~= true then
+    for npcID, where in pairs(saved) do
+        if type(npcID) ~= "number" or not WHERE[where] then
             saved[npcID] = nil
         end
     end
@@ -34,53 +40,64 @@ local function Saved()
     return saved
 end
 
--- Whether the hunter owns a pet tamed from the beast `npcID`.
+-- Whether the hunter owns a pet tamed from the beast `npcID`, active or stabled.
 function OwnedPets:IsOwned(npcID)
     local store = Encyclopedia:GetCharacterStore()
-    return npcID ~= nil and type(store.ownedPets) == "table" and store.ownedPets[npcID] == true
+    return npcID ~= nil and type(store.ownedPets) == "table" and WHERE[store.ownedPets[npcID]] == true
 end
 
--- callback(): the pets owned changed.
+-- callback(added): the pets owned changed; `added`, the beasts newly owned ({ [npcID] = true }).
 function OwnedPets:OnChange(callback)
     table.insert(changeCallbacks, callback)
 end
 
--- The pets the stable's lists hold: { [npcID] = true }.
-local function Listed()
+-- The beasts of one of the stable's lists: { [npcID] = true }.
+local function Listed(pets)
     local listed = {}
-    for _, pets in ipairs({ C_StableInfo.GetActivePetList(), C_StableInfo.GetStabledPetList() }) do
-        for _, pet in ipairs(pets or {}) do
-            if type(pet.creatureID) == "number" and pet.creatureID > 0 then
-                listed[pet.creatureID] = true
-            end
+    for _, pet in ipairs(pets or {}) do
+        if type(pet.creatureID) == "number" and pet.creatureID > 0 then
+            listed[pet.creatureID] = true
         end
     end
     return listed
 end
 
--- `atStable`: the lists hold every pet, and replace what was saved.
+-- `atStable`: the stabled list read too.
 local function Read(atStable)
     if not Encyclopedia.Wishlist:IsHunter() then
         return
     end
-    local saved, listed = Saved(), Listed()
-    local changed = false
-    for npcID in pairs(listed) do
-        if not saved[npcID] then
-            saved[npcID], changed = true, true
+    local saved = Saved()
+    local now = {}
+    for npcID, where in pairs(saved) do
+        if where == "stabled" and not atStable then
+            now[npcID] = where
         end
     end
     if atStable then
-        for npcID in pairs(saved) do
-            if not listed[npcID] then
-                saved[npcID], changed = nil, true
-            end
+        for npcID in pairs(Listed(C_StableInfo.GetStabledPetList())) do
+            now[npcID] = "stabled"
         end
     end
-    if changed then
-        for _, callback in ipairs(changeCallbacks) do
-            securecallfunction(callback)
+    for npcID in pairs(Listed(C_StableInfo.GetActivePetList())) do
+        now[npcID] = "active"
+    end
+    local added, changed = {}, false
+    for npcID, where in pairs(now) do
+        if not saved[npcID] then
+            added[npcID] = true
         end
+        changed = changed or saved[npcID] ~= where
+    end
+    for npcID in pairs(saved) do
+        changed = changed or not now[npcID]
+    end
+    if not changed then
+        return
+    end
+    Encyclopedia:GetCharacterStore().ownedPets = now
+    for _, callback in ipairs(changeCallbacks) do
+        securecallfunction(callback, added)
     end
 end
 
@@ -107,8 +124,11 @@ function OwnedPets:Disable()
     listener:Stop()
 end
 
--- The checks follow: the page shown and the tab's rows drawn again.
-OwnedPets:OnChange(function()
+-- A beast tamed leaves the wishlist; the checks and the Pets tab's sections follow.
+OwnedPets:OnChange(function(added)
+    for npcID in pairs(added) do
+        Encyclopedia.Wishlist:Tamed(npcID)
+    end
     if Encyclopedia.Details:GetShown() then
         Encyclopedia.Details:Redraw()
     end

@@ -708,6 +708,8 @@ test("the beasts the hunter has pets of, active or stabled, are checked", functi
 
     world:OpenStable({ WINTER_WOLF }, { FOX })
     equal(Checked(), WINTER_WOLF .. " " .. FOX, "the active pet and the stabled one, read at the stable")
+    local section = "[" .. Text(world, "petsTab.owned") .. " 2] 1131 250868"
+    equal(Listed(world), section .. " [Wolf 1] 1138", "in a section on top, out of their families")
     Row(world, WINTER_WOLF):RunScript("OnClick", "LeftButton")
     local portrait = Encyclopedia(world).Details.IconButton.Known
     expect(portrait:IsShown(), "on its page's portrait too")
@@ -716,13 +718,18 @@ test("the beasts the hunter has pets of, active or stabled, are checked", functi
     world:SetPet(("Creature-0-1-0-1-%d-0000000001"):format(TRACKER_WOLF))
     equal(Checked(), WINTER_WOLF .. " " .. FOX, "a Taming Rod's pet isn't counted (in no list)")
     world.stable.active = { WINTER_WOLF, TRACKER_WOLF }
-    world:SetPet(("Creature-0-1-0-1-%d-0000000002"):format(TRACKER_WOLF))
+    world:SetPet("Pet-0-1-1-1-1-0000000002")
     equal(Checked(), WINTER_WOLF .. " " .. TRACKER_WOLF .. " " .. FOX, "one tamed away from the stable added")
 
-    world:OpenStable({ TRACKER_WOLF }, {})
-    equal(Checked(), tostring(TRACKER_WOLF), "those let go gone, at the stable")
+    world.stable.active = { TRACKER_WOLF }
+    world:SetPet(nil)
+    equal(Checked(), TRACKER_WOLF .. " " .. FOX, "an active one let go gone at once, the stabled one kept")
     expect(not portrait:IsShown(), "from the page too")
-    equal(Encyclopedia(world):GetCharacterStore().ownedPets[TRACKER_WOLF], true, "saved")
+    world:OpenStable({ TRACKER_WOLF }, {})
+    equal(Checked(), tostring(TRACKER_WOLF), "a stabled one let go gone at the stable")
+    equal(Encyclopedia(world):GetCharacterStore().ownedPets[TRACKER_WOLF], "active", "saved")
+    Tab(world):GetRows()[1]:RunScript("OnClick", "LeftButton")
+    equal(Encyclopedia(world):GetCharacterStore().pets.folded[-1], true, "its section folds")
 end)
 
 test("a beast wished for takes its name and spawns again as the tab's catalog builds", function(world)
@@ -904,7 +911,17 @@ test("a beast of the wishlist seen is looked for by the targeting key, which fin
     equal(world.raidTargets[wolf], 8, "with a skull")
 end)
 
-test("a beast of the wishlist tamed leaves it, and the targeting key's list", function(world)
+test("a beast of the wishlist tamed with Tame Beast leaves it, told by the stable's list", function(world)
+    WishForWolf(world)
+    world:ShowNamePlate(Beast(world, WINTER_WOLF, 1, "Winter Wolf"))
+    world.stable.active = { WINTER_WOLF }
+    world:SetPet("Pet-0-1-1-1-1-0000000001")
+    equal(Count(world.prints, Text(world, "wishlist.tamed"):format("Winter Wolf")), 1, "said in chat")
+    expect(not Encyclopedia(world).Wishlist:IsWished(WINTER_WOLF), "off the wishlist")
+    equal(Looked(world), "", "off the targeting key's list")
+end)
+
+test("a beast of the wishlist tamed with a Taming Rod leaves it, and the targeting key's list", function(world)
     WishForWolf(world)
     local Encyclopedia = Encyclopedia(world)
     Encyclopedia.Wishlist:Toggle(Encyclopedia.Sources:Get("npc", TIGER))

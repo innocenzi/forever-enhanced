@@ -99,7 +99,7 @@
 --     wishlist.lua  the hunter's wishlist: the beasts they want, with their names and
 --                   spawns for the alerts, saved per character
 --     owned.lua     the beasts the hunter's pets were tamed from, active or stabled (the
---                   stable's lists), checked on their portraits, saved per character
+--                   stable's lists), checked and listed on top, saved per character
 --     catalog.lua   every tameable beast in short, by zone, built over frames as
 --                   the Pets tab first shows
 --     state.lua     the tab's scope and filters, saved per character
