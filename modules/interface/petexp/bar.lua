@@ -34,9 +34,10 @@ PetExp.Bar = Bar
 
 -- Forever's experience bar art (read from the game files, build 71346): a dark rounded
 -- background, the purple fill, and a bevelled frame over both, all 1020 by 13, the -c60
--- atlases. Those can't be named (measured: a status bar given the fill's -c60 name drew
--- nothing): Blizzard's code names the plain atlases, which the client draws with Forever's
--- art, and so do we.
+-- atlases. Those can't be named (measured: C_Texture.GetAtlasInfo knows no -c60 name, and a
+-- status bar given one drew nothing): Blizzard's code names the plain atlases, which the
+-- client draws with Forever's art (GetAtlasInfo: 1020 by 13, from file 8143695), and so do
+-- we; the fill follows the value (measured, build 71346).
 local FILL_ATLAS = "UI-HUD-ExperienceBar-Fill-Experience"
 local BACKGROUND_ATLAS = "UI-HUD-ExperienceBar-Background"
 -- The frame's -c60 art in its file (8141489, 1024 by 256): x 1 to 1021, y 181 to 194 (drawn
