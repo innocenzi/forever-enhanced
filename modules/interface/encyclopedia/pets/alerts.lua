@@ -6,8 +6,10 @@
 -- (map/layers/reader.lua); its GUID gives its NPC ID (ns:GetNPCID). One of the wishlist,
 -- alive and nobody's pet, outside instances (where GUIDs are secret), is said in the
 -- middle of the screen as the game's notices are, with the raid warning's sound
--- ("petAlertsSound"); once for each of its spawns (by GUID) a session, so one going in
--- and out of nameplate range isn't said again. Nameplates are the player's to show: with
+-- ("petAlertsSound"); once for several of the same beast in view, and again only once none
+-- was seen for QUIET_SECONDS (every sighting starts that wait again), so neither a pack of
+-- them nor one going in and out of nameplate range repeats it while the player hunts
+-- among them. Nameplates are the player's to show: with
 -- enemy nameplates off, only the target and the mouseover are read. Measured (build 71346,
 -- nameplateMaxDistance 45): beasts' plates show beyond Auto Shot's 35 yd, and a wished
 -- beast was said in view a few seconds after its spawn's chat line. GUIDs, names and
@@ -39,38 +41,43 @@ local TICK_SECONDS = 2
 local SPAWN_YARDS = 100
 local NEAR = SPAWN_YARDS * SPAWN_YARDS
 local FAR = (2 * SPAWN_YARDS) * (2 * SPAWN_YARDS)
+local QUIET_SECONDS = 300
 
--- GUIDs said this session; the beasts whose spawns the player is near ({ [npcID] = true }).
-local alerted, near = {}, {}
+-- When each beast was last seen ({ [npcID] = GetTime() }); the beasts whose spawns the
+-- player is near ({ [npcID] = true }).
+local lastSeen, near = {}, {}
 local ticker
 
 local function IsActive()
     return Encyclopedia:IsPartActive("petAlerts") and Wishlist:IsHunter()
 end
 
--- The beast the unit is, if one of the wishlist to say: its NPC ID.
+-- The beast the unit is, if a living wild one of the wishlist: its NPC ID.
 local function WishedBeast(unit)
-    local guid = UnitGUID(unit)
-    local npcID = ns:GetNPCID(guid)
-    if not npcID or not Wishlist:IsWished(npcID) or alerted[guid] then
+    local npcID = ns:GetNPCID(UnitGUID(unit))
+    if not npcID or not Wishlist:IsWished(npcID) then
         return nil
     end
     local dead, controlled = UnitIsDead(unit), UnitPlayerControlled(unit)
     if ns:IsAnySecret(dead, controlled) or dead or controlled then
         return nil
     end
-    return npcID, guid
+    return npcID
 end
 
 local function Observe(unit)
     if not IsActive() or IsInInstance() then
         return
     end
-    local npcID, guid = WishedBeast(unit)
+    local npcID = WishedBeast(unit)
     if not npcID then
         return
     end
-    alerted[guid] = true
+    local now, last = GetTime(), lastSeen[npcID]
+    lastSeen[npcID] = now
+    if last and now - last < QUIET_SECONDS then
+        return
+    end
     local name = UnitName(unit)
     if name == nil or ns:IsAnySecret(name) then
         name = Wishlist:GetAll()[npcID].name
@@ -146,7 +153,7 @@ end
 function PetAlerts:Disable()
     listener:Stop()
     SyncTicker()
-    alerted, near = {}, {}
+    lastSeen, near = {}, {}
 end
 
 -- "petAlertsSpawns" changed.
@@ -157,7 +164,7 @@ end
 -- A beast added: those in view read again (it may stand there). A beast removed: said
 -- again once added back.
 Wishlist:OnChange(function(npcID)
-    near[npcID] = nil
+    lastSeen[npcID], near[npcID] = nil, nil
     if IsActive() then
         Scan()
     end

@@ -693,7 +693,7 @@ local function Count(list, value)
     return count
 end
 
-test("a beast of the wishlist in view is said once for each of its spawns, with a sound", function(world)
+test("beasts of the wishlist in view are said once, again only after none was seen for a while", function(world)
     WishForWolf(world)
     local seen = Text(world, "petAlerts.seen"):format("Winter Wolf")
     local first = Beast(world, WINTER_WOLF, 1, "Winter Wolf")
@@ -703,14 +703,20 @@ test("a beast of the wishlist in view is said once for each of its spawns, with 
 
     world:HideNamePlate(first)
     world:ShowNamePlate(first)
-    world:Target(first)
-    equal(Count(world.warnings, seen), 1, "the same spawn: not again")
-
-    world:Target(Beast(world, WINTER_WOLF, 2, "Winter Wolf"))
-    equal(Count(world.warnings, seen), 2, "another spawn targeted")
+    world:ShowNamePlate(Beast(world, WINTER_WOLF, 2, "Winter Wolf"))
     world:Mouseover(Beast(world, WINTER_WOLF, 3, "Winter Wolf"))
-    equal(Count(world.warnings, seen), 3, "another under the mouse")
+    equal(Count(world.warnings, seen), 1, "not again for the same one, nor others of the pack")
 
+    world:Elapse(200)
+    world:Target(first)
+    world:Elapse(200)
+    world:ShowNamePlate(Beast(world, WINTER_WOLF, 4, "Winter Wolf"))
+    equal(Count(world.warnings, seen), 1, "not while they keep being seen")
+    world:Elapse(301)
+    world:Target(Beast(world, WINTER_WOLF, 5, "Winter Wolf"))
+    equal(Count(world.warnings, seen), 2, "again once none was seen for five minutes")
+
+    world:Elapse(301)
     world:ShowNamePlate(Beast(world, TRACKER_WOLF, 4, "Snow Tracker Wolf"))
     local dead = Beast(world, WINTER_WOLF, 5, "Winter Wolf")
     world.dead[dead] = true
@@ -723,7 +729,7 @@ test("a beast of the wishlist in view is said once for each of its spawns, with 
     world:ShowNamePlate(secret)
     world:StandAt(0, 0, 0, 36)
     world:ShowNamePlate(Beast(world, WINTER_WOLF, 8, "Winter Wolf"))
-    equal(Count(world.warnings, seen), 3, "not another beast, a dead one, a pet, a secret GUID nor in an instance")
+    equal(Count(world.warnings, seen), 2, "not another beast, a dead one, a pet, a secret GUID nor in an instance")
 end)
 
 test("a beast in view as it is added is said; no alert on another class or with the setting off", function(world)
@@ -738,18 +744,21 @@ test("a beast in view as it is added is said; no alert on another class or with 
     equal(Count(world.warnings, seen), 1, "said as it is added")
 
     world:Setting("interface.encyclopedia.petAlertsSound"):SetValue(false)
+    world:Elapse(301)
     world:ShowNamePlate(Beast(world, WINTER_WOLF, 2, "Winter Wolf"))
     equal(Count(world.warnings, seen), 2, "said")
     equal(Count(world.sounds, "RAID_WARNING"), 1, "without a sound")
 
     world:Setting("interface.encyclopedia.petAlerts"):SetValue(false)
+    world:Elapse(301)
     world:ShowNamePlate(Beast(world, WINTER_WOLF, 3, "Winter Wolf"))
     equal(Count(world.warnings, seen), 2, "nothing with the alerts off")
     world:Setting("interface.encyclopedia.petAlerts"):SetValue(true)
-    equal(Count(world.warnings, seen), 5, "on again: those in view said again")
+    equal(Count(world.warnings, seen), 3, "on again: those in view said once")
     world.player.class = "MAGE"
+    world:Elapse(301)
     world:ShowNamePlate(Beast(world, WINTER_WOLF, 4, "Winter Wolf"))
-    equal(Count(world.warnings, seen), 5, "nothing on a mage")
+    equal(Count(world.warnings, seen), 3, "nothing on a mage")
 end)
 
 test("near a spawn of a beast of the wishlist, a chat line says so once", function(world)
@@ -803,6 +812,7 @@ test("a beast of the wishlist seen is looked for by the targeting key, which fin
     world:ShowNamePlate(wolf)
     equal(Looked(world), "Winter Wolf (exact)", "its whole name")
     world:ShowNamePlate(Beast(world, WINTER_WOLF, 3, "Winter Wolf"))
+    world:Elapse(301)
     world:EnterCombat()
     world:ShowNamePlate(Beast(world, TIGER, 4, "Durotar Tiger"))
     equal(Looked(world), "Winter Wolf (exact), Durotar Tiger (exact)", "each once, in combat too")
