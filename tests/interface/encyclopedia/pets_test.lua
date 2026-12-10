@@ -814,6 +814,34 @@ test("a beast of the wishlist seen is looked for by the targeting key, which fin
     equal(world.raidTargets[wolf], 8, "with a skull")
 end)
 
+test("a beast of the wishlist tamed leaves it, and the targeting key's list", function(world)
+    WishForWolf(world)
+    local Encyclopedia = Encyclopedia(world)
+    Encyclopedia.Wishlist:Toggle(Encyclopedia.Sources:Get("npc", TIGER))
+    local wolf = Beast(world, WINTER_WOLF, 1, "Winter Wolf")
+    world:ShowNamePlate(wolf)
+    world:ShowNamePlate(Beast(world, TIGER, 2, "Durotar Tiger"))
+    local tamed = Text(world, "wishlist.tamed"):format("Winter Wolf")
+
+    world:SetPet(wolf)
+    equal(Count(world.prints, tamed), 1, "said in chat")
+    expect(not Encyclopedia.Wishlist:IsWished(WINTER_WOLF), "off the wishlist")
+    expect(Encyclopedia.Wishlist:IsWished(TIGER), "the other kept")
+    equal(Looked(world), "Durotar Tiger (exact)", "off the targeting key's list")
+    local seen = Text(world, "petAlerts.seen"):format("Winter Wolf")
+    world:ShowNamePlate(Beast(world, WINTER_WOLF, 3, "Winter Wolf"))
+    equal(Count(world.warnings, seen), 1, "another one isn't said")
+
+    -- One tamed while the encyclopedia was off: read as it starts.
+    world:SetPet(nil)
+    world:Setting("interface.encyclopedia.enabled"):SetValue(false)
+    world:SetPet(Beast(world, TIGER, 4, "Durotar Tiger"))
+    expect(Encyclopedia.Wishlist:IsWished(TIGER), "not while off")
+    world:Setting("interface.encyclopedia.enabled"):SetValue(true)
+    expect(not Encyclopedia.Wishlist:IsWished(TIGER), "once on")
+    equal(Looked(world), "", "nothing left to look for")
+end)
+
 test("the generated database's beasts are listed by zone over frames", function(world)
     world.player.class = "HUNTER"
     Window(world):Open(nil, nil, nil, false, "pets")

@@ -157,11 +157,13 @@ function Encyclopedia:OnEnable()
     self.Places:Enable()
     self.Progress:Enable()
     self.QuestLog:Enable()
+    self.Wishlist:Enable()
     SyncParts(self)
 end
 
 function Encyclopedia:OnDisable()
     SyncParts(self)
+    self.Wishlist:Disable()
     self.Progress:Disable()
     -- Closed first: the quest log button hidden, its secure button with it.
     self.Window:Close()

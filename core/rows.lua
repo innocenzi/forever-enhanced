@@ -29,7 +29,8 @@ local MARK_SCALE = 0.62
 -- The corner check, as a share of the icon's size, and how far past its
 -- corner it sits.
 local KNOWN_SCALE, KNOWN_OVERHANG = 0.5, 3
--- The favorite star (the pet journal's, in its top left corner), the same way.
+-- The favorite star (the pet journal's, in its top left corner), the same way (the atlas
+-- exists on Forever, 25 by 25: measured, build 71346).
 local FAVORITE_ATLAS = "PetJournal-FavoritesIcon"
 local FAVORITE_SCALE, FAVORITE_OVERHANG = 0.55, 4
 

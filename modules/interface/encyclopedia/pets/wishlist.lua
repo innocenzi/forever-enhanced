@@ -9,6 +9,12 @@
 -- none for a beast in a dungeon). Both are taken as the beast is added, and taken again
 -- as the Pets tab's catalog is built (pets/catalog.lua, which reads every beast's record),
 -- so data generated anew reaches beasts added before.
+--
+-- A beast tamed leaves the wishlist, with a chat line saying so, and the targeting key's
+-- list (combat.targeting, where the alerts put it: pets/alerts.lua) if listed there by its
+-- whole name: the pet keeps the wild beast's GUID, its NPC ID with it (measured: the
+-- Nightsaber Stalker targeted then tamed, build 71346), read as the pet comes (UNIT_PET)
+-- and as the feature starts (one tamed before). Unless its GUID is secret (an instance).
 
 local _, ns = ...
 
@@ -83,4 +89,46 @@ end
 -- callback(npcID): a beast was added or removed.
 function Wishlist:OnChange(callback)
     table.insert(changeCallbacks, callback)
+end
+
+-- The pet, if a beast of the wishlist: off the wishlist, and off the targeting key's list.
+local function CheckPet()
+    if not Wishlist:IsHunter() then
+        return
+    end
+    local npcID = ns:GetNPCID(UnitGUID("pet"))
+    local entry = npcID and Wishlist:IsWished(npcID) and Wishlist:GetAll()[npcID]
+    if not entry then
+        return
+    end
+    Wishlist:GetAll()[npcID] = nil
+    ns:Print(ns.L["interface.encyclopedia.wishlist.tamed"]:format(entry.name))
+    -- Listed under the name the game gave the beast seen, which the pet keeps (ours may differ).
+    local petName = UnitName("pet")
+    petName = not ns:IsAnySecret(petName) and petName or nil
+    local Targeting = ns:GetFeature("combat", "targeting")
+    for index, mob in ipairs(Targeting:GetMobs()) do
+        if mob.exact and (mob.name == entry.name or mob.name == petName) then
+            Targeting:Remove(index)
+            break
+        end
+    end
+    Changed(npcID)
+end
+
+local listener = ns:CreateEventListener({
+    UNIT_PET = function(_, unit)
+        if unit == "player" then
+            CheckPet()
+        end
+    end,
+})
+
+function Wishlist:Enable()
+    listener:Start()
+    CheckPet()
+end
+
+function Wishlist:Disable()
+    listener:Stop()
 end

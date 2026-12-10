@@ -12,6 +12,8 @@ local function UnitGUIDOf(unit)
         return world.target
     elseif unit == "mouseover" then
         return world.mouseover
+    elseif unit == "pet" then
+        return world.pet
     elseif unit == "softinteract" then
         return world.softInteract and world.softInteract.guid
     end
@@ -39,7 +41,8 @@ world.unitNames = {}
 -- trade partner ("NPC": name, and realm when not the player's), or a
 -- creature (world.unitNames).
 function UnitName(unit)
-    local guid = (unit == "target" or unit == "mouseover" or unit:match("^nameplate%d+$")) and UnitGUIDOf(unit)
+    local guid = (unit == "target" or unit == "mouseover" or unit == "pet" or unit:match("^nameplate%d+$"))
+        and UnitGUIDOf(unit)
     if guid and world.unitNames[guid] then
         return world.unitNames[guid]
     end
@@ -342,9 +345,21 @@ end
 -- world.playerControlled[guid]: a creature the player controls (a pet).
 world.playerControlled = {}
 
--- Units the fake client doesn't model (focus, pet...) don't exist.
+-- The player's pet (world.pet, a GUID): a tamed beast keeps the wild one's GUID, a
+-- Creature one with its NPC ID (measured: the Nightsaber Stalker targeted, then tamed,
+-- build 71346). world:SetPet(guid) summons it, nil dismisses it (UNIT_PET).
+function world:SetPet(guid)
+    self.pet = guid
+    if guid then
+        self.playerControlled[guid] = true
+    end
+    self:Fire("UNIT_PET", "player")
+end
+
+-- Units the fake client doesn't model (focus...) don't exist.
 function UnitExists(unit)
     local modelled = unit == "player"
+        or unit == "pet"
         or unit == "target"
         or unit == "mouseover"
         or unit:match("^party%d$")

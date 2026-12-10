@@ -8,7 +8,9 @@
 -- middle of the screen as the game's notices are, with the raid warning's sound
 -- ("petAlertsSound"); once for each of its spawns (by GUID) a session, so one going in
 -- and out of nameplate range isn't said again. Nameplates are the player's to show: with
--- enemy nameplates off, only the target and the mouseover are read. GUIDs, names and
+-- enemy nameplates off, only the target and the mouseover are read. Measured (build 71346,
+-- nameplateMaxDistance 45): beasts' plates show beyond Auto Shot's 35 yd, and a wished
+-- beast was said in view a few seconds after its spawn's chat line. GUIDs, names and
 -- deaths are readable in combat (modules/combat/AGENTS.md), so it alerts there too.
 -- Its name then goes on combat.targeting's list, by its whole name, while that feature is
 -- on (Targeting:Add): the player's targeting key finds it (and marks it, with "mark").
