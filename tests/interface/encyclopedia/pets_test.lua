@@ -691,6 +691,40 @@ test("no wishlist button under other NPCs, nor on another class", function(world
     expect(not WishlistButton(world):IsVisible(), "not on a mage")
 end)
 
+-- The pets owned ----------------------------------------------------------------
+
+test("the beasts the hunter has pets of, active or stabled, are checked", function(world)
+    ShowTab(world)
+    local function Checked()
+        local checked = {}
+        for _, npcID in ipairs({ WINTER_WOLF, TRACKER_WOLF, FOX }) do
+            if Row(world, npcID).Known:IsShown() then
+                table.insert(checked, npcID)
+            end
+        end
+        return table.concat(checked, " ")
+    end
+    equal(Checked(), "", "none yet")
+
+    world:OpenStable({ WINTER_WOLF }, { FOX })
+    equal(Checked(), WINTER_WOLF .. " " .. FOX, "the active pet and the stabled one, read at the stable")
+    Row(world, WINTER_WOLF):RunScript("OnClick", "LeftButton")
+    local portrait = Encyclopedia(world).Details.IconButton.Known
+    expect(portrait:IsShown(), "on its page's portrait too")
+    world:CloseStable()
+
+    world:SetPet(("Creature-0-1-0-1-%d-0000000001"):format(TRACKER_WOLF))
+    equal(Checked(), WINTER_WOLF .. " " .. FOX, "a Taming Rod's pet isn't counted (in no list)")
+    world.stable.active = { WINTER_WOLF, TRACKER_WOLF }
+    world:SetPet(("Creature-0-1-0-1-%d-0000000002"):format(TRACKER_WOLF))
+    equal(Checked(), WINTER_WOLF .. " " .. TRACKER_WOLF .. " " .. FOX, "one tamed away from the stable added")
+
+    world:OpenStable({ TRACKER_WOLF }, {})
+    equal(Checked(), tostring(TRACKER_WOLF), "those let go gone, at the stable")
+    expect(not portrait:IsShown(), "from the page too")
+    equal(Encyclopedia(world):GetCharacterStore().ownedPets[TRACKER_WOLF], true, "saved")
+end)
+
 test("a beast wished for takes its name and spawns again as the tab's catalog builds", function(world)
     Encyclopedia(world):GetCharacterStore().wishlist = {
         [WINTER_WOLF] = { name = "Old name", points = {} },

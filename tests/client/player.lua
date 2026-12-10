@@ -357,6 +357,44 @@ function world:SetPet(guid)
     self:Fire("UNIT_PET", "player")
 end
 
+-- The hunter's stable: world.stable.active and world.stable.stabled, the creature IDs of
+-- the pets tamed (C_StableInfo's PetInfo, its creatureID: Blizzard's API documentation,
+-- unmeasured for a pet tamed with Tame Beast). A Taming Rod's pet is in neither (measured:
+-- both lists empty with one out, away from the stable, build 71346).
+-- world:OpenStable(active, stabled) is the player at the stable master, the stable's lists
+-- those (PET_STABLE_SHOW); world:CloseStable() leaves it (PET_STABLE_CLOSED).
+world.stable = { active = {}, stabled = {}, open = false }
+
+local function PetInfos(creatureIDs)
+    local infos = {}
+    for index, creatureID in ipairs(creatureIDs) do
+        infos[index] = { slotID = index, creatureID = creatureID, name = "Pet " .. index }
+    end
+    return infos
+end
+
+C_StableInfo = {
+    GetActivePetList = function()
+        return PetInfos(world.stable.active)
+    end,
+    GetStabledPetList = function()
+        return PetInfos(world.stable.stabled)
+    end,
+    IsAtStableMaster = function()
+        return world.stable.open
+    end,
+}
+
+function world:OpenStable(active, stabled)
+    self.stable = { active = active or {}, stabled = stabled or {}, open = true }
+    self:Fire("PET_STABLE_SHOW")
+end
+
+function world:CloseStable()
+    self.stable.open = false
+    self:Fire("PET_STABLE_CLOSED")
+end
+
 -- Units the fake client doesn't model (focus...) don't exist.
 function UnitExists(unit)
     local modelled = unit == "player"

@@ -144,12 +144,15 @@ function Describe:DrawFramedIcon(frame, kind, record, round, status)
     else
         EntryRows:SetMark(frame, nil, nil)
     end
-    -- A check in its corner: a spell known, a dungeon completed (wherever it is drawn).
+    -- A check in its corner: a spell known, a dungeon completed, a beast the hunter has a
+    -- pet of (pets/owned.lua), wherever it is drawn.
     local known = false
     if kind == "spell" and record then
         known = Encyclopedia.Progress:IsSpellKnown(record.id)
     elseif kind == "dungeon" and record then
         known = Encyclopedia.DungeonCompletion:IsCompleted(record.id)
+    elseif kind == "npc" and record then
+        known = Encyclopedia.OwnedPets:IsOwned(record.id)
     end
     EntryRows:ShowKnown(frame, known)
     -- The favorite star in the other: a beast on the hunter's wishlist (pets/wishlist.lua).

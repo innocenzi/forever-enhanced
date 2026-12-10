@@ -98,6 +98,8 @@
 --                   to tame for a rank, the families learning it
 --     wishlist.lua  the hunter's wishlist: the beasts they want, with their names and
 --                   spawns for the alerts, saved per character
+--     owned.lua     the beasts the hunter's pets were tamed from, active or stabled (the
+--                   stable's lists), checked on their portraits, saved per character
 --     catalog.lua   every tameable beast in short, by zone, built over frames as
 --                   the Pets tab first shows
 --     state.lua     the tab's scope and filters, saved per character
@@ -160,12 +162,14 @@ function Encyclopedia:OnEnable()
     self.Progress:Enable()
     self.QuestLog:Enable()
     self.Wishlist:Enable()
+    self.OwnedPets:Enable()
     SyncParts(self)
 end
 
 function Encyclopedia:OnDisable()
     SyncParts(self)
     self.Wishlist:Disable()
+    self.OwnedPets:Disable()
     self.Progress:Disable()
     -- Closed first: the quest log button hidden, its secure button with it.
     self.Window:Close()
