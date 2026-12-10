@@ -1,5 +1,56 @@
 # Changelog
 
+## 2.4.0 - 2026-12-10
+
+
+### Features
+- **combat:** shorten the target by name actions' labels
+- **interface:** fill the encyclopedia from what the Forever server says
+- **map:** place more dungeon bosses on their floor
+- **combat:** list nearby NPCs first when targeting by name
+- **interface:** show what a tameable beast teaches and what its family learns in the encyclopedia
+- **interface:** add a hunter pets tab to the encyclopedia
+- **interface:** sort the Pets tab's beasts by level, name or their pet's attack speed
+- **combat:** turn the target's nameplate border red while out of auto attack range
+- **inventory:** mark equipment upgrades in the bags and bank
+- **combat:** show a faction icon on the nameplates of players of the other faction
+- **chat:** hide tip requests and guild recruitment ads as spam
+- **core:** group the settings pages' plain on/off features under a General header
+- **inventory:** mark equipment upgrades among quest rewards
+- **inventory:** show the upgrade tooltip line only while Shift is held
+- **chat:** add Link to chat to the item, quest and recipe menus
+- **combat:** look for the current target from the targeting key and the palette
+- **interface:** keep a wishlist of beasts to tame in the encyclopedia
+- **interface:** alert when a beast on the wishlist is near
+- **interface:** add a key to target the wished beast last seen
+- **interface:** find wishlist beasts seen with the Target by name key instead of a key of their own
+- **interface:** open an NPC in the encyclopedia from its target frame menu
+- **interface:** list wishlist beasts on top of the Pets tab, sort it by proximity, and star them on their page
+- **interface:** check the beasts the hunter has a pet of in the Pets tab
+- **interface:** show the pet's experience on a bar under the pet frame's mana bar
+- **interface:** list the hunter's pets in their own section, follow the active pets, and star wishlist beasts in the corner
+- **interface:** open the beast a pet was tamed from in the encyclopedia from the pet's menu
+
+
+### Fixes
+- **interface:** list every rank of a pet ability on its encyclopedia page
+- **interface:** word the hunter pets tab and pages as the game words taming
+- **combat:** draw the out of range highlight under the target's name
+- **interface:** word the wishlist and its alerts as players read them
+- **inventory:** measure an upgrade's gain against everything worn
+- **interface:** take a beast off the wishlist once it is tamed
+- **interface:** alert once for a pack of a wishlist beast, again only after five minutes without one
+- **interface:** play the wishlist alert's sound only for rare beasts, and wait two minutes before alerting again
+- **interface:** draw the wishlist star at the pet journal's own size, where the check goes
+- **interface:** hang the pet experience bar under the pet frame's border, and move the pet's buffs below it
+- **interface:** keep the pet's experience in the pet frame's tooltip as it refreshes
+- **interface:** draw the pet experience bar like Forever's experience bar, with its frame
+- **interface:** fill the pet experience bar again
+
+
+### Performance
+- **core:** place map points on the world without asking the game each time
+
 ## 2.3.0 - 2026-12-08
 
 
