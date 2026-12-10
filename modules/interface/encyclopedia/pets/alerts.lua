@@ -5,8 +5,8 @@
 -- over it (and those in view as the part starts), the way map.layers reads them
 -- (map/layers/reader.lua); its GUID gives its NPC ID (ns:GetNPCID). One of the wishlist,
 -- alive and nobody's pet, outside instances (where GUIDs are secret), is said in the
--- middle of the screen as the game's notices are, with the raid warning's sound
--- ("petAlertsSound"); once for several of the same beast in view, and again only once none
+-- middle of the screen as the game's notices are, with the raid warning's sound for a rare
+-- one (its classification, readable in combat too: "petAlertsSound"); once for several of the same beast in view, and again only once none
 -- was seen for QUIET_SECONDS (every sighting starts that wait again), so neither a pack of
 -- them nor one going in and out of nameplate range repeats it while the player hunts
 -- among them. Nameplates are the player's to show: with
@@ -41,7 +41,8 @@ local TICK_SECONDS = 2
 local SPAWN_YARDS = 100
 local NEAR = SPAWN_YARDS * SPAWN_YARDS
 local FAR = (2 * SPAWN_YARDS) * (2 * SPAWN_YARDS)
-local QUIET_SECONDS = 300
+local QUIET_SECONDS = 120
+local RARE = { rare = true, rareelite = true }
 
 -- When each beast was last seen ({ [npcID] = GetTime() }); the beasts whose spawns the
 -- player is near ({ [npcID] = true }).
@@ -83,7 +84,8 @@ local function Observe(unit)
         name = Wishlist:GetAll()[npcID].name
     end
     ns:Warning(L["interface.encyclopedia.petAlerts.seen"]:format(name))
-    if Encyclopedia.db.petAlertsSound then
+    local classification = UnitClassification(unit)
+    if Encyclopedia.db.petAlertsSound and not ns:IsAnySecret(classification) and RARE[classification] then
         PlaySound(SOUNDKIT.RAID_WARNING)
     end
     local Targeting = ns:GetFeature("combat", "targeting")
